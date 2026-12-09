@@ -645,7 +645,6 @@
         </div>
       </section>
       <section class="login-panel">
-        ${prefTools('login-prefs')}
         <div class="login-card">
           <h2>${t === 'register' ? 'Ro‘yxatdan o‘tish' : t === 'admin' ? 'Admin kirishi' : 'Tizimga kirish'}</h2>
           <p class="muted">${t === 'register' ? 'Kursni boshlash uchun talaba profilini yarating' : t === 'admin' ? 'Faqat o‘qituvchi (administrator) uchun' : 'Kursga kirish uchun login va parolingizni kiriting'}</p>
@@ -2828,7 +2827,7 @@
           toast(all ? 'Barcha ma’lumotlar o‘chirildi.' : 'Kontent standart holatga qaytarildi.', 'success');
         } });
     },
-    'logout': () => modal({ icon: 'logout', title: 'Tizimdan chiqasizmi?', body: '<p>Progressingiz saqlanadi. Qayta kirganda shu joydan davom etasiz.</p>', confirmText: 'Chiqish', onConfirm: () => { stopVideo(true); ST.save(); S.session = null; ST.save(); ui.loginTab = 'student'; history.replaceState(null, '', '#'); render(); } }),
+    'logout': () => modal({ icon: 'logout', title: 'Tizimdan chiqasizmi?', body: '<p>Progressingiz saqlanadi. Qayta kirganda shu joydan davom etasiz.</p>', confirmText: 'Chiqish', onConfirm: () => { stopVideo(true); stopSpeak(); ST.save(); S.session = null; ST.save(); ui.loginTab = 'student'; history.replaceState(null, '', '#'); render(); } }),
     'toggle-collapse': () => { S.ui.collapsed = !S.ui.collapsed; ST.save(); $('.shell').classList.toggle('collapsed', S.ui.collapsed); updateSidebar(); },
     'open-drawer': () => { ui.drawer = true; $('.shell').classList.add('drawer-open'); },
     'close-drawer': () => { ui.drawer = false; $('.shell').classList.remove('drawer-open'); },
@@ -3271,7 +3270,7 @@
   });
 
   document.addEventListener('keydown', ev => {
-    if (ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.code === 'KeyA' || ev.code === 'KeyS')) {
+    if (S.session && ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.code === 'KeyA' || ev.code === 'KeyS')) {
       ev.preventDefault();
       if (ev.code === 'KeyA') openA11y(); else speakToggle();
       return;

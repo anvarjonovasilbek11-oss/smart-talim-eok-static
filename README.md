@@ -24,7 +24,7 @@ Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin
 
 ## Imkoniyatlar
 
-**Ko‘rinish va maxsus imkoniyatlar (admin va talaba uchun, kirish sahifasida ham):**
+**Ko‘rinish va maxsus imkoniyatlar (admin va talaba uchun; panel faqat tizimga kirgandan keyin ko‘rinadi, chiqishda yashiriladi):**
 - Tungi / kunduzgi rejim (tizim sozlamasiga qarab boshlanadi, tanlov saqlanadi).
 - Til: O‘zbekcha (asosiy), English, Русский — interfeys (menyu, tugmalar, sarlavhalar, xabarlar, admin panel) tarjima qilinadi; kurs mazmuni (mavzu matnlari, testlar, sertifikat) o‘zbek tilida qoladi.
 - Ko‘zi ojiz va zaif ko‘ruvchilar uchun panel (Alt+A): matn o‘lchami (normal / katta / juda katta), yuqori kontrast, animatsiyalarni o‘chirish, ovozli o‘qish (Web Speech API, Alt+S; belgilangan matn yoki mavzu matni), klaviatura bo‘yicha yo‘riqnoma.
