@@ -156,7 +156,7 @@
   function prefTools(extra) {
     const dark = PREF.theme === 'dark';
     return `<div class="prefs ${extra || ''}" role="group" aria-label="Ko‘rinish sozlamalari">
-      <button class="pref-btn" data-action="speak-toggle" aria-label="Sahifani ovoz chiqarib o‘qish" title="Sahifani ovoz chiqarib o‘qish">${ic('volume')}</button>
+      <button class="pref-btn" data-action="speak-toggle" aria-pressed="${CTR.on}" aria-label="${CTR.on ? 'Bosib o‘qish rejimini o‘chirish' : 'Bosilgan matnni ovozda o‘qish rejimini yoqish'}" title="${CTR.on ? 'Bosib o‘qish rejimini o‘chirish' : 'Bosilgan matnni ovozda o‘qish rejimini yoqish'}">${ic('volume')}</button>
       <button class="pref-btn" data-action="theme-toggle" aria-pressed="${dark}" aria-label="${dark ? 'Kunduzgi rejimga o‘tish' : 'Tungi rejimga o‘tish'}" title="${dark ? 'Kunduzgi rejim' : 'Tungi rejim'}">${ic(dark ? 'sun' : 'moon')}</button>
       <label class="lang-pick no-tr" title="Interfeys tili">${ic('globe')}<span class="sr-only">Interfeys tili</span>
         <select data-change="lang" aria-label="Interfeys tili / Language / Язык">${LANGS.map(([k, l]) => `<option value="${k}" ${PREF.lang === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -180,7 +180,8 @@
       </div>
       <div class="a11y-row">
         <p class="a11y-h">${ic('volume')}Ovozli o‘qish</p>
-        ${canSpeak() ? `<div class="row">
+        ${canSpeak() ? `${tg('speak-toggle', CTR.on, 'volume', 'Bosib o‘qish rejimi', 'matn yoki kartochka ustiga bosilganda o‘sha qism ovozda o‘qiladi (Alt+S)')}
+        <div class="row">
           <button class="btn primary" data-action="speak-page">${ic('volume')}Sahifani o‘qish</button>
           <button class="btn ghost" data-action="speak-stop">${ic('stop')}To‘xtatish</button>
           <label class="fld inline"><span>Tezlik</span><select data-change="speech-rate">${[[0.8, 'Sekin'], [1, 'Oddiy'], [1.2, 'Tez']].map(([v, l]) => `<option value="${v}" ${PREF.rate === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -195,7 +196,7 @@
           <li><kbd>Enter</kbd> yoki <kbd>Probel</kbd><span>tugmani bosish, belgilash</span></li>
           <li><kbd>Esc</kbd><span>oynani yopish, ovozli o‘qishni to‘xtatish</span></li>
           <li><kbd>Alt</kbd>+<kbd>A</kbd><span>shu panelni ochish</span></li>
-          <li><kbd>Alt</kbd>+<kbd>S</kbd><span>sahifani ovoz chiqarib o‘qish / to‘xtatish</span></li>
+          <li><kbd>Alt</kbd>+<kbd>S</kbd><span>bosib o‘qish rejimini yoqish / o‘chirish</span></li>
         </ul>
       </div>
     </div>`;
@@ -209,47 +210,124 @@
 
   /* ---------- ovozli o‘qish (Web Speech API) ---------- */
   const canSpeak = () => { try { return 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function'; } catch (e) { return false; } };
+  /* ---------- «Bosilgan elementni ovozda o‘qish» rejimi (click-to-read) ----------
+     Karnay tugmasi rejimni yoqadi/o‘chiradi. Rejim faol bo‘lsa, matn bloki (sarlavha, paragraf, ro‘yxat bandi,
+     jadval katakchasi, topshiriq sharti…) bosilganda aynan o‘sha blok o‘qiladi. Tugmalar, havolalar, forma
+     maydonlari va menyu odatdagidek ishlaydi — ular o‘qish uchun ushlab qolinmaydi. */
+  const CTR = { on: false, el: null, seq: 0, warnedVoice: false };
+  const READ_SEL = 'h1, h2, h3, h4, h5, p, li, td, th, dt, dd, blockquote, figcaption, summary, .lead, .hint, .callout, .task-brief, .task-text, .stat, .sec-prog, .pill, .muted, .nav-s, .topic-n, .vid-meta, .q-text, .fq legend, .cert2-in';
+  const NO_READ_SEL = 'button, a, input, select, textarea, label, [data-action], [data-change], [data-input], [contenteditable], .ctr-bar, .modal-actions, .prefs, .sb-foot, video, iframe';
+  function setSpeaking(on) {
+    document.documentElement.classList.toggle('speaking', on);
+    if (!on && CTR.el) { CTR.el.classList.remove('ctr-reading'); CTR.el = null; }
+    updateCtrBar();
+  }
+  function ctrButtons() {
+    $$('[data-action="speak-toggle"]').forEach(b => {
+      b.setAttribute('aria-pressed', String(CTR.on));
+      b.innerHTML = ic('volume');
+      b.title = CTR.on ? 'Bosib o‘qish rejimini o‘chirish' : 'Bosilgan matnni ovozda o‘qish rejimini yoqish';
+      b.setAttribute('aria-label', b.title);
+    });
+  }
+  function voiceFor(lang) {
+    const voices = canSpeak() && window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const v = voices.find(x => x.lang && x.lang.toLowerCase().startsWith(lang));
+    return { voice: v || (lang === 'uz' ? voices.find(x => /^tr/i.test(x.lang)) : null), exact: !!v, any: voices.length > 0 };
+  }
+  /* opts: { quiet, el, onEnd } */
+  function speak(text, contentLang, opts) {
+    opts = opts || {};
+    if (!canSpeak()) { toast('Brauzeringiz ovozli o‘qishni qo‘llab-quvvatlamaydi. Chrome, Edge yoki Safari’ning yangi versiyasidan foydalaning.', 'warn', 'Ovozli o‘qish mavjud emas'); return false; }
+    if (!text) { toast('O‘qish uchun matn topilmadi.', 'info'); return false; }
+    const ss = window.speechSynthesis;
+    ss.cancel();
+    if (CTR.el) { CTR.el.classList.remove('ctr-reading'); CTR.el = null; }
+    const seq = ++CTR.seq;
+    const lang = contentLang || PREF.lang;
+    const code = { uz: 'uz-UZ', en: 'en-US', ru: 'ru-RU' }[lang];
+    const vf = voiceFor(lang);
+    const parts = text.match(/[^.!?;:]{1,200}[.!?;:]?/g) || [text];
+    const done = () => { if (seq !== CTR.seq) return; setSpeaking(false); if (opts.onEnd) opts.onEnd(); };
+    try {
+    parts.forEach((t, i) => {
+      const u = new window.SpeechSynthesisUtterance(t.trim());
+      u.lang = vf.voice ? vf.voice.lang : code; if (vf.voice) u.voice = vf.voice; u.rate = PREF.rate;
+      if (i === parts.length - 1) u.onend = done;
+      u.onerror = e => { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; done(); toast('Ovozni ijro etib bo‘lmadi. Qurilmada nutq sintezi ovozi o‘rnatilganini tekshiring.', 'warn', 'Ovozli o‘qish'); };
+      ss.speak(u);
+    });
+    } catch (e) { setSpeaking(false); toast('Ovozni ijro etib bo‘lmadi. Qurilmada nutq sintezi ovozi o‘rnatilganini tekshiring.', 'warn', 'Ovozli o‘qish'); return false; }
+    if (opts.el) { CTR.el = opts.el; opts.el.classList.add('ctr-reading'); }
+    CTR.text = text; CTR.lang = lang;
+    setSpeaking(true);
+    if (!vf.exact && !CTR.warnedVoice) {
+      CTR.warnedVoice = true;
+      toast(lang === 'uz'
+        ? 'Qurilmada o‘zbekcha ovoz topilmadi — yaqin ovoz ishlatiladi. Windows’da: Sozlamalar → Vaqt va til → Nutq → o‘zbek tilini qo‘shing (Edge brauzerida o‘zbekcha ovoz mavjud).'
+        : 'Tanlangan til uchun ovoz topilmadi — standart ovoz ishlatiladi.', 'info', 'Ovozli o‘qish');
+    } else if (!opts.quiet) toast('Ovozli o‘qish boshlandi. To‘xtatish: Esc yoki «To‘xtatish» tugmasi.', 'info');
+    return true;
+  }
+  function stopSpeak() { CTR.seq++; if (canSpeak()) window.speechSynthesis.cancel(); setSpeaking(false); }
+  function setCtr(on) {
+    if (on && !canSpeak()) { toast('Brauzeringiz ovozli o‘qishni qo‘llab-quvvatlamaydi. Chrome, Edge yoki Safari’ning yangi versiyasidan foydalaning.', 'warn', 'Ovozli o‘qish mavjud emas'); return; }
+    CTR.on = !!on;
+    document.documentElement.classList.toggle('ctr', CTR.on);
+    if (!CTR.on) stopSpeak();
+    ctrButtons(); updateCtrBar(); refreshA11y();
+    if (CTR.on) toast('Bosib o‘qish rejimi yoqildi: o‘qimoqchi bo‘lgan matn, sarlavha yoki kartochka ustiga bosing. Tugmalar odatdagidek ishlaydi.', 'success', 'Ovozli o‘qish');
+  }
+  function speakToggle() { setCtr(!CTR.on); }
+  function updateCtrBar() {
+    let bar = $('#ctr-bar');
+    if (!CTR.on || !S.session) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'ctr-bar'; bar.className = 'ctr-bar no-speak'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Ovozli o‘qish boshqaruvi');
+      document.body.appendChild(bar);
+    }
+    const reading = document.documentElement.classList.contains('speaking');
+    const snippet = reading && CTR.text ? CTR.text.slice(0, 60) + (CTR.text.length > 60 ? '…' : '') : '';
+    bar.innerHTML = `<span class="ctr-ic ${reading ? 'on' : ''}" aria-hidden="true">${ic('volume')}<i></i><i></i><i></i></span>
+      <span class="ctr-st" role="status" aria-live="polite"><b>${reading ? 'O‘qilmoqda' : 'Bosib o‘qish rejimi'}</b><em>${reading ? `<span class="no-tr">${esc(snippet)}</span>` : 'Matn ustiga bosing'}</em></span>
+      <label class="ctr-rate"><span class="sr-only">Tezlik</span><select data-change="speech-rate" aria-label="Tezlik">${[[0.8, 'Sekin'], [1, 'Oddiy'], [1.2, 'Tez']].map(([v, l]) => `<option value="${v}" ${PREF.rate === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <button class="btn sm ghost" data-action="speak-stop" ${reading ? '' : 'disabled'}>${ic('stop')}<span>To‘xtatish</span></button>
+      <button class="icon-btn sm" data-action="speak-toggle" aria-label="Bosib o‘qish rejimini o‘chirish" title="Rejimni o‘chirish">${ic('x')}</button>`;
+    translateTree(bar);
+  }
   function readableText() {
     const sel = String(window.getSelection ? window.getSelection() : '').trim();
     if (sel.length > 2) return { text: sel, content: true };
     const topic = $('.topic-read');
     const root = topic || $('.modal .modal-body') || $('#view') || $('.login-card');
     if (!root) return { text: '', content: false };
-    const c = root.cloneNode(true);
+    return { text: blockText(root), content: !!topic };
+  }
+  function blockText(el) {
+    const c = el.cloneNode(true);
     c.querySelectorAll('svg, script, style, .sr-only, .no-speak, select, .topic-dots').forEach(n => n.remove());
     c.querySelectorAll('h1, h2, h3, h4, p, li, td, th, button, label, summary').forEach(n => n.append('. '));
-    return { text: c.textContent.replace(/\s+/g, ' ').replace(/(\.\s*){2,}/g, '. ').trim(), content: !!topic };
+    return c.textContent.replace(/\s+/g, ' ').replace(/(\.\s*){2,}/g, '. ').replace(/^[.\s]+/, '').trim();
   }
-  function setSpeaking(on) {
-    document.documentElement.classList.toggle('speaking', on);
-    $$('[data-action="speak-toggle"]').forEach(b => { b.setAttribute('aria-pressed', String(on)); b.innerHTML = ic(on ? 'stop' : 'volume'); b.title = on ? 'Ovozli o‘qishni to‘xtatish' : 'Sahifani ovoz chiqarib o‘qish'; b.setAttribute('aria-label', b.title); });
+  /* bosilgan joydan o‘qiladigan blokni topish; boshqaruv elementlari — null (ular odatdagidek ishlaydi) */
+  function readTarget(t) {
+    if (!t || !t.closest || !S.session) return null;
+    if (t.closest(NO_READ_SEL)) return null;
+    if (!t.closest('#view, .modal-body, .sidebar .sb-profile, .topbar .tb-title')) return null;
+    const el = t.closest(READ_SEL) || t.closest('.card, .sec-hero, section');
+    if (!el || !blockText(el)) return null;
+    return el;
   }
-  function speak(text, contentLang) {
-    if (!canSpeak()) { toast('Brauzeringiz ovozli o‘qishni qo‘llab-quvvatlamaydi. Chrome, Edge yoki Safari’dan foydalaning.', 'warn'); return; }
-    if (!text) { toast('O‘qish uchun matn topilmadi.', 'info'); return; }
-    const ss = window.speechSynthesis;
-    ss.cancel();
-    const lang = contentLang || PREF.lang;
-    const code = { uz: 'uz-UZ', en: 'en-US', ru: 'ru-RU' }[lang];
-    const voices = ss.getVoices ? ss.getVoices() : [];
-    const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang)) || (lang === 'uz' ? voices.find(v => /^tr/i.test(v.lang)) : null);
-    const parts = text.match(/[^.!?;:]{1,200}[.!?;:]?/g) || [text];
-    parts.forEach((t, i) => {
-      const u = new window.SpeechSynthesisUtterance(t.trim());
-      u.lang = voice ? voice.lang : code; if (voice) u.voice = voice; u.rate = PREF.rate;
-      if (i === parts.length - 1) { u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false); }
-      ss.speak(u);
-    });
-    setSpeaking(true);
-    if (lang === 'uz' && !voices.some(v => /^uz/i.test(v.lang))) toast('Qurilmada o‘zbekcha ovoz topilmadi — yaqin ovoz ishlatildi. Windows’da: Sozlamalar → Vaqt va til → Nutq → o‘zbek tilini qo‘shing (Edge’da o‘zbekcha ovoz mavjud).', 'info', 'Ovozli o‘qish');
-    else toast('Ovozli o‘qish boshlandi. To‘xtatish: Esc yoki karnay tugmasi.', 'info');
-  }
-  function stopSpeak() { if (canSpeak()) window.speechSynthesis.cancel(); setSpeaking(false); }
-  function speakToggle() {
-    if (document.documentElement.classList.contains('speaking')) { stopSpeak(); return; }
-    const r = readableText();
-    speak(r.text, r.content ? 'uz' : null);
-  }
+  document.addEventListener('click', ev => {
+    if (!CTR.on || ev.defaultPrevented) return;
+    const el = readTarget(ev.target);
+    if (!el) return;
+    if (String(window.getSelection ? window.getSelection() : '').trim().length > 2) return;   // matn belgilanayotgan bo‘lsa — xalaqit bermaymiz
+    if (CTR.el === el && document.documentElement.classList.contains('speaking')) { stopSpeak(); return; }   // o‘sha blokni qayta bosish — to‘xtatish
+    const content = !!el.closest('.prose, .topic-read, .no-tr, .task-text, .cert2') || PREF.lang === 'uz';
+    speak(blockText(el), content ? 'uz' : null, { quiet: true, el });
+  });
 
   /* ---------- interfeys tarjimasi (UZ asosiy; EN, RU) ----------
      Ilova matnlari o‘zbekcha yoziladi; tanlangan tilda DOM’ga qo‘shilgan har bir interfeys matni lug‘at bo‘yicha almashtiriladi.
@@ -576,6 +654,7 @@
       topic = fu.id;
     }
     stopVideo(true);
+    if (document.documentElement.classList.contains('speaking')) stopSpeak();
     exitWide();
     if (r !== ui.route || topic !== ui.topic) { ui.vidOpen = null; ui.taskEdit = null; }
     if (r !== 'final') { ui.fin = null; ui.finRes = null; }
@@ -1173,7 +1252,7 @@
         <header class="topic-head">
           <span class="topic-ic lg">${ic(t.icon || 'book')}</span>
           <div><span class="topic-n">${esc(s.title)} · ${i + 1}-mavzu${t.time ? ` · ~${t.time} daqiqa` : ''}</span><h1>${esc(t.title)}</h1></div>
-          <button class="btn ghost sm listen-btn no-speak" data-action="speak-toggle" aria-label="Mavzuni ovoz chiqarib o‘qish">${ic('volume')}<span>Tinglash</span></button>
+          <button class="btn ghost sm listen-btn no-speak" data-action="speak-topic" aria-label="Mavzuni ovoz chiqarib o‘qish">${ic('volume')}<span>Tinglash</span></button>
         </header>
         <div class="prose">${richText(t.body)}</div>
         <div class="topic-dots" aria-hidden="true">${list.map(x => `<i class="${x.id === t.id ? 'on' : ''} ${read.includes(x.id) ? 'seen' : ''}"></i>`).join('')}</div>
@@ -2742,6 +2821,7 @@
     'a11y-hc': () => { PREF.hc = !PREF.hc; savePrefs(); applyPrefs(); refreshA11y(); toast(PREF.hc ? 'Yuqori kontrast yoqildi.' : 'Yuqori kontrast o‘chirildi.', 'info'); },
     'a11y-calm': () => { PREF.calm = !PREF.calm; savePrefs(); applyPrefs(); refreshA11y(); },
     'speak-toggle': () => speakToggle(),
+    'speak-topic': () => { const t = $('.topic-read'); if (!t) return; if (CTR.el === t && document.documentElement.classList.contains('speaking')) { stopSpeak(); return; } speak(blockText(t), 'uz', { el: t }); },
     'speak-page': () => { const m = $('.a11y-modal'); const sel = String(window.getSelection ? window.getSelection() : '').trim(); closeModal(); const r = sel.length > 2 ? { text: sel, content: true } : readableText(); if (m) speak(r.text, r.content ? 'uz' : null); },
     'speak-stop': () => stopSpeak(),
     'skip-main': () => { const v = $('#view'); if (v) { v.focus(); v.scrollIntoView({ block: 'start' }); } },
@@ -2827,7 +2907,7 @@
           toast(all ? 'Barcha ma’lumotlar o‘chirildi.' : 'Kontent standart holatga qaytarildi.', 'success');
         } });
     },
-    'logout': () => modal({ icon: 'logout', title: 'Tizimdan chiqasizmi?', body: '<p>Progressingiz saqlanadi. Qayta kirganda shu joydan davom etasiz.</p>', confirmText: 'Chiqish', onConfirm: () => { stopVideo(true); stopSpeak(); ST.save(); S.session = null; ST.save(); ui.loginTab = 'student'; history.replaceState(null, '', '#'); render(); } }),
+    'logout': () => modal({ icon: 'logout', title: 'Tizimdan chiqasizmi?', body: '<p>Progressingiz saqlanadi. Qayta kirganda shu joydan davom etasiz.</p>', confirmText: 'Chiqish', onConfirm: () => { stopVideo(true); setCtr(false); ST.save(); S.session = null; ST.save(); ui.loginTab = 'student'; history.replaceState(null, '', '#'); render(); } }),
     'toggle-collapse': () => { S.ui.collapsed = !S.ui.collapsed; ST.save(); $('.shell').classList.toggle('collapsed', S.ui.collapsed); updateSidebar(); },
     'open-drawer': () => { ui.drawer = true; $('.shell').classList.add('drawer-open'); },
     'close-drawer': () => { ui.drawer = false; $('.shell').classList.remove('drawer-open'); },
@@ -3082,7 +3162,7 @@
     if (!c) return;
     if (denied('change', c)) return;
     if (c === 'lang') { setLang(el.value); return; }
-    if (c === 'speech-rate') { PREF.rate = Number(el.value) || 1; savePrefs(); return; }
+    if (c === 'speech-rate') { PREF.rate = Number(el.value) || 1; savePrefs(); $$('[data-change="speech-rate"]').forEach(x => { if (x !== el) x.value = String(PREF.rate); }); if (document.documentElement.classList.contains('speaking') && CTR.text) { const e0 = CTR.el; speak(CTR.text, CTR.lang, { quiet: true, el: e0 }); } return; }
     const p = S.session ? prog() : null;
     if (c === 's2-ans') { p.s2.answers[el.dataset.i] = Number(el.value); ui.s2checked = false; p.s2.checked = false; p.s2.ack = p.s2.ack && false; commit({ view: true }); }
     else if (c === 's2-mod') { ui.s2f.mod = el.value; $('#plan-body').innerHTML = planRows(); }

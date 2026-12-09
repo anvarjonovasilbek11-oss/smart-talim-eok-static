@@ -27,7 +27,8 @@ Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin
 **Ko‘rinish va maxsus imkoniyatlar (admin va talaba uchun; panel faqat tizimga kirgandan keyin ko‘rinadi, chiqishda yashiriladi):**
 - Tungi / kunduzgi rejim (tizim sozlamasiga qarab boshlanadi, tanlov saqlanadi).
 - Til: O‘zbekcha (asosiy), English, Русский — interfeys (menyu, tugmalar, sarlavhalar, xabarlar, admin panel) tarjima qilinadi; kurs mazmuni (mavzu matnlari, testlar, sertifikat) o‘zbek tilida qoladi.
-- Ko‘zi ojiz va zaif ko‘ruvchilar uchun panel (Alt+A): matn o‘lchami (normal / katta / juda katta), yuqori kontrast, animatsiyalarni o‘chirish, ovozli o‘qish (Web Speech API, Alt+S; belgilangan matn yoki mavzu matni), klaviatura bo‘yicha yo‘riqnoma.
+- Ko‘zi ojiz va zaif ko‘ruvchilar uchun panel (Alt+A): matn o‘lchami (normal / katta / juda katta), yuqori kontrast, animatsiyalarni o‘chirish, ovozli o‘qish (Web Speech API), klaviatura bo‘yicha yo‘riqnoma.
+- **Bosib o‘qish rejimi** (karnay tugmasi yoki Alt+S): rejim yoqilganda sarlavha, paragraf, ro‘yxat bandi, jadval katakchasi yoki kartochka ustiga bosilsa, aynan o‘sha qism ovozda o‘qiladi va vaqtincha ramka bilan ajratiladi; yangi element bosilsa avvalgisi to‘xtaydi. Tugmalar, havolalar, menyu va forma maydonlari odatdagidek ishlaydi. Pastki panelda holat, tezlik (sekin/oddiy/tez) va «To‘xtatish». Mavzu sahifasida «Tinglash» butun mavzuni o‘qiydi. Ovoz yoki brauzer qo‘llab-quvvatlamasa — tushunarli xabar.
 - Klaviatura: «Asosiy mazmunga o‘tish» havolasi, ko‘rinadigan fokus ramkalari, modal oynalarda fokus tuzog‘i va fokusni qaytarish, Esc; ARIA: aria-current, aria-pressed/checked, role=progressbar, semantik main/nav/header/aside.
 - Kutilmagan xatolikda tushunarli yo‘riqnoma; progress har o‘zgarishda va sahifadan chiqishda saqlanadi.
 
