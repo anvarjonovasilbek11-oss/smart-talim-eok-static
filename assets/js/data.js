@@ -7,18 +7,18 @@ window.EOK_DATA = (function () {
   'use strict';
 
   const sections = [
-    { id: 's1', num: 1, title: 'Konseptual asos', short: 'Konseptual asos', points: 2, icon: 'target', color: '#4338ca',
+    { id: 's1', num: 1, title: 'Kirish va tamoyillar', short: 'Kirish va tamoyillar', points: 2, icon: 'target', color: '#4338ca',
       lead: 'Kurs nima uchun kerak, kimga mo‘ljallangan va yakunda talaba nimalarni bilishi, bajara olishi kerakligi.' },
-    { id: 's2', num: 2, title: 'O‘quv-metodik reja (O‘UR)', short: 'O‘quv-metodik reja', points: 2, icon: 'table', color: '#0e7490',
-      lead: 'Modullar, mavzular, auditoriya va mustaqil ish soatlari hamda nazorat turlari bir jadvalda.' },
-    { id: 's3', num: 3, title: 'Nazariy material va Taqdimot', short: 'Nazariy material', points: 3, icon: 'book', color: '#7c3aed',
-      lead: 'Mualliflik ma’ruza matni va 12 slayddan iborat interaktiv taqdimot.' },
-    { id: 's4', num: 4, title: 'Interaktiv modul va Test banki', short: 'Test banki', points: 3, icon: 'checks', color: '#059669',
-      lead: '12 ta izohli test savoli va tamoyillarni vaziyatlarga moslashtirish mashqi.' },
-    { id: 's5', num: 5, title: 'Multimedia va Platforma', short: 'Multimedia', points: 2, icon: 'play', color: '#d97706',
-      lead: 'Boblarga bo‘lingan interaktiv video-dars va LMS platformasini tanlash asoslari.' },
-    { id: 's6', num: 6, title: 'Prototip hisoboti va Himoya', short: 'Himoya', points: 3, icon: 'award', color: '#be123c',
-      lead: '8–10 daqiqalik himoya ssenariysi, hisobot shakli va 15 ballik rubrika bo‘yicha o‘zini baholash.' }
+    { id: 's2', num: 2, title: 'Kurs dizayni va reja', short: 'Kurs dizayni', points: 2, icon: 'table', color: '#0e7490',
+      lead: 'O‘quv natijalarini loyihalash, modulli tuzilma, soatlar taqsimoti va nazorat turlari — o‘quv-metodik reja (O‘UR) asosida.' },
+    { id: 's3', num: 3, title: 'Nazariya va taqdimot', short: 'Nazariya va taqdimot', points: 3, icon: 'book', color: '#7c3aed',
+      lead: 'To‘rt tamoyil bo‘yicha mualliflik ma’ruzasi (6 mavzu) va 12 slayddan iborat interaktiv taqdimot.' },
+    { id: 's4', num: 4, title: 'Interaktiv baholash', short: 'Interaktiv baholash', points: 3, icon: 'checks', color: '#059669',
+      lead: 'Formativ baholash, test topshiriqlari va qayta aloqa: 12 ta izohli savol hamda vaziyatlarga moslashtirish mashqi.' },
+    { id: 's5', num: 5, title: 'Raqamli muhit va media', short: 'Raqamli muhit', points: 2, icon: 'play', color: '#d97706',
+      lead: 'Multimedia tamoyillari, LMS platformalari va video-dars: interaktiv pleyer hamda platforma tanlash asoslari.' },
+    { id: 's6', num: 6, title: 'Loyiha va himoya', short: 'Loyiha va himoya', points: 3, icon: 'award', color: '#be123c',
+      lead: 'Prototip hisobotini tayyorlash, 8–10 daqiqalik himoya ssenariysi va 15 ballik rubrika bo‘yicha o‘zini baholash.' }
   ];
 
   /* ---------- 1-bo‘lim ---------- */
@@ -366,5 +366,201 @@ window.EOK_DATA = (function () {
     { name: 'Kuzatuvchanlik', icon: 'chart', text: 'Foiz, ball va vaqt real vaqtda ko‘rinadi.' }
   ];
 
-  return { sections, s1, modules, plan, control, s2check, lecture, slides, questions, matchOptions, matching, video, platforms, defense, report, checklist, rubric, principlesMap, uxPrinciples };
+
+  /* ---------- Yo‘nalishlar mavzulari (1-yo‘nalish: s1.blocks, 3-yo‘nalish: lecture.parts) ---------- */
+  const topics = {
+    s2: [
+      { id: 'd1', title: 'O‘quv natijalarini loyihalash', icon: 'target', body: `
+        <p>Kurs dizayni <b>natijadan boshlanadi</b>: avval talaba kurs oxirida nimani bilishi va bajara olishi aniqlanadi, so‘ng mazmun, faoliyat va baholash shu natijaga moslanadi. Bu yondashuv «teskari loyihalash» (backward design, Viggins va Makteg) deb ataladi.</p>
+        <h4>Blum taksonomiyasi bo‘yicha fe’llar</h4>
+        <ul>
+          <li><b>Eslash va tushunish:</b> ta’riflaydi, izohlaydi, misol keltiradi;</li>
+          <li><b>Qo‘llash va tahlil:</b> tatbiq etadi, taqqoslaydi, ajratadi;</li>
+          <li><b>Baholash va yaratish:</b> asoslaydi, loyihalaydi, ishlab chiqadi.</li>
+        </ul>
+        <p>Yaxshi natija o‘lchanadigan bo‘ladi: «Smart ta’limni biladi» emas, balki «To‘rt tamoyilning har biriga EO‘K dan bittadan misol keltira oladi».</p>
+        <div class="callout indigo"><b>Konstruktiv moslik (Biggs).</b> Natija, o‘quv faoliyati va baholash bir-biriga mos bo‘lishi shart: «loyihalay oladi» natijasini faqat test bilan tekshirib bo‘lmaydi — loyiha topshirig‘i kerak.</div>` },
+      { id: 'd2', title: 'Modulli tuzilma va soatlar taqsimoti', icon: 'layers', body: `
+        <p>Kurs 4 ta modul va 12 ta mavzuga bo‘lingan. Har bir modul mantiqiy yakunlangan birlik: kirish nazorati, mazmun, amaliy mashq va modul nazoratidan iborat.</p>
+        <ul>
+          <li><b>Ma’ruza (16 soat)</b> — nazariy asos va namunalar;</li>
+          <li><b>Amaliy mashg‘ulot (20 soat)</b> — EO‘K elementlarini yaratish;</li>
+          <li><b>Mustaqil ish (24 soat)</b> — prototip ustida ishlash va hisobot.</li>
+        </ul>
+        <p>Mustaqil ish ulushining yuqoriligi (40%) smart ta’limning o‘zini o‘zi boshqarish (self-directed) g‘oyasiga mos keladi. Har bir mavzu uchun nazorat shakli oldindan belgilanadi — talaba nimaga va qachon baholanishini biladi.</p>
+        <div class="callout emerald"><b>Amaliy maslahat.</b> Bitta mavzuga ajratilgan o‘qish vaqti 10–15 daqiqadan oshmasin — uzun matnni mikromodullarga bo‘ling.</div>` },
+      { id: 'd3', title: 'Aralash ta’lim modeli', icon: 'route', body: `
+        <p><b>Aralash ta’lim (blended learning)</b> — auditoriya mashg‘ulotlari va onlayn faoliyatni maqsadli birlashtirish. Ushbu kurs «teskari sinf» (flipped classroom) modeliga tayanadi:</p>
+        <ul>
+          <li><b>Darsdan oldin (onlayn):</b> talaba mavzu matni va videoni o‘z sur’atida o‘rganadi, qisqa testdan o‘tadi;</li>
+          <li><b>Darsda (auditoriya):</b> vaqt muhokama, keys tahlili va loyiha ustida ishlashga sarflanadi;</li>
+          <li><b>Darsdan keyin (onlayn):</b> amaliy topshiriq, o‘zaro baholash va refleksiya.</li>
+        </ul>
+        <p>Model muvaffaqiyati uchun onlayn qism aniq tuzilgan bo‘lishi kerak: har bir bosqichda talaba nima qilishi, qancha vaqt ketishi va qanday natija topshirishi ko‘rsatiladi.</p>` }
+    ],
+    s4: [
+      { id: 'a1', title: 'Formativ va summativ baholash', icon: 'checks', body: `
+        <p><b>Summativ baholash</b> — o‘rganish natijasini bosqich oxirida qayd etadi (yakuniy imtihon, reyting). <b>Formativ baholash</b> esa o‘rganish jarayonida qayta aloqa berib, talabaga va o‘qituvchiga keyingi qadamni ko‘rsatadi — «o‘rganish uchun baholash».</p>
+        <h4>Dilan Viliamning 5 strategiyasi</h4>
+        <ul>
+          <li>o‘quv maqsadi va muvaffaqiyat mezonlarini aniqlashtirish;</li>
+          <li>o‘rganilganini ko‘rsatadigan savol va topshiriqlar berish;</li>
+          <li>oldinga yo‘naltiruvchi qayta aloqa berish;</li>
+          <li>talabalarni bir-biri uchun resursga aylantirish (o‘zaro baholash);</li>
+          <li>talabani o‘z o‘rganishining egasiga aylantirish (o‘z-o‘zini baholash).</li>
+        </ul>` },
+      { id: 'a2', title: 'Sifatli test topshirig‘ini tuzish', icon: 'edit', body: `
+        <p>Yaxshi test savoli tushunishni o‘lchaydi, taxminni emas. Asosiy qoidalar:</p>
+        <ul>
+          <li>savol bitta aniq fikrni tekshiradi va o‘quv natijasiga bog‘langan;</li>
+          <li>noto‘g‘ri variantlar (distraktorlar) <b>tipik xatolarga</b> asoslanadi va ishonarli ko‘rinadi;</li>
+          <li>«hammasi to‘g‘ri» va «hech biri» kabi variantlardan qochiladi;</li>
+          <li>to‘g‘ri javob uzunligi yoki joylashuvi bilan ajralib turmaydi;</li>
+          <li>har bir javobga <b>izoh</b> yoziladi — nima uchun to‘g‘ri yoki noto‘g‘ri.</li>
+        </ul>
+        <div class="callout indigo"><b>Esda tuting.</b> Izohsiz test faqat ball beradi; izohli test esa o‘rgatadi.</div>` },
+      { id: 'a3', title: 'Qayta aloqa va o‘quv analitikasi', icon: 'chart', body: `
+        <p><b>Samarali qayta aloqa</b> o‘z vaqtida, aniq va harakatga yo‘naltirilgan bo‘ladi: talabaga nima yaxshi chiqqani, nimani yaxshilash kerakligi va buni qanday qilishi aytiladi.</p>
+        <p><b>O‘quv analitikasi</b> — progress, sarflangan vaqt va test natijalari kabi ma’lumotlarni yig‘ib tahlil qilish. Bu platformada admin paneli shuni ko‘rsatadi:</p>
+        <ul>
+          <li>qaysi talaba qaysi bosqichda va qancha vaqt sarflagan;</li>
+          <li>kim progress yoki test bo‘yicha ortda qolmoqda (erta ogohlantirish);</li>
+          <li>qaysi mavzu ko‘pchilik uchun qiyin — demak, uni qayta ishlash kerak.</li>
+        </ul>` }
+    ],
+    s5: [
+      { id: 'm1', title: 'Multimedia o‘qitish tamoyillari', icon: 'monitor', body: `
+        <p>Richard Mayerning multimedia o‘qitish nazariyasiga ko‘ra, inson so‘z va tasvirni ikki alohida kanal orqali qayta ishlaydi, har bir kanal sig‘imi esa cheklangan. Shuning uchun materialni to‘g‘ri tuzish muhim:</p>
+        <ul>
+          <li><b>Multimedia:</b> faqat matndan ko‘ra matn + tasvir yaxshiroq o‘zlashtiriladi;</li>
+          <li><b>Yaqinlik:</b> izoh tegishli tasvir yonida joylashadi;</li>
+          <li><b>Ortiqchalik:</b> ekrandagi matnni so‘zma-so‘z o‘qib berish yuklamani oshiradi;</li>
+          <li><b>Signalizatsiya:</b> asosiy elementlar rang yoki ko‘rsatkich bilan ajratiladi;</li>
+          <li><b>Segmentlash:</b> uzun video qisqa boblarga bo‘linadi.</li>
+        </ul>` },
+      { id: 'm2', title: 'LMS platformalari va standartlar', icon: 'layers', body: `
+        <p><b>LMS (o‘quv jarayonini boshqarish tizimi)</b> — kurs mazmunini joylash, talabalarni ro‘yxatga olish, topshiriq va baholarni yuritish platformasi (Moodle, Canvas, Google Classroom va boshqalar).</p>
+        <h4>Tanlov mezonlari</h4>
+        <ul>
+          <li>litsenziya va narx; o‘zbek tilini qo‘llab-quvvatlash;</li>
+          <li><b>SCORM / xAPI</b> — interaktiv modullarni platformalar o‘rtasida ko‘chirish standartlari;</li>
+          <li>shartli kirish (bosqichma-bosqich qulflash) va guruhlash;</li>
+          <li>o‘quv analitikasi va mobil ilova.</li>
+        </ul>
+        <p>Platforma pedagogik maqsadga xizmat qilishi kerak — avval qanday o‘qitish, keyin qaysi vosita tanlanadi.</p>` },
+      { id: 'm3', title: 'O‘quv video-darsini tayyorlash', icon: 'play', body: `
+        <p>Ta’limiy video qisqa va aniq maqsadli bo‘lsa samarali: tadqiqotlarga ko‘ra, talabalar diqqati 6–9 daqiqalik videolarda eng yuqori bo‘ladi.</p>
+        <ul>
+          <li><b>Ssenariy:</b> bitta video — bitta o‘quv maqsadi; boshida nima o‘rganilishi aytiladi;</li>
+          <li><b>Boblar:</b> uzun materialni boblarga bo‘ling va mundarija bering;</li>
+          <li><b>Subtitrlar:</b> eshitish imkoniyati cheklanganlar va shovqinli muhit uchun;</li>
+          <li><b>Faollashtirish:</b> video ichida yoki oxirida savol, kichik topshiriq qo‘ying.</li>
+        </ul>
+        <div class="callout emerald"><b>Ushbu yo‘nalishdagi</b> interaktiv video-dars aynan shu tamoyillar asosida boblarga bo‘lingan va subtitrlar bilan berilgan.</div>` }
+    ],
+    s6: [
+      { id: 'h1', title: 'Prototip hisobotini tayyorlash', icon: 'file', body: `
+        <p>Hisobot loyihangizning «pasporti»: u nima qilingani, nima uchun shunday qilingani va natija qanday ekanini isbotlaydi.</p>
+        <ul>
+          <li><b>Kirish:</b> dolzarblik, maqsad va vazifalar;</li>
+          <li><b>Asosiy qism:</b> konseptual asos, O‘UR, nazariy material, test banki, multimedia va platforma tanlovi;</li>
+          <li><b>Prototip tavsifi:</b> skrinshotlar va har bir ekranning vazifasi;</li>
+          <li><b>Xulosa:</b> erishilgan natijalar va rivojlantirish yo‘llari.</li>
+        </ul>
+        <p>Har bir qarorni tamoyil bilan asoslang: masalan, «bo‘limlar ketma-ket ochiladi — bu to‘liq o‘zlashtirish (mastery learning) tamoyili».</p>` },
+      { id: 'h2', title: 'Himoya nutqi va taqdimot', icon: 'message', body: `
+        <p>8–10 daqiqalik himoyada eng muhim narsa — <b>bitta aniq g‘oya</b> va uni isbotlovchi dalillar. Tavsiya etiladigan tuzilma:</p>
+        <ul>
+          <li><b>1 daqiqa:</b> muammo va loyiha maqsadi;</li>
+          <li><b>5–6 daqiqa:</b> prototip namoyishi — real ssenariy bo‘yicha jonli ko‘rsatish;</li>
+          <li><b>1–2 daqiqa:</b> natijalar va tamoyillar qanday amalga oshgani;</li>
+          <li><b>1 daqiqa:</b> xulosa va keyingi qadamlar.</li>
+        </ul>
+        <p>Slaydda kam matn, ko‘p vizual bo‘lsin; nutqni ovoz chiqarib kamida ikki marta mashq qiling va vaqtni o‘lchang.</p>` },
+      { id: 'h3', title: 'Rubrika va o‘z-o‘zini baholash', icon: 'rubric', body: `
+        <p><b>Rubrika</b> — baholash mezonlari va har bir daraja tavsifi yozilgan jadval. U bahoni shaffof qiladi: talaba nimaga ball olishini oldindan biladi.</p>
+        <p>Ushbu kurs rubrikasi 6 mezondan iborat va jami 15 ball: konseptual asos, O‘UR, nazariy material, test banki, multimedia va himoya.</p>
+        <div class="callout indigo"><b>O‘z-o‘zini baholash</b> — metakognitiv ko‘nikma: ishingizni rubrika bo‘yicha xolis baholab, kuchli va zaif tomonlarni o‘zingiz aniqlaysiz. Bu bo‘limda siz ham shunday qilasiz.</div>` }
+    ]
+  };
+
+  /* ---------- Har bir yo‘nalish uchun o‘quv videosi (Admin panelda o‘zgartiriladi) ---------- */
+  const videos = {
+    s1: { url: 'https://www.youtube.com/watch?v=zDZFcDGpL4U', title: 'Ta’lim paradigmalarini o‘zgartirish', author: 'Ken Robinson · RSA Animate', dur: 700,
+      note: 'Nega an’anaviy ta’lim modeli o‘zgarishi kerak: sanoat davri maktabidan individual, ijodkorlikka yo‘naltirilgan ta’limga. (Ingliz tilida, subtitrlar mavjud.)' },
+    s2: { url: 'https://www.youtube.com/watch?v=Kozg3QAinME', title: 'ADDIE: o‘quv kursini loyihalash modeli', author: 'The L&D Academy', dur: 371,
+      note: 'Tahlil, loyihalash, ishlab chiqish, joriy etish va baholash — kurs dizaynining 5 bosqichi. (Ingliz tilida.)' },
+    s3: { url: 'https://www.youtube.com/watch?v=nTFEUsudhfs', title: 'Videodan foydalanib ta’limni qayta ixtiro qilish', author: 'Salman Khan · TED', dur: 1227,
+      note: 'Khan Academy tajribasi: o‘z sur’atida o‘qish, to‘liq o‘zlashtirish va sinfni interaktiv qilish — adaptivlik tamoyilining amaliy namunasi.' },
+    s4: { url: 'https://www.youtube.com/watch?v=sYdVe5O7KBE', title: 'Formativ baholash nima?', author: 'Dylan Wiliam · Education Scotland', dur: 138,
+      note: 'Formativ baholashning mohiyati: o‘qituvchi talaba qayerdaligini bilib, keyingi qadamni shunga moslashtiradi. (Ingliz tilida.)' },
+    s5: { url: 'https://www.youtube.com/watch?v=U6FvJ6jMGHU', title: 'Onlayn ta’limdan nimalarni o‘rganyapmiz', author: 'Daphne Koller · TED', dur: 1241,
+      note: 'Coursera tajribasi: qisqa video segmentlar, interaktiv mashqlar, o‘zaro baholash va o‘quv analitikasi. (Ingliz tilida, subtitrlar mavjud.)' },
+    s6: { url: 'https://www.youtube.com/watch?v=-FOCpMAww28', title: 'Ommaviy nutqning siri', author: 'Chris Anderson · TED', dur: 477,
+      note: 'Himoya nutqini qanday tuzish: bitta asosiy g‘oya, tushunarli dalillar va tinglovchiga yaqin til. (Ingliz tilida, subtitrlar mavjud.)' }
+  };
+
+  /* ---------- Har bir yo‘nalish uchun amaliy topshiriq ---------- */
+  const tasks = {
+    s1: { title: 'Smart tamoyillarni hayotiy misollarda ko‘rsating', min: 120,
+      prompt: 'O‘zingiz o‘qigan yoki kuzatgan ta’lim jarayonidan (maktab, OTM, onlayn kurs) foydalanib, to‘rt tamoyilga misol keltiring.',
+      steps: ['Adaptivlik, kontekstuallik, interaktivlik va uzluksizlik uchun bittadan real misol yozing.', 'Har bir misolda tamoyil qanday namoyon bo‘lganini 1–2 gapda izohlang.', 'Qaysi tamoyil eng kam qo‘llanganini va uni qanday kuchaytirish mumkinligini yozing.'] },
+    s2: { title: 'Bitta mavzu uchun o‘quv natijalarini yozing', min: 120,
+      prompt: 'O‘zingiz tanlagan EO‘K mavzusi uchun Blum taksonomiyasi asosida o‘lchanadigan o‘quv natijalarini tuzing.',
+      steps: ['Mavzu nomini yozing.', 'Turli darajadagi 3 ta natija yozing (masalan: tushuntiradi, qo‘llaydi, loyihalaydi).', 'Har bir natija qanday nazorat shakli bilan tekshirilishini ko‘rsating.'] },
+    s3: { title: 'Tamoyillarni taqqoslash jadvali', min: 120,
+      prompt: 'Ma’ruza va taqdimot asosida to‘rt tamoyilni qisqacha taqqoslang.',
+      steps: ['Har bir tamoyil uchun: ta’rifi (1 gap), nazariy asosi (muallif/model) va EO‘K dagi vositasini yozing.', 'Qaysi ikki tamoyil bir-birini eng ko‘p to‘ldirishini asoslang.'] },
+    s4: { title: 'Izohli test savoli tuzing', min: 100,
+      prompt: 'O‘z EO‘K mavzungiz bo‘yicha sifatli test topshirig‘ini yarating.',
+      steps: ['Savol matnini va 4 ta variantni yozing (to‘g‘ri javobni belgilang).', 'Har bir noto‘g‘ri variant qaysi tipik xatoga asoslanganini ko‘rsating.', 'To‘g‘ri javob uchun talabaga ko‘rsatiladigan izohni yozing.'] },
+    s5: { title: 'Mikro video-dars ssenariysi', min: 120,
+      prompt: '5–7 daqiqalik o‘quv video-darsi uchun qisqa ssenariy tuzing.',
+      steps: ['Video maqsadini bitta gapda yozing.', 'Videoni 3–4 bobga bo‘ling va har bir bob mazmunini yozing.', 'Qaysi multimedia tamoyillarini (yaqinlik, signalizatsiya, segmentlash…) qo‘llashingizni ko‘rsating.', 'Qaysi LMS da joylashingizni va nima uchun ekanini yozing.'] },
+    s6: { title: 'Himoya nutqining rejasi', min: 120,
+      prompt: 'Prototipingiz himoyasi uchun 8–10 daqiqalik nutq rejasini tuzing.',
+      steps: ['Loyihangizning bitta asosiy g‘oyasini yozing.', 'Nutqni 4 qismga bo‘ling va har biriga vaqt ajrating.', 'Komissiya berishi mumkin bo‘lgan 2 ta savol va ularga qisqa javob tayyorlang.'] }
+  };
+
+  /* ---------- Umumiy yakuniy test: har bir yo‘nalishdan 3 ta savol ---------- */
+  const finalQuestions = [
+    { s: 's1', q: 'SMART akronimidagi «A» harfi qaysi xususiyatni bildiradi?', o: ['Adaptive — moslashuvchan', 'Active — faol', 'Automatic — avtomatik', 'Accessible — ochiq'], a: 0,
+      e: 'SMART: Self-directed, Motivated, Adaptive, Resource-enriched, Technology-embedded. «A» — Adaptive.' },
+    { s: 's1', q: 'Smart ta’limning asosiy g‘oyasi qaysi javobda to‘g‘ri ifodalangan?', o: ['Darsga ko‘proq kompyuter olib kirish', 'Texnologiyani pedagogik maqsadga xizmat qildirish', 'Barcha darslarni onlayn o‘tkazish', 'O‘qituvchini dasturga almashtirish'], a: 1,
+      e: 'Texnologiya o‘z-o‘zidan ta’limni yaxshilamaydi — u pedagogik tamoyillarni amalga oshirish vositasi.' },
+    { s: 's1', q: 'Smart ta’limning to‘rt asosiy tamoyili qaysi qatorda berilgan?', o: ['Tezlik, arzonlik, qulaylik, ommaviylik', 'Adaptivlik, kontekstuallik, interaktivlik, uzluksizlik', 'Nazorat, intizom, reyting, sertifikat', 'Video, audio, matn, rasm'], a: 1,
+      e: 'Kurs aynan shu to‘rt tamoyil — adaptivlik, kontekstuallik, interaktivlik va uzluksizlik — atrofida qurilgan.' },
+    { s: 's2', q: '«Teskari loyihalash» (backward design) qaysi qadamdan boshlanadi?', o: ['Darslik tanlashdan', 'Kutilayotgan o‘quv natijalarini aniqlashdan', 'Test savollarini yozishdan', 'Platforma tanlashdan'], a: 1,
+      e: 'Avval talaba nimani bilishi va bajara olishi aniqlanadi, keyin baholash va faoliyat shunga moslanadi.' },
+    { s: 's2', q: 'Qaysi o‘quv natijasi to‘g‘ri (o‘lchanadigan) tuzilgan?', o: ['Talaba smart ta’limni biladi', 'Talaba tamoyillarni tushunib yetadi', 'Talaba har bir tamoyilga EO‘K dan bittadan misol keltira oladi', 'Talaba kursni yoqtiradi'], a: 2,
+      e: 'O‘lchanadigan natija kuzatiladigan harakat fe’li bilan yoziladi: «misol keltira oladi».' },
+    { s: 's2', q: '«Teskari sinf» (flipped classroom) modelida auditoriya vaqti asosan nimaga sarflanadi?', o: ['Ma’ruza o‘qishga', 'Muhokama, keys va loyiha ustida ishlashga', 'Faqat test topshirishga', 'Videoni birga ko‘rishga'], a: 1,
+      e: 'Nazariya darsdan oldin onlayn o‘rganiladi, auditoriya esa faol faoliyat uchun bo‘shatiladi.' },
+    { s: 's3', q: 'Talabaga uning bilim darajasiga mos mazmun va sur’at taklif qilinishi qaysi tamoyil?', o: ['Kontekstuallik', 'Adaptivlik', 'Uzluksizlik', 'Interaktivlik'], a: 1,
+      e: 'Adaptivlik — mazmun, sur’at va murakkablikni o‘quvchiga moslashtirish.' },
+    { s: 's3', q: 'Chi va Uayli ICAP modelida eng yuqori faollik darajasi qaysi?', o: ['Passive', 'Active', 'Constructive', 'Interactive'], a: 3,
+      e: 'Interactive — hamkorlikda yangi bilim qurish — ICAP modelining eng yuqori darajasi.' },
+    { s: 's3', q: 'Uzluksizlik tamoyili qaysi javobda to‘g‘ri tavsiflangan?', o: ['Talaba tanaffussiz o‘qiydi', 'O‘qish istalgan joy va qurilmada uzilmasdan davom etadi, progress saqlanadi', 'Kurs hech qachon tugamaydi', 'Barcha mavzular bir kunda o‘tiladi'], a: 1,
+      e: 'Uzluksizlik — texnik (progress saqlanishi, ko‘p qurilma) va pedagogik (lifelong learning) o‘lchovga ega.' },
+    { s: 's4', q: 'Formativ baholashning asosiy maqsadi nima?', o: ['Yakuniy baho qo‘yish', 'Talabalarni reyting bo‘yicha saralash', 'O‘rganish jarayonida qayta aloqa berib, keyingi qadamni aniqlash', 'Diplom berish'], a: 2,
+      e: 'Formativ baholash — «o‘rganish uchun baholash»: jarayon davomida xatoni ko‘rsatadi va tuzatishga yordam beradi.' },
+    { s: 's4', q: 'Sifatli test topshirig‘idagi noto‘g‘ri variantlar (distraktorlar) nimaga asoslanishi kerak?', o: ['Tasodifiy so‘zlarga', 'Talabalarning tipik xatolariga', 'Hazil-mutoyibaga', 'To‘g‘ri javobning qisqartmasiga'], a: 1,
+      e: 'Ishonarli distraktor tipik xatoga asoslanadi — shunda test tushunishni o‘lchaydi, taxminni emas.' },
+    { s: 's4', q: 'O‘quv analitikasi o‘qituvchiga birinchi navbatda nima beradi?', o: ['Talabalarni jazolash imkonini', 'Qiynalayotgan talabani erta aniqlash va kursni yaxshilash imkonini', 'Darslarni bekor qilish imkonini', 'Faqat davomat ro‘yxatini'], a: 1,
+      e: 'Progress, vaqt va natijalar tahlili qiynalayotgan talabaga o‘z vaqtida yordam berishga xizmat qiladi.' },
+    { s: 's5', q: 'Mayerning «yaqinlik» (contiguity) tamoyili nimani talab qiladi?', o: ['Izoh tegishli tasvir yonida joylashishini', 'Videoning iloji boricha uzun bo‘lishini', 'Matnni ovoz bilan so‘zma-so‘z takrorlashni', 'Faqat rangli shriftdan foydalanishni'], a: 0,
+      e: 'Matn va tasvir bir-biridan uzoqda bo‘lsa, ko‘z ular orasida qidiradi va kognitiv yuklama oshadi.' },
+    { s: 's5', q: 'SCORM va xAPI nima uchun kerak?', o: ['Videoni siqish uchun', 'Interaktiv o‘quv modullarini turli LMS larda ishlatish va natijalarni kuzatish uchun', 'Parollarni saqlash uchun', 'Saytni tezlashtirish uchun'], a: 1,
+      e: 'Bu standartlar o‘quv modullarini platformalar o‘rtasida ko‘chirish va o‘quv faoliyatini qayd etish imkonini beradi.' },
+    { s: 's5', q: 'Ta’limiy video uchun qaysi tavsiya to‘g‘ri?', o: ['Bitta videoda butun kursni berish', 'Qisqa, bitta maqsadli va boblarga bo‘lingan video tayyorlash', 'Subtitrlardan voz kechish', 'Ekrandagi matnni to‘liq o‘qib berish'], a: 1,
+      e: 'Segmentlash va aniq maqsad diqqatni saqlaydi; subtitrlar esa ochiqlikni oshiradi.' },
+    { s: 's6', q: 'Himoya nutqida eng muhim narsa nima?', o: ['Iloji boricha ko‘p slayd ko‘rsatish', 'Bitta aniq asosiy g‘oya va uni isbotlovchi dalillar', 'Matnni slayddan o‘qib berish', 'Vaqt cheklovini e’tiborsiz qoldirish'], a: 1,
+      e: 'Tinglovchi bitta aniq g‘oyani eslab qoladi; qolgan qism uni isbotlashga xizmat qiladi.' },
+    { s: 's6', q: 'Rubrika nima uchun ishlatiladi?', o: ['Bahoni yashirin qilish uchun', 'Baholash mezonlari va darajalarini oldindan shaffof qilish uchun', 'Faqat o‘qituvchi uchun eslatma sifatida', 'Test savollarini tuzish uchun'], a: 1,
+      e: 'Rubrika talabaga nimaga va qanday ball olishini oldindan ko‘rsatadi.' },
+    { s: 's6', q: 'Prototip hisobotida har bir loyiha qarori qanday asoslanishi kerak?', o: ['Shaxsiy didga ko‘ra', 'Tegishli pedagogik tamoyil yoki nazariya bilan', 'Boshqa loyihadan nusxa olib', 'Asoslash shart emas'], a: 1,
+      e: 'Masalan: «bo‘limlar ketma-ket ochiladi — bu to‘liq o‘zlashtirish (mastery learning) tamoyili».' }
+  ];
+
+  return { sections, s1, modules, plan, control, s2check, lecture, slides, questions, matchOptions, matching, video, platforms, defense, report, checklist, rubric, principlesMap, uxPrinciples, topics, videos, tasks, finalQuestions };
 })();

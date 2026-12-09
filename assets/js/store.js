@@ -20,9 +20,13 @@ window.EOK_STORE = (function () {
   const KEY = 'smart-eok-trich:v1';
   const VERSION = 2;
 
-  function emptyContent() { return { sections: {}, topics: {}, custom: [] }; }
+  function emptyContent() { return { sections: {}, topics: {}, custom: [], videos: {}, tasks: {} }; }
+  /* Admin «Sozlamalar»: platforma va sertifikat parametrlari */
+  function defaultSettings() {
+    return { platform: 'Smart EO‘K', course: 'Smart ta’lim va o‘qitish tamoyillari', org: 'TATU · «Ta’limiy resurslarni ishlab chiqish» (TRICH) fani', signer: 'Kurs o‘qituvchisi', certPass: 60 };
+  }
   function defaults() {
-    return { version: VERSION, session: null, users: {}, grades: {}, questions: null, content: emptyContent(), ui: { collapsed: false } };
+    return { version: VERSION, session: null, users: {}, grades: {}, questions: null, finalQuestions: null, content: emptyContent(), settings: defaultSettings(), ui: { collapsed: false } };
   }
 
   function newProgress() {
@@ -33,7 +37,11 @@ window.EOK_STORE = (function () {
       s4: { best: 0, attempts: 0, history: [], match: {}, matchDone: false, done: false, doneAt: null },
       s5: { watched: [], pos: 0, platform: 'moodle', ack: false, done: false, doneAt: null },
       s6: { plan: [], checklist: [], self: null, selfSavedAt: null, done: false, doneAt: null },
-      custom: {}
+      custom: {},
+      topics: {},   // { secId: [o‘qilgan mavzu id’lari] }
+      videos: {},   // { secId: ko‘rilgan vaqt }
+      tasks: {},    // { secId: { text, at, status, comment, reviewedAt } }
+      final: { best: 0, attempts: 0, history: [], cert: null }
     };
   }
 
@@ -63,6 +71,10 @@ window.EOK_STORE = (function () {
     s.content.sections = s.content.sections || {};
     s.content.topics = s.content.topics || {};
     s.content.custom = Array.isArray(s.content.custom) ? s.content.custom : [];
+    s.content.videos = s.content.videos || {};
+    s.content.tasks = s.content.tasks || {};
+    s.settings = Object.assign(defaultSettings(), s.settings || {});
+    if (!Array.isArray(s.finalQuestions)) s.finalQuestions = null;
     const taken = new Set(Object.values(s.users).map(u => normLogin(u.login)).filter(Boolean));
     Object.values(s.users).forEach(u => {
       const base = newProgress();
@@ -70,6 +82,13 @@ window.EOK_STORE = (function () {
       Object.keys(base).forEach(k => { u.progress[k] = Object.assign(base[k], u.progress[k] || {}); });
       /* v1: 1-bo‘lim bloklari indeks bilan saqlangan edi → mavzu id’lari */
       u.progress.s1.opened = (u.progress.s1.opened || []).map(x => typeof x === 'number' ? 'b' + (x + 1) : x);
+      /* v2: barcha yo‘nalishlar mavzulari yagona p.topics da (1-yo‘nalish bloklari, 3-yo‘nalish ma’ruza qismlari, qo‘shimchalar) */
+      const T = u.progress.topics;
+      const merge = (k, arr) => { T[k] = Array.from(new Set((T[k] || []).concat(arr || []))); };
+      merge('s1', u.progress.s1.opened);
+      merge('s3', (u.progress.s3.parts || []).map(x => typeof x === 'number' ? 'l' + (x + 1) : x));
+      Object.keys(u.progress.custom || {}).forEach(k => merge(k, u.progress.custom[k].read));
+      u.progress.final = Object.assign({ best: 0, attempts: 0, history: [], cert: null }, u.progress.final || {});
       u.time = u.time || { total: 0, sec: {} };
       u.time.sec = u.time.sec || {};
       if (u.kind === 'system') return;
@@ -148,13 +167,13 @@ window.EOK_STORE = (function () {
 
   /* JSON eksport: sessiya va UI sozlamalarisiz */
   function exportData() {
-    return { app: 'smart-talim-eok', version: VERSION, exportedAt: new Date().toISOString(), users: state.users, grades: state.grades, questions: state.questions, content: state.content };
+    return { app: 'smart-talim-eok', version: VERSION, exportedAt: new Date().toISOString(), settings: state.settings, users: state.users, grades: state.grades, questions: state.questions, finalQuestions: state.finalQuestions, content: state.content };
   }
 
   /* JSON import: tekshiradi, keyin joriy holatni almashtiradi (sessiya saqlanadi) */
   function importData(d) {
     if (!d || typeof d !== 'object' || d.app !== 'smart-talim-eok' || typeof d.users !== 'object') throw new Error('Fayl Smart EO‘K eksporti emas.');
-    const n = normalize({ version: d.version || 1, users: d.users, grades: d.grades, questions: d.questions, content: d.content });
+    const n = normalize({ version: d.version || 1, users: d.users, grades: d.grades, questions: d.questions, finalQuestions: d.finalQuestions, content: d.content, settings: d.settings });
     const keep = { session: state.session, ui: state.ui };
     Object.keys(state).forEach(k => { delete state[k]; });
     Object.assign(state, n, keep);
@@ -163,12 +182,12 @@ window.EOK_STORE = (function () {
 
   /* Standart holatga qaytarish: 'content' — faqat kontent, 'all' — hammasi */
   function resetAll(scope) {
-    if (scope === 'content') { state.content = emptyContent(); state.questions = null; return; }
+    if (scope === 'content') { state.content = emptyContent(); state.questions = null; state.finalQuestions = null; state.settings = defaultSettings(); return; }
     const keep = { session: state.session && state.session.role === 'admin' ? state.session : null, ui: state.ui };
     const d = defaults();
     Object.keys(state).forEach(k => { delete state[k]; });
     Object.assign(state, d, keep);
   }
 
-  return { state, save, newProgress, hash, newId, normLogin, createUser, findByLogin, checkPass, resetProgress, exportData, importData, resetAll, isSaveOK: () => saveOK, KEY };
+  return { state, save, defaultSettings, newProgress, hash, newId, normLogin, createUser, findByLogin, checkPass, resetProgress, exportData, importData, resetAll, isSaveOK: () => saveOK, KEY };
 })();

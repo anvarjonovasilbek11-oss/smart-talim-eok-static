@@ -51,7 +51,8 @@
     s2f: { q: '', mod: 'all', ctrl: 'all' },
     vid: { t: 0, playing: false, speed: 1, timer: null, lastSave: 0 },
     edSel: 0, gradeSel: null, stGroup: 'all',
-    topic: null, stQ: '', showPass: {}, showAllPass: false, secSel: 's1'
+    topic: null, stQ: '', showPass: {}, showAllPass: false, secSel: 's1',
+    vidOpen: null, taskEdit: null, fin: null, finRes: null, edBank: 's4', taskF: { sec: 'all', st: 'all' }
   };
 
   /* ---------------- kontent: bo‘limlar va mavzular ---------------- */
@@ -62,16 +63,22 @@
   const customSecs = () => C().custom;
   const customSec = id => customSecs().find(c => c.id === id) || null;
   const isCustom = id => !!customSec(id);
-  /* 1-bo‘limning 4 ta mazmun bloki — alohida mavzular (id: b1…b4) */
-  const defaultS1Topics = () => D.s1.blocks.map((b, i) => ({ id: 'b' + (i + 1), title: b.title, icon: b.icon, body: b.html }));
+  const isCore = id => D.sections.some(s => s.id === id);
+  /* Har bir yo‘nalishning standart mavzulari:
+     1 — 4 ta mazmun bloki (b1…b4), 3 — ma’ruza qismlari (l1…l6), qolganlari — data.js topics */
+  function defaultTopics(secId) {
+    if (secId === 's1') return D.s1.blocks.map((b, i) => ({ id: 'b' + (i + 1), title: b.title, icon: b.icon, body: b.html }));
+    if (secId === 's3') return D.lecture.parts.map((x, i) => ({ id: 'l' + (i + 1), title: x.title, icon: ['book', 'route', 'compass', 'message', 'infinity', 'checks'][i] || 'book', time: x.time, body: x.html }));
+    return (D.topics[secId] || []).map(t => Object.assign({}, t));
+  }
   function topicsOf(secId) {
-    if (secId === 's1') return Array.isArray(C().topics.s1) ? C().topics.s1 : defaultS1Topics();
+    if (isCore(secId)) return Array.isArray(C().topics[secId]) ? C().topics[secId] : defaultTopics(secId);
     const c = customSec(secId);
     return c ? c.topics : [];
   }
-  const hasTopics = secId => secId === 's1' || isCustom(secId);
+  const hasTopics = secId => isCore(secId) || isCustom(secId);
   function setTopics(secId, arr) {
-    if (secId === 's1') C().topics.s1 = arr;
+    if (isCore(secId)) C().topics[secId] = arr;
     else { const c = customSec(secId); if (c) c.topics = arr; }
   }
   function customProg(p, id) {
@@ -79,11 +86,41 @@
     if (!p.custom[id]) p.custom[id] = { read: [], done: false, doneAt: null };
     return p.custom[id];
   }
-  /* Talaba o‘qigan mavzular ro‘yxati (bo‘lim bo‘yicha) */
-  function readList(p, secId) { return secId === 's1' ? p.s1.opened : customProg(p, secId).read; }
+  /* Talaba o‘qigan mavzular ro‘yxati (yo‘nalish bo‘yicha) */
+  function readList(p, secId) { p.topics = p.topics || {}; return (p.topics[secId] = p.topics[secId] || []); }
   function topicsRead(p, secId) { const ids = topicsOf(secId).map(t => t.id); return readList(p, secId).filter(x => ids.includes(x)).length; }
-  function totalTopics() { return topicsOf('s1').length + customSecs().reduce((a, c) => a + c.topics.length, 0); }
-  function userTopicsRead(p) { return topicsRead(p, 's1') + customSecs().reduce((a, c) => a + topicsRead(p, c.id), 0); }
+  const allTopicSecs = () => SECS.map(s => s.id).concat(customSecs().map(c => c.id));
+  function totalTopics() { return allTopicSecs().reduce((a, id) => a + topicsOf(id).length, 0); }
+  function userTopicsRead(p) { return allTopicSecs().reduce((a, id) => a + topicsRead(p, id), 0); }
+
+  /* Video va amaliy topshiriq: standart (data.js) + admin tahriri (S.content.videos / tasks) */
+  function videoOf(secId) {
+    const o = C().videos[secId];
+    if (o === null) return null;                       // admin videoni olib tashlagan
+    if (o) return o;
+    const c = customSec(secId);
+    return c ? (c.video || null) : (D.videos[secId] || null);
+  }
+  function taskOf(secId) {
+    const o = C().tasks[secId];
+    if (o === null) return null;
+    if (o) return o;
+    const c = customSec(secId);
+    return c ? (c.task || null) : (D.tasks[secId] || null);
+  }
+  /* Video havolasini tahlil qilish: YouTube, Vimeo yoki to‘g‘ridan-to‘g‘ri fayl (.mp4/.webm/.ogg, jumladan assets/videos/…) */
+  function parseVideo(url) {
+    url = String(url || '').trim();
+    if (!url) return null;
+    let m = url.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i);
+    if (m) return { type: 'yt', id: m[1] };
+    m = url.match(/vimeo\.com\/(?:video\/)?(\d{6,})/i);
+    if (m) return { type: 'vimeo', id: m[1] };
+    if (/\.(mp4|webm|ogg|ogv|m4v)(\?.*)?$/i.test(url) && (/^https:\/\//i.test(url) || /^[\w./-]+$/.test(url))) return { type: 'file', src: url };
+    return null;
+  }
+  const SET = () => S.settings;
+  const certPass = () => Math.min(100, Math.max(1, Number(SET().certPass) || 60));
 
   /* Mavzu matni: HTML (xavfsizlantirilgan) yoki oddiy matn (bo‘sh qator — xatboshi, «- » — ro‘yxat, «## » — sarlavha, **qalin**) */
   function sanitize(html) {
@@ -162,33 +199,36 @@
   /* ---------------- bo‘lim shartlari ---------------- */
   function watchPct(p) { return Math.min(100, Math.round(p.s5.watched.length / D.video.duration * 100)); }
 
+  /* Har bir yo‘nalish uchun umumiy shartlar: mavzular, video, amaliy topshiriq */
+  function baseReqs(id, p) {
+    const out = [], n = topicsOf(id).length, r = topicsRead(p, id);
+    out.push({ k: 'topics', l: n ? `Barcha ${n} ta mavzu o‘qildi (${r}/${n})` : 'Yo‘nalishda hali mavzu yo‘q', ok: n > 0 && r >= n });
+    if (videoOf(id)) out.push({ k: 'video', l: 'O‘quv videosi ko‘rildi', ok: !!(p.videos || {})[id] });
+    if (taskOf(id)) { const t = (p.tasks || {})[id]; out.push({ k: 'task', l: t && t.status === 'returned' ? 'Amaliy topshiriq qayta ishlashga qaytarilgan' : 'Amaliy topshiriq yuborildi', ok: !!t && t.status !== 'returned' }); }
+    return out;
+  }
   function reqs(id, p) {
+    const base = baseReqs(id, p);
     switch (id) {
-      case 's1': { const n = topicsOf('s1').length, r = topicsRead(p, 's1'); return [
-        { l: `Barcha ${n} ta mavzu o‘qildi (${r}/${n})`, ok: r >= n },
-        { l: '«Konseptual asosni o‘zlashtirdim» tasdig‘i belgilandi', ok: p.s1.ack }]; }
-      case 's2': return [
+      case 's1': return base.concat([
+        { l: '«Kirish va tamoyillarni o‘zlashtirdim» tasdig‘i belgilandi', ok: p.s1.ack }]);
+      case 's2': return base.concat([
         { l: 'O‘UR bo‘yicha mini-tekshiruv to‘g‘ri bajarildi (3/3)', ok: p.s2.checked },
-        { l: '«O‘UR bilan tanishdim» tasdig‘i belgilandi', ok: p.s2.ack }];
-      case 's3': return [
-        { l: `Ma’ruza qismlari o‘qildi (${p.s3.parts.length}/${D.lecture.parts.length})`, ok: p.s3.parts.length >= D.lecture.parts.length },
-        { l: `Taqdimot slaydlari ko‘rildi (${p.s3.slides.length}/${D.slides.length})`, ok: p.s3.slides.length >= D.slides.length }];
-      case 's4': return [
+        { l: '«O‘UR bilan tanishdim» tasdig‘i belgilandi', ok: p.s2.ack }]);
+      case 's3': return base.concat([
+        { l: `Taqdimot slaydlari ko‘rildi (${p.s3.slides.length}/${D.slides.length})`, ok: p.s3.slides.length >= D.slides.length }]);
+      case 's4': return base.concat([
         { l: `Test: kamida ${PASS_PCT}% to‘g‘ri javob (eng yaxshi natija: ${p.s4.best}%)`, ok: p.s4.best >= PASS_PCT },
-        { l: 'Amaliy moslashtirish mashqi to‘liq bajarildi', ok: p.s4.matchDone }];
-      case 's5': return [
-        { l: `Video-dars kamida 90% ko‘rildi (${watchPct(p)}%)`, ok: watchPct(p) >= 90 },
-        { l: 'Platforma tanlovi asoslanishi bilan tanishildi', ok: p.s5.ack }];
-      case 's6': return [
+        { l: 'Amaliy moslashtirish mashqi to‘liq bajarildi', ok: p.s4.matchDone }]);
+      case 's5': return base.concat([
+        { l: `Interaktiv video-dars kamida 90% ko‘rildi (${watchPct(p)}%)`, ok: watchPct(p) >= 90 },
+        { l: 'Platforma tanlovi asoslanishi bilan tanishildi', ok: p.s5.ack }]);
+      case 's6': return base.concat([
         { l: `Himoya ssenariysi slaydlari ko‘rib chiqildi (${p.s6.plan.length}/${D.defense.length})`, ok: p.s6.plan.length >= D.defense.length },
         { l: 'Rubrika bo‘yicha o‘z-o‘zini baholash saqlandi', ok: !!p.s6.selfSavedAt },
-        { l: `Yakuniy nazorat ro‘yxati bajarildi (${p.s6.checklist.length}/${D.checklist.length})`, ok: p.s6.checklist.length >= D.checklist.length }];
+        { l: `Yakuniy nazorat ro‘yxati bajarildi (${p.s6.checklist.length}/${D.checklist.length})`, ok: p.s6.checklist.length >= D.checklist.length }]);
     }
-    if (isCustom(id)) {
-      const n = topicsOf(id).length, r = topicsRead(p, id);
-      return [{ l: n ? `Barcha ${n} ta mavzu o‘qildi (${r}/${n})` : 'Bo‘limda hali mavzu yo‘q', ok: n > 0 && r >= n }];
-    }
-    return [];
+    return isCustom(id) ? base : [];
   }
   /* Bo‘lim progress obyekti: asosiy bo‘limlar uchun p.sN, qo‘shimchalar uchun p.custom[id] */
   const secState = (p, id) => isCustom(id) ? customProg(p, id) : p[id];
@@ -260,14 +300,15 @@
   function closeModal() { $('#modal-root').innerHTML = ''; document.body.classList.remove('modal-open'); modalCb = null; }
 
   /* ---------------- marshrutlash ---------------- */
-  const ADMIN_ROUTES = ['stats', 'members', 'sections', 'editor', 'grading', 'data'];
+  const ADMIN_ROUTES = ['stats', 'members', 'sections', 'tasks', 'editor', 'grading', 'config'];
   const STUDENT_ROUTES = ['settings'];
-  const isRoute = r => r === 'dashboard' || SECS.some(s => s.id === r) || isCustom(r) || ADMIN_ROUTES.includes(r) || STUDENT_ROUTES.includes(r);
+  const isRoute = r => r === 'dashboard' || r === 'final' || SECS.some(s => s.id === r) || isCustom(r) || ADMIN_ROUTES.includes(r) || STUDENT_ROUTES.includes(r);
   const curPath = () => ui.route + (ui.topic ? '/' + ui.topic : '');
   /* Marshrutni ajratish: «s1/b2» → bo‘lim s1, mavzu b2 */
   function parseRoute(r) {
     let [base, topic] = String(r || '').replace(/^#/, '').split('/');
     if (base === 'students') base = 'members';
+    if (base === 'data') base = 'config';
     if (!isRoute(base)) return { base: 'dashboard', topic: null };
     if (topic && !(hasTopics(base) && topicsOf(base).some(t => t.id === topic))) topic = null;
     return { base, topic: topic || null };
@@ -290,12 +331,12 @@
     const miss = reqs(b.id, p).filter(r => !r.ok);
     const list = miss.length
       ? `<p class="m-sub">Bajarilmagan shartlar:</p><ul class="req-list">${miss.map(r => `<li class="no">${ic('xCircle')}<span>${esc(r.l)}</span></li>`).join('')}</ul>`
-      : `<p class="m-sub">Barcha shartlar bajarilgan — bo‘lim oxiridagi «Bo‘limni yakunlash» tugmasini bosing.</p>`;
+      : `<p class="m-sub">Barcha shartlar bajarilgan — sahifa oxiridagi «Qadamni yakunlash» tugmasini bosing.</p>`;
     modal({
       icon: 'lock', tone: 'warn',
-      title: `${SECS[idx].num}-bo‘lim hozircha qulflangan`,
-      body: `<p>Ushbu bo‘limga o‘tish uchun avval <b>${b.num}-bo‘lim: «${esc(b.title)}»</b>ni to‘liq yakunlang!</p>${list}`,
-      confirmText: `${b.num}-bo‘limga o‘tish`, cancelText: 'Yopish',
+      title: `«${SECS[idx].short}» hozircha qulflangan`,
+      body: `<p>Bu qadamga o‘tish uchun avval <b>${b.num}-qadam: «${esc(b.title)}»</b>ni to‘liq yakunlang!</p>${list}`,
+      confirmText: `«${b.short}»ga o‘tish`, cancelText: 'Yopish',
       onConfirm: () => navigate(b.id)
     });
   }
@@ -319,6 +360,8 @@
     }
     stopVideo(true);
     exitWide();
+    if (r !== ui.route || topic !== ui.topic) { ui.vidOpen = null; ui.taskEdit = null; }
+    if (r !== 'final') { ui.fin = null; ui.finRes = null; }
     ui.route = r;
     ui.topic = topic;
     if (topic) markTopicRead(r, topic);
@@ -336,6 +379,8 @@
     ST.save();
     if (!ST.isSaveOK()) toast('Brauzer xotirasiga saqlab bo‘lmadi (xususiy rejim yoki xotira to‘lgan).', 'error');
     updateSidebar();
+    const tp = $('.tb-prog');
+    if (tp) { const pc = overall(prog()); tp.querySelector('i').style.width = pc + '%'; tp.querySelector('b').textContent = pc + '%'; }
     if (opts && opts.view) renderView();
     if (opts && opts.reqs) refreshReqs(opts.reqs);
   }
@@ -517,30 +562,35 @@
       const done = p[s.id].done, open = unlocked(i, p);
       const st = done ? 'done' : open ? 'open' : 'locked';
       const badge = done ? ic('check') : open ? s.num : ic('lock');
-      return `<li><button class="nav-item ${st} ${ui.route === s.id ? 'active' : ''}" data-action="go" data-to="${s.id}" title="${s.num}-bo‘lim: ${esc(s.title)}${open ? '' : ' (qulflangan)'}" ${open ? '' : 'aria-disabled="true"'}>
-        <span class="nav-badge">${badge}</span><span class="nav-txt"><span class="nav-t">${s.num}-bo‘lim</span><span class="nav-s">${esc(s.short)}</span></span><span class="nav-pts">${s.points}b</span></button></li>`;
+      const n = topicsOf(s.id).length, r = topicsRead(p, s.id);
+      return `<li><button class="nav-item ${st} ${ui.route === s.id ? 'active' : ''}" data-action="go" data-to="${s.id}" title="${esc(s.title)}${open ? '' : ' (qulflangan)'}" ${open ? '' : 'aria-disabled="true"'} style="--c:${s.color}">
+        <span class="nav-badge">${badge}</span><span class="nav-txt"><span class="nav-t">${esc(s.short)}</span><span class="nav-s">${done ? 'yakunlangan' : open ? `${r}/${n} mavzu · ${s.points} ball` : 'qulflangan'}</span></span><span class="nav-pts">${s.points}b</span></button></li>`;
     }).join('');
+    const fOpen = finalUnlocked(p), fDone = !!p.final.cert;
+    const finalItem = `<li><button class="nav-item ${fDone ? 'done' : fOpen ? 'open' : 'locked'} ${ui.route === 'final' ? 'active' : ''}" data-action="go" data-to="final" title="Yakuniy sinov va sertifikat" style="--c:#b45309">
+        <span class="nav-badge">${fDone ? ic('award') : fOpen ? ic('flag') : ic('lock')}</span><span class="nav-txt"><span class="nav-t">Yakuniy sinov</span><span class="nav-s">${fDone ? 'sertifikat olingan' : fOpen ? (p.final.attempts ? `eng yaxshi: ${p.final.best}%` : 'ochiq · sertifikat') : 'barcha qadamlardan so‘ng'}</span></span></button></li>`;
 
     const navLink = (to, icn, t, s) => `<li><button class="nav-item ${ui.route === to ? 'active' : ''}" data-action="go" data-to="${to}" title="${esc(t)}"><span class="nav-badge plain">${ic(icn)}</span><span class="nav-txt"><span class="nav-t">${esc(t)}</span><span class="nav-s">${esc(s)}</span></span></button></li>`;
     const extra = customSecs().map(c => {
       const s = secById(c.id), cp = customProg(p, c.id), n = topicsOf(c.id).length, r = topicsRead(p, c.id);
-      return `<li><button class="nav-item ${cp.done ? 'done' : 'open'} ${ui.route === c.id ? 'active' : ''}" data-action="go" data-to="${c.id}" title="${s.num}-bo‘lim: ${esc(s.title)}">
-        <span class="nav-badge">${cp.done ? ic('check') : s.num}</span><span class="nav-txt"><span class="nav-t">${s.num}-bo‘lim</span><span class="nav-s">${esc(s.short)}</span></span><span class="nav-pts">${r}/${n}</span></button></li>`;
+      return `<li><button class="nav-item ${cp.done ? 'done' : 'open'} ${ui.route === c.id ? 'active' : ''}" data-action="go" data-to="${c.id}" title="${esc(s.title)}">
+        <span class="nav-badge">${cp.done ? ic('check') : s.num}</span><span class="nav-txt"><span class="nav-t">${esc(s.short)}</span><span class="nav-s">${r}/${n} mavzu · qo‘shimcha</span></span><span class="nav-pts">${r}/${n}</span></button></li>`;
     }).join('');
-    const extraItems = extra ? `<li class="nav-label">Qo‘shimcha bo‘limlar</li>${extra}` : '';
+    const extraItems = extra ? `<li class="nav-label">Qo‘shimcha materiallar</li>${extra}` : '';
     const adminItems = isAdmin() && !isPreview() ? `
       <li class="nav-label">Admin panel</li>
       ${navLink('stats', 'pie', 'Statistika', 'ko‘rsatkichlar')}
       ${navLink('members', 'users', 'A’zolar', students().length + ' ta talaba')}
-      ${navLink('sections', 'layers', 'Bo‘limlar va mavzular', allSecs().length + ' ta bo‘lim')}
-      ${navLink('editor', 'edit', 'Test muharriri', questions().length + ' savol')}
+      ${navLink('sections', 'layers', 'Kurs mazmuni', 'mavzu · video · topshiriq')}
+      ${navLink('tasks', 'send', 'Amaliy topshiriqlar', pendingTasks() ? pendingTasks() + ' ta tekshirilmagan' : 'javoblar')}
+      ${navLink('editor', 'edit', 'Test muharriri', questions().length + ' + ' + finalQs().length + ' savol')}
       ${navLink('grading', 'rubric', 'Baholash va rubrika', '15 ball')}
-      ${navLink('data', 'database', 'Ma’lumotlar', 'eksport · import')}` : '';
+      ${navLink('config', 'settings', 'Sozlamalar', 'platforma · sertifikat · JSON')}` : '';
     const settingsBtn = !isAdmin() ? `<button class="nav-item small ${ui.route === 'settings' ? 'active' : ''}" data-action="go" data-to="settings" title="Parametrlar: profil va parolni o‘zgartirish"><span class="nav-badge plain">${ic('settings')}</span><span class="nav-txt"><span class="nav-t">Parametrlar</span></span></button>` : '';
 
     el.innerHTML = `
       <div class="sb-head">
-        <div class="brand">${ic('grad')}<span>Smart EO‘K</span></div>
+        <div class="brand">${ic('grad')}<span>${esc(SET().platform)}</span></div>
         <button class="icon-btn sb-collapse" data-action="toggle-collapse" title="${S.ui.collapsed ? 'Menyuni kengaytirish' : 'Menyuni yig‘ish'}" aria-label="Menyuni yig‘ish yoki kengaytirish">${ic(S.ui.collapsed ? 'chevR' : 'chevL')}</button>
         <button class="icon-btn sb-close" data-action="close-drawer" aria-label="Menyuni yopish">${ic('x')}</button>
       </div>
@@ -565,8 +615,9 @@
       <nav class="sb-nav">
         <ul>
           <li><button class="nav-item ${ui.route === 'dashboard' ? 'active' : ''}" data-action="go" data-to="dashboard" title="Boshqaruv paneli"><span class="nav-badge plain">${ic('map')}</span><span class="nav-txt"><span class="nav-t">Boshqaruv paneli</span><span class="nav-s">Kurs xaritasi</span></span></button></li>
-          <li class="nav-label">Kurs bo‘limlari</li>
+          <li class="nav-label">O‘quv kursi</li>
           ${secItems}
+          ${finalItem}
           ${extraItems}
           ${adminItems}
         </ul>
@@ -582,9 +633,9 @@
     const s = secById(ui.route);
     if (s) {
       const t = ui.topic && topicsOf(s.id).find(x => x.id === ui.topic);
-      return `${s.num}-bo‘lim · ${t ? t.title : s.title}`;
+      return t ? `${s.short} · ${t.title}` : s.title;
     }
-    return { dashboard: 'Boshqaruv paneli', stats: 'Statistika', members: 'A’zolar', sections: 'Bo‘limlar va mavzular', editor: 'Test muharriri', grading: 'Baholash va rubrika', data: 'Ma’lumotlarni boshqarish', settings: 'Parametrlar' }[ui.route] || '';
+    return { dashboard: 'Boshqaruv paneli', final: 'Yakuniy sinov va sertifikat', stats: 'Statistika', members: 'A’zolar', sections: 'Kurs mazmuni', tasks: 'Amaliy topshiriqlar', editor: 'Test muharriri', grading: 'Baholash va rubrika', config: 'Sozlamalar', settings: 'Parametrlar' }[ui.route] || '';
   }
 
   function updateTopbar() {
@@ -594,7 +645,8 @@
     const tracking = !isAdmin() || isPreview();
     el.innerHTML = `
       <button class="icon-btn tb-menu" data-action="open-drawer" aria-label="Menyuni ochish">${ic('menu')}</button>
-      <div class="tb-title"><span class="tb-crumb">Smart ta’lim EO‘K</span><b>${esc(routeTitle())}</b></div>
+      <div class="tb-title"><span class="tb-crumb">${esc(SET().platform)} · ${esc(SET().course)}</span><b>${esc(routeTitle())}</b></div>
+      ${tracking ? (() => { const pc = overall(prog()); return `<div class="tb-prog" title="Umumiy progress ${pc}%"><span>Progress</span><span class="bar"><i style="width:${pc}%"></i></span><b>${pc}%</b></div>`; })() : ''}
       <div class="tb-right">
         ${tracking ? `<span class="chip" title="Kursda sarflangan vaqt">${ic('clock')}<span id="timer-val">${fmtDur(u.time.total)}</span></span>` : ''}
         ${isAdmin() ? `<button class="btn ${isPreview() ? 'amber' : 'ghost'} sm" data-action="toggle-preview" title="Kursni talaba ko‘zi bilan ko‘rish">${ic('eye')}<span>${isPreview() ? 'Admin rejimiga qaytish' : 'Talaba rejimida ko‘rish'}</span></button>` : ''}
@@ -606,8 +658,9 @@
   function renderView() {
     const v = $('#view');
     if (!v) return;
-    const fn = isCustom(ui.route) ? () => viewCustom(ui.route)
-      : { dashboard: viewDashboard, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, s6: viewS6, grading: viewGrading, editor: viewEditor, members: viewMembers, stats: viewStats, sections: viewSections, data: viewData, settings: viewSettings }[ui.route] || viewDashboard;
+    const fn = ui.topic && hasTopics(ui.route) ? () => topicReader(ui.route)
+      : isCustom(ui.route) ? () => viewCustom(ui.route)
+      : { dashboard: viewDashboard, final: viewFinal, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, s6: viewS6, grading: viewGrading, editor: viewEditor, members: viewMembers, stats: viewStats, sections: viewSections, tasks: viewTasks, config: viewConfig, settings: viewSettings }[ui.route] || viewDashboard;
     const banner = isPreview() ? `<div class="pv-banner">${ic('eye')}<span><b>Talaba rejimida ko‘rish.</b> Qulflar va shartlar talabadagidek ishlaydi; bu sinov progressi hisobga olinmaydi.</span><button class="btn sm ghost" data-action="pv-reset">${ic('reset')}Sinovni tozalash</button><button class="btn sm amber" data-action="toggle-preview">Chiqish</button></div>` : '';
     v.innerHTML = banner + fn();
     afterRender();
@@ -615,11 +668,10 @@
 
   function afterRender() {
     const p = prog();
+    if (ui.topic) return;
     if (ui.route === 's5') updatePlayer();
-    if (ui.route === 's3') {
-      markSlideSeen(ui.slide, false);
-      if (!p.s3.parts.includes(ui.s3tab)) { p.s3.parts.push(ui.s3tab); ST.save(); updateSidebar(); renderView(); }
-    }
+    if (ui.route === 's3') markSlideSeen(ui.slide, false);
+    $$('video[data-vid]').forEach(v => v.addEventListener('ended', () => markVideo(v.dataset.vid, true)));
     if (ui.route === 's6') {
       const i = ui.defSel == null ? 0 : ui.defSel;
       if (!p.s6.plan.includes(i)) { p.s6.plan.push(i); ST.save(); updateSidebar(); renderView(); }
@@ -639,7 +691,8 @@
 
   function reqChips(id) {
     const p = prog();
-    return `<div class="req-mini" id="req-mini-${id}">${reqs(id, p).map(r => `<span class="rq ${r.ok ? 'ok' : ''}">${ic(r.ok ? 'checkCircle' : 'clock')}${esc(r.l)}</span>`).join('')}</div>`;
+    const tgt = { topics: 'topics-', video: 'video-', task: 'task-' };
+    return `<ol class="steps" id="req-mini-${id}" aria-label="Qadam shartlari">${reqs(id, p).map((r, k) => `<li class="${r.ok ? 'ok' : ''}"><button data-action="scroll-to" data-t="${(tgt[r.k] || 'complete-') + id}"><span class="st-n">${r.ok ? ic('check') : k + 1}</span><span class="st-l">${esc(r.l)}</span></button></li>`).join('')}</ol>`;
   }
 
   function secHero(id) {
@@ -648,7 +701,7 @@
     return `<section class="sec-hero" style="--c:${s.color}">
       <div class="sec-hero-ic">${ic(s.icon)}</div>
       <div class="sec-hero-txt">
-        <div class="sec-meta"><span class="sec-num">${s.num}-bo‘lim</span><span class="pill">${s.custom ? 'Qo‘shimcha' : s.points + ' ball'}</span>${done ? `<span class="pill ok">${ic('check')}Yakunlangan</span>` : `<span class="pill soft">Jarayonda</span>`}</div>
+        <div class="sec-meta"><span class="sec-num">${s.num}-qadam</span><span class="pill">${s.custom ? 'Qo‘shimcha' : s.points + ' ball'}</span>${done ? `<span class="pill ok">${ic('check')}Yakunlangan</span>` : `<span class="pill soft">Jarayonda</span>`}</div>
         <h1>${esc(s.title)}</h1>
         <p class="lead">${esc(s.lead)}</p>
         ${reqChips(id)}
@@ -665,13 +718,13 @@
     const list = reqs(id, p).map(r => `<li class="${r.ok ? 'yes' : 'no'}">${ic(r.ok ? 'checkCircle' : 'xCircle')}<span>${esc(r.l)}</span></li>`).join('');
     const actions = done
       ? (s.custom ? (next ? `<button class="btn primary lg" data-action="go" data-to="${next.id}">Keyingi bo‘lim: ${next.num}-bo‘lim ${ic('arrowR')}</button>` : `<button class="btn primary lg" data-action="go" data-to="dashboard">${ic('map')}Boshqaruv paneliga</button>`)
-        : next && !next.custom ? `<button class="btn primary lg" data-action="go" data-to="${next.id}">Keyingi bosqichga o‘tish: ${next.num}-bo‘lim ${ic('arrowR')}</button>`
-        : `<button class="btn primary lg" data-action="scroll-cert">${ic('award')}Sertifikatni ko‘rish</button>`)
-      : `<button class="btn primary lg" data-action="finalize" data-sec="${id}" ${ok ? '' : 'disabled'}>${ic('check')}${id === 's6' ? 'Kursni yakunlash' : 'Bo‘limni yakunlash'}</button>
+        : next && !next.custom && id !== 's6' ? `<button class="btn primary lg" data-action="go" data-to="${next.id}">Keyingi qadam: ${esc(next.short)} ${ic('arrowR')}</button>`
+        : `<button class="btn primary lg" data-action="go" data-to="final">${ic('flag')}Yakuniy sinovga o‘tish</button>`)
+      : `<button class="btn primary lg" data-action="finalize" data-sec="${id}" ${ok ? '' : 'disabled'}>${ic('check')}${id === 's6' ? 'Oxirgi qadamni yakunlash' : 'Qadamni yakunlash'}</button>
          ${ok ? '' : `<p class="hint">Tugma barcha shartlar bajarilgach faollashadi.</p>`}`;
     return `<section class="complete ${done ? 'is-done' : ok ? 'is-ready' : ''}" id="complete-${id}">
       <div class="complete-l">
-        <h3>${done ? `${ic('checkCircle')} Bo‘lim yakunlangan${s.custom ? '' : ` · +${s.points} ball`}` : 'Bo‘limni yakunlash shartlari'}</h3>
+        <h3>${done ? `${ic('checkCircle')} Yakunlangan${s.custom ? '' : ` · +${s.points} ball`}` : 'Yakunlash shartlari'}</h3>
         <ul class="req-list">${list}</ul>
         ${done && st.doneAt ? `<p class="hint">Yakunlangan sana: ${fmtDate(st.doneAt)}</p>` : ''}
       </div>
@@ -697,16 +750,15 @@
     st.done = true;
     st.doneAt = Date.now();
     const s = secById(id);
-    if (s.custom) { commit({ view: true }); toast(`«${s.title}» bo‘limi yakunlandi.`, 'success', 'Ajoyib!'); return; }
+    if (s.custom) { commit({ view: true }); toast(`«${s.title}» yakunlandi.`, 'success', 'Ajoyib!'); return; }
     const next = SECS[SECS.indexOf(s) + 1];
     if (id === 's6') {
       commit({ view: true });
-      toast('Kurs to‘liq yakunlandi! Sertifikatingiz tayyor.', 'success', 'Tabriklaymiz');
-      setTimeout(() => { const c = $('#cert'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+      toast(`Barcha 6 qadam yakunlandi! Endi yakuniy sinov ochildi — ${certPass()}% va undan yuqori natija sertifikat beradi.`, 'success', 'Tabriklaymiz');
       return;
     }
     commit({ view: true });
-    toast(next ? `${next.num}-bo‘lim ochildi: «${next.title}».` : 'Bo‘lim yakunlandi.', 'success', `+${s.points} ball`);
+    toast(next ? `Keyingi qadam ochildi: «${next.title}».` : 'Qadam yakunlandi.', 'success', `+${s.points} ball`);
   }
 
   /* ---------------- DASHBOARD ---------------- */
@@ -723,13 +775,13 @@
     const hero = `<section class="dash-hero">
       <div class="dash-hero-txt">
         <p class="eyebrow-plain">Xush kelibsiz, ${esc(greetName)}</p>
-        <h1>Smart ta’lim va o‘qitish tamoyillari</h1>
-        <p class="lead">Innovatsion elektron o‘quv kursi: 6 bosqich, 15 ball. Har bir bo‘lim oldingisi yakunlangach ochiladi — bu to‘liq o‘zlashtirish (mastery learning) tamoyili.</p>
+        <h1>${esc(SET().course)}</h1>
+        <p class="lead">Innovatsion elektron o‘quv kursi: 6 qadam, har birida mavzular, video va amaliy topshiriq. Har bir qadam oldingisi yakunlangach ochiladi (mastery learning), oxirida — yakuniy sinov va sertifikat.</p>
         <div class="row">
           ${adminMode
             ? `<button class="btn primary lg" data-action="go" data-to="stats">${ic('pie')}Statistika</button><button class="btn ghost lg" data-action="go" data-to="members">${ic('users')}A’zolar</button><button class="btn ghost lg" data-action="toggle-preview">${ic('eye')}Talaba rejimida ko‘rish</button>`
-            : next ? `<button class="btn primary lg" data-action="go" data-to="${next.id}">${pct > 0 ? 'Davom ettirish' : 'Kursni boshlash'}: ${next.num}-bo‘lim ${ic('arrowR')}</button>`
-              : `<button class="btn primary lg" data-action="go" data-to="s6">${ic('award')}Sertifikatni ko‘rish</button>`}
+            : next ? `<button class="btn primary lg" data-action="go" data-to="${next.id}">${pct > 0 ? 'Davom ettirish' : 'Kursni boshlash'}: ${esc(next.short)} ${ic('arrowR')}</button>`
+              : `<button class="btn primary lg" data-action="go" data-to="final">${ic(p.final.cert ? 'award' : 'flag')}${p.final.cert ? 'Sertifikatni ko‘rish' : 'Yakuniy sinovga o‘tish'}</button>`}
         </div>
       </div>
       <div class="dash-ring">${adminMode ? ring(adminAvg(), 156, 'o‘rtacha progress') : ring(pct, 156)}</div>
@@ -740,18 +792,18 @@
       <section class="stats">
         ${stat('users', 'Talabalar', st.length, 'ro‘yxatdan o‘tgan')}
         ${stat('chart', 'O‘rtacha progress', adminAvg() + '%', 'barcha talabalar')}
-        ${stat('award', 'Kursni yakunlagan', st.filter(x => x.progress.s6.done).length, `${st.length} tadan`)}
-        ${stat('rubric', 'Baholangan', st.filter(x => S.grades[x.id]).length, 'rubrika bo‘yicha')}
+        ${stat('award', 'Sertifikat olgan', st.filter(x => x.progress.final.cert).length, `${st.length} tadan`)}
+        ${stat('send', 'Tekshirilmagan topshiriq', pendingTasks(), 'amaliy javoblar')}
       </section>` : `
       <section class="stats">
-        ${stat('chart', 'Umumiy progress', pct + '%', `${doneCount(p)} / 6 bo‘lim yakunlangan`)}
+        ${stat('chart', 'Umumiy progress', pct + '%', `${doneCount(p)} / 6 qadam yakunlangan`)}
         ${stat('star', g != null ? 'Yakuniy baho' : 'To‘plangan ball', fmtPts(pts) + ' / 15', g != null ? 'O‘qituvchi qo‘ygan' : 'yakunlangan bo‘limlar bo‘yicha')}
-        ${stat('checks', 'Test natijasi', p.s4.attempts ? p.s4.best + '%' : '—', p.s4.attempts ? `${p.s4.attempts} ta urinish` : 'hali ishlanmagan')}
+        ${stat('award', 'Yakuniy sinov', p.final.attempts ? p.final.best + '%' : '—', p.final.cert ? 'sertifikat olingan' : p.final.attempts ? `${p.final.attempts} ta urinish` : 'barcha qadamlardan so‘ng')}
         ${stat('clock', 'Sarflangan vaqt', fmtDur(u.time.total), 'faol o‘qish vaqti')}
       </section>`;
 
     const road = `<section class="card">
-      <div class="card-h"><h2>${ic('route')}Yo‘l xaritasi</h2><span class="muted">${adminMode ? 'Admin rejimida barcha bo‘limlar ochiq' : 'Qulflangan bo‘limni bossangiz, nima qolganini ko‘rsatamiz'}</span></div>
+      <div class="card-h"><h2>${ic('route')}Yo‘l xaritasi</h2><span class="muted">${adminMode ? 'Admin rejimida barcha qadamlar ochiq' : 'Qulflangan qadamni bossangiz, nima qolganini ko‘rsatamiz'}</span></div>
       <ol class="road">${SECS.map((s, i) => {
         const done = p[s.id].done, open = unlocked(i, p), sp = Math.round(secProg(s.id, p) * 100);
         const stt = done ? 'done' : open ? 'open' : 'locked';
@@ -762,15 +814,19 @@
             <span class="road-s">${s.points} ball · ${done ? 'yakunlangan' : open ? sp + '%' : 'qulflangan'}</span>
             <span class="bar thin"><i style="width:${sp}%"></i></span>
           </button></li>`;
-      }).join('')}</ol>
+      }).join('')}${(() => { const fo = finalUnlocked(p), fd = !!p.final.cert; return `<li class="road-step final ${fd ? 'done' : fo ? 'open' : 'locked'}" style="--c:#b45309"><button data-action="go" data-to="final">
+            <span class="road-dot">${fd ? ic('award') : fo ? ic('flag') : ic('lock')}</span>
+            <span class="road-t">Yakuniy sinov</span>
+            <span class="road-s">${fd ? 'sertifikat olingan' : fo ? (p.final.attempts ? 'eng yaxshi: ' + p.final.best + '%' : 'ochiq') : 'sertifikat'}</span>
+            <span class="bar thin"><i style="width:${fd ? 100 : p.final.best}%"></i></span></button></li>`; })()}</ol>
     </section>`;
 
     const extra = customSecs().length ? `<section class="card">
-      <div class="card-h"><h2>${ic('layers')}Qo‘shimcha bo‘limlar</h2><span class="muted">Ixtiyoriy materiallar — istalgan vaqtda ochiq</span></div>
+      <div class="card-h"><h2>${ic('layers')}Qo‘shimcha materiallar</h2><span class="muted">Ixtiyoriy — istalgan vaqtda ochiq</span></div>
       <div class="topic-grid">${customSecs().map(c => {
         const s = secById(c.id), n = topicsOf(c.id).length, r = topicsRead(p, c.id), d = customProg(p, c.id).done;
         return `<button class="topic-card" style="--c:${s.color}" data-action="go" data-to="${c.id}">
-          <span class="topic-ic">${ic(s.icon)}</span><span class="topic-n">${s.num}-bo‘lim · ${n} ta mavzu</span>
+          <span class="topic-ic">${ic(s.icon)}</span><span class="topic-n">${n} ta mavzu</span>
           <b class="topic-t">${esc(s.title)}</b><span class="topic-x">${esc(s.lead)}</span>
           <span class="topic-f">${d ? `<span class="pill ok sm">${ic('check')}yakunlangan</span>` : `<span class="pill soft sm">${r}/${n} o‘qildi</span>`}<span class="topic-go">Ochish ${ic('arrowR')}</span></span></button>`;
       }).join('')}</div>
@@ -787,7 +843,18 @@
       <div class="ux4">${D.uxPrinciples.map(x => `<div class="ux"><span>${ic(x.icon)}</span><b>${esc(x.name)}</b><p>${esc(x.text)}</p></div>`).join('')}</div>
     </section>`;
 
-    const cert = !adminMode && p.s6.done ? `<section class="card cert-teaser">${ic('award')}<div><b>Kurs yakunlangan</b><p>Sertifikat 6-bo‘lim oxirida.</p></div><button class="btn ghost" data-action="go" data-to="s6">Ochish</button></section>` : '';
+    const cert = adminMode ? '' : p.final.cert ? `<section class="card cert-teaser">${ic('award')}<div><b>Sertifikat olingan · ${p.final.cert.pct}%</b><p>ID: ${esc(p.final.cert.id)} · ${fmtDate(p.final.cert.at)}</p></div><button class="btn primary" data-action="go" data-to="final">Ko‘rish</button></section>`
+      : finalUnlocked(p) ? `<section class="card cert-teaser">${ic('flag')}<div><b>Yakuniy sinov ochildi</b><p>${certPass()}% va undan yuqori natija — sertifikat.</p></div><button class="btn primary" data-action="go" data-to="final">Boshlash</button></section>` : '';
+    const guide = adminMode ? '' : `<section class="card guide">
+      <div class="card-h"><h2>${ic('route')}Qanday o‘qiladi: qadamma-qadam</h2><span class="muted">Har bir yo‘nalishda bir xil tartib</span></div>
+      <ol class="guide-steps">
+        <li><span class="g-ic">${ic('layers')}</span><b>Mavzularni o‘qing</b><em>Har bir karta to‘liq sahifa bo‘lib ochiladi</em></li>
+        <li><span class="g-ic">${ic('play')}</span><b>Videoni ko‘ring</b><em>So‘ng «Videoni ko‘rdim» deb belgilang</em></li>
+        <li><span class="g-ic">${ic('checks')}</span><b>Interaktiv mashqlar</b><em>Test, jadval, slaydlar, rubrika</em></li>
+        <li><span class="g-ic">${ic('edit')}</span><b>Amaliy topshiriq</b><em>Javob yozing yoki bajarganingizni tasdiqlang</em></li>
+        <li><span class="g-ic">${ic('award')}</span><b>Yakuniy sinov</b><em>${certPass()}%+ natija — sertifikat</em></li>
+      </ol>
+    </section>`;
 
     const gr = !adminMode ? S.grades[u.id] : null;
     const gradeCard = gr ? `<section class="card">
@@ -796,7 +863,7 @@
       ${gr.comment ? `<div class="callout indigo"><b>Izoh.</b> ${esc(gr.comment)}</div>` : ''}
     </section>` : '';
 
-    return `<div class="page">${hero}${stats}${gradeCard}${cert}${road}${extra}${map}</div>`;
+    return `<div class="page">${hero}${stats}${cert}${gradeCard}${road}${guide}${extra}${map}</div>`;
   }
   function adminAvg() {
     const st = students();
@@ -811,7 +878,7 @@
   /* ---------------- MAVZULAR (1-bo‘lim va qo‘shimcha bo‘limlar) ---------------- */
   function topicGrid(secId) {
     const p = prog(), list = topicsOf(secId), read = readList(p, secId), s = secById(secId);
-    if (!list.length) return `<div class="empty sm">${ic('layers')}<b>Bu bo‘limda hali mavzu yo‘q</b><span>O‘qituvchi mavzu qo‘shgach shu yerda ko‘rinadi.</span></div>`;
+    if (!list.length) return `<div class="empty sm">${ic('layers')}<b>Hali mavzu qo‘shilmagan</b><span>O‘qituvchi mavzu qo‘shgach shu yerda ko‘rinadi.</span></div>`;
     return `<div class="topic-grid">${list.map((t, i) => {
       const seen = read.includes(t.id);
       return `<button class="topic-card ${seen ? 'seen' : ''}" style="--c:${s.color}" data-action="go" data-to="${secId}/${t.id}" aria-label="${i + 1}-mavzu: ${esc(t.title)}">
@@ -836,33 +903,148 @@
     const read = readList(prog(), secId);
     return `<div class="page">
       <nav class="crumbs" aria-label="Yo‘l">
-        <button class="link" data-action="go" data-to="${secId}">${ic('arrowL')}${s.num}-bo‘limga qaytish</button>
+        <button class="link" data-action="go" data-to="${secId}">${ic('arrowL')}«${esc(s.short)}»ga qaytish</button>
         <span class="muted">${i + 1} / ${list.length}-mavzu</span>
       </nav>
       <article class="card topic-read" style="--c:${s.color}">
         <header class="topic-head">
           <span class="topic-ic lg">${ic(t.icon || 'book')}</span>
-          <div><span class="topic-n">${esc(s.title)} · ${i + 1}-mavzu</span><h1>${esc(t.title)}</h1></div>
+          <div><span class="topic-n">${esc(s.title)} · ${i + 1}-mavzu${t.time ? ` · ~${t.time} daqiqa` : ''}</span><h1>${esc(t.title)}</h1></div>
         </header>
         <div class="prose">${richText(t.body)}</div>
         <div class="topic-dots" aria-hidden="true">${list.map(x => `<i class="${x.id === t.id ? 'on' : ''} ${read.includes(x.id) ? 'seen' : ''}"></i>`).join('')}</div>
       </article>
       <div class="topic-nav">
         ${prev ? `<button class="btn ghost" data-action="go" data-to="${secId}/${prev.id}">${ic('chevL')}<span><em>Oldingi mavzu</em>${esc(prev.title)}</span></button>` : '<span></span>'}
-        <button class="btn ghost" data-action="go" data-to="${secId}">${ic('layers')}Bo‘limga qaytish</button>
+        <button class="btn ghost" data-action="go" data-to="${secId}">${ic('layers')}Barcha mavzular</button>
         ${next ? `<button class="btn primary" data-action="go" data-to="${secId}/${next.id}"><span><em>Keyingi mavzu</em>${esc(next.title)}</span>${ic('chevR')}</button>`
           : `<button class="btn primary" data-action="go" data-to="${secId}" data-after="complete">${ic('checkCircle')}<span><em>Oxirgi mavzu</em>Yakunlashga o‘tish</span></button>`}
       </div>
     </div>`;
   }
+  /* ---------------- yo‘nalish bloklari: mavzular, video, amaliy topshiriq ---------------- */
+  function topicsCard(id, title) {
+    const n = topicsOf(id).length, r = topicsRead(prog(), id);
+    return `<section class="card" id="topics-${id}">
+      <div class="card-h"><h2>${ic('layers')}${esc(title || 'Mavzular')}</h2><span class="muted">Kartani bosib to‘liq o‘qing · <b>${r}/${n}</b> o‘qildi</span></div>
+      ${n ? `<div class="bar thin topics-bar"><i style="width:${n ? Math.round(r / n * 100) : 0}%"></i></div>` : ''}
+      ${topicGrid(id)}
+    </section>`;
+  }
+
+  const ytThumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  function embedUrl(pv) {
+    if (pv.type === 'yt') return `https://www.youtube-nocookie.com/embed/${pv.id}?autoplay=1&rel=0&modestbranding=1&cc_load_policy=1`;
+    if (pv.type === 'vimeo') return `https://player.vimeo.com/video/${pv.id}?autoplay=1&title=0&byline=0`;
+    return '';
+  }
+  function watchUrl(pv, url) {
+    if (pv && pv.type === 'yt') return `https://www.youtube.com/watch?v=${pv.id}`;
+    if (pv && pv.type === 'vimeo') return `https://vimeo.com/${pv.id}`;
+    return url;
+  }
+  const fmtLen = sec => { sec = Math.round(Number(sec) || 0); if (!sec) return ''; const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? `${h}:${pad(m)}:${pad(sec % 60)}` : `${m}:${pad(sec % 60)}`; };
+  function videoMark(id) {
+    const seen = (prog().videos || {})[id];
+    return `<div class="vid-mark" id="vid-mark-${id}">${seen
+      ? `<span class="pill ok">${ic('checkCircle')}Ko‘rildi · ${fmtDate(seen)}</span><button class="btn ghost sm" data-action="vid-unmark" data-sec="${id}">Belgini olib tashlash</button>`
+      : `<button class="btn primary" data-action="vid-mark" data-sec="${id}">${ic('check')}Videoni ko‘rdim</button><span class="hint">Videoni oxirigacha ko‘ring va belgilang — bu qadam shartlaridan biri.</span>`}</div>`;
+  }
+  function videoCard(id) {
+    const v = videoOf(id);
+    if (!v) return '';
+    const pv = parseVideo(v.url), s = secById(id);
+    let player;
+    if (!pv) player = `<div class="vp-empty">${ic('alert')}<b>Video havolasi noto‘g‘ri</b><span>Administrator «Kurs mazmuni» bo‘limida havolani yangilashi kerak.</span></div>`;
+    else if (pv.type === 'file') player = `<video class="vp-media" controls preload="metadata" playsinline src="${esc(pv.src)}" data-vid="${id}"></video>`;
+    else if (ui.vidOpen === id) player = `<iframe class="vp-media" src="${esc(embedUrl(pv))}" title="${esc(v.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+    else player = `<button class="vp-poster" data-action="vid-open" data-sec="${id}" aria-label="Videoni ijro etish: ${esc(v.title)}">
+        ${pv.type === 'yt' ? `<img src="${ytThumb(pv.id)}" alt="" loading="lazy">` : ''}
+        <span class="vp-shade"></span>
+        <span class="vp-play">${ic('playSolid')}</span>
+        <span class="vp-cap"><b>${esc(v.title)}</b>${v.dur ? `<em>${ic('clock')}${fmtLen(v.dur)}</em>` : ''}</span>
+      </button>`;
+    return `<section class="card video-card" style="--c:${s.color}" id="video-${id}">
+      <div class="card-h"><h2>${ic('play')}Mavzuga oid video</h2>${(prog().videos || {})[id] ? `<span class="pill ok">${ic('check')}ko‘rildi</span>` : `<span class="pill soft">ko‘rilmagan</span>`}</div>
+      <div class="vp">${player}</div>
+      <div class="vid-info">
+        <div class="vid-txt">
+          <h3>${esc(v.title)}</h3>
+          <p class="vid-meta">${v.author ? `<span>${ic('user')}${esc(v.author)}</span>` : ''}${v.dur ? `<span>${ic('clock')}${fmtLen(v.dur)}</span>` : ''}${pv && pv.type !== 'file' ? `<a href="${esc(watchUrl(pv, v.url))}" target="_blank" rel="noopener noreferrer">${ic('external')}Manbada ochish</a>` : ''}</p>
+          ${v.note ? `<p class="muted">${esc(v.note)}</p>` : ''}
+        </div>
+        ${videoMark(id)}
+      </div>
+    </section>`;
+  }
+  function markVideo(id, auto) {
+    const p = prog();
+    p.videos = p.videos || {};
+    if (p.videos[id]) return;
+    p.videos[id] = Date.now();
+    commit();
+    const m = $('#vid-mark-' + id); if (m) m.outerHTML = videoMark(id);
+    refreshReqs(id);
+    toast(auto ? 'Video oxirigacha ko‘rildi va belgilandi.' : 'Video ko‘rilgan deb belgilandi.', 'success');
+  }
+
+  const TASK_ST = { sent: ['Yuborildi · tekshirilmoqda', 'soft'], accepted: ['Qabul qilindi', 'ok'], returned: ['Qayta ishlash kerak', 'warn'] };
+  function taskStatus(t) { const x = TASK_ST[t.status] || TASK_ST.sent; return `<span class="pill ${x[1]} sm">${esc(x[0])}</span>`; }
+  function taskCard(id) {
+    const t = taskOf(id);
+    if (!t) return '';
+    const p = prog(), sub = (p.tasks || {})[id], s = secById(id);
+    const editing = !sub || ui.taskEdit === id;
+    const min = Number(t.min) || 80;
+    const head = `<div class="card-h"><h2>${ic('edit')}Amaliy topshiriq</h2>${sub ? taskStatus(sub) : '<span class="pill soft">bajarilmagan</span>'}</div>
+      <div class="task-brief" style="--c:${s.color}">
+        <h3>${esc(t.title)}</h3>
+        ${t.prompt ? `<p>${esc(t.prompt)}</p>` : ''}
+        ${(t.steps || []).length ? `<ol class="task-steps">${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      </div>`;
+    if (!editing) {
+      return `<section class="card task-card" id="task-${id}">${head}
+        <div class="task-ans">
+          <div class="task-ans-h"><b>${sub.confirmed ? 'Bajarilganligi tasdiqlandi' : 'Sizning javobingiz'}</b><span class="muted">${fmtDateTime(sub.at)}</span></div>
+          ${sub.text ? `<div class="task-text">${esc(sub.text)}</div>` : `<p class="muted">${ic('checkCircle')}Topshiriq mustaqil bajarilgani tasdiqlangan (matnli javobsiz).</p>`}
+          ${sub.comment ? `<div class="callout ${sub.status === 'returned' ? 'amber' : 'emerald'}"><b>O‘qituvchi izohi${sub.reviewedAt ? ` (${fmtDate(sub.reviewedAt)})` : ''}:</b> ${esc(sub.comment)}</div>` : ''}
+        </div>
+        <div class="row"><button class="btn ${sub.status === 'returned' ? 'primary' : 'ghost'}" data-action="task-edit" data-sec="${id}">${ic('edit')}${sub.status === 'returned' ? 'Javobni qayta ishlash' : 'Javobni tahrirlash'}</button></div>
+      </section>`;
+    }
+    return `<section class="card task-card" id="task-${id}">${head}
+      <form data-form="task" data-sec="${id}" novalidate>
+        <label class="fld"><span>Javobingiz</span><textarea name="answer" rows="7" data-input="task-len" data-min="${min}" placeholder="Topshiriq bo‘yicha javobingizni shu yerga yozing…">${esc(sub && sub.text ? sub.text : '')}</textarea></label>
+        <div class="task-meter"><span id="task-len-${id}">${(sub && sub.text ? sub.text.length : 0)} / ${min} belgi (minimum)</span></div>
+        <div id="task-err-${id}"></div>
+        <div class="row between">
+          <button type="button" class="btn ghost" data-action="task-confirm" data-sec="${id}" title="Topshiriqni daftarda yoki boshqa joyda bajargan bo‘lsangiz">${ic('checkCircle')}Bajardim deb tasdiqlash</button>
+          <div class="row">${sub ? `<button type="button" class="btn ghost" data-action="task-cancel">Bekor qilish</button>` : ''}<button type="submit" class="btn primary">${ic('send')}Javobni yuborish</button></div>
+        </div>
+      </form>
+    </section>`;
+  }
+  function saveTask(id, text, confirmed) {
+    const p = prog();
+    p.tasks = p.tasks || {};
+    p.tasks[id] = { text: text || '', confirmed: !!confirmed, at: Date.now(), status: 'sent' };
+    ui.taskEdit = null;
+    commit({ view: true });
+    const c = $('#task-' + id); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast(confirmed ? 'Topshiriq bajarilgan deb tasdiqlandi.' : 'Javobingiz yuborildi. U profilingizda va o‘qituvchi panelida ko‘rinadi.', 'success', 'Amaliy topshiriq');
+  }
+  const pendingTasks = () => students().reduce((a, u) => a + Object.values(u.progress.tasks || {}).filter(t => t.status === 'sent').length, 0);
+  /* Talabaning barcha topshiriqlari — profil va admin uchun */
+  function taskList(u) {
+    const p = u.progress;
+    return allSecs().filter(s => taskOf(s.id)).map(s => ({ s, t: taskOf(s.id), sub: (p.tasks || {})[s.id] || null }));
+  }
+
   function viewCustom(id) {
     if (ui.topic) return topicReader(id);
-    const s = secById(id), n = topicsOf(id).length, r = topicsRead(prog(), id);
+    const n = topicsOf(id).length;
     return `<div class="page">${secHero(id)}
-      <section class="card">
-        <div class="card-h"><h2>${ic('layers')}Mavzular</h2><span class="muted">Mavzuni bosib o‘qing · ${r}/${n}</span></div>
-        ${topicGrid(id)}
-      </section>
+      ${topicsCard(id)}${videoCard(id)}${taskCard(id)}
       ${n ? completeCard(id) : ''}</div>`;
   }
 
@@ -876,14 +1058,16 @@
         <div class="card-h"><h2>${ic('file')}Kurs pasporti</h2></div>
         <dl class="passport">${D.s1.passport.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       </section>
+      ${topicsCard('s1')}
+      ${videoCard('s1')}
       <section class="card">
-        <div class="card-h"><h2>${ic('layers')}Mavzular</h2><span class="muted">Har bir mavzuni ochib o‘qing · ${r}/${n}</span></div>
-        ${topicGrid('s1')}
+        <div class="card-h"><h2>${ic('checkCircle')}O‘zlashtirish tasdig‘i</h2></div>
         <label class="ack ${allOpen ? '' : 'disabled'}">
           <input type="checkbox" data-action="s1-ack" ${p.s1.ack ? 'checked' : ''} ${allOpen ? '' : 'disabled'}>
-          <span><b>Konseptual asosni o‘zlashtirdim</b><em>${allOpen ? 'Kurs maqsadi, auditoriyasi va kutiladigan natijalar bilan tanishdim.' : 'Avval barcha mavzularni ochib o‘qing.'}</em></span>
+          <span><b>Kirish va tamoyillarni o‘zlashtirdim</b><em>${allOpen ? 'Kurs maqsadi, auditoriyasi, kutiladigan natijalar va tamoyillar matritsasi bilan tanishdim.' : 'Avval barcha mavzularni ochib o‘qing.'}</em></span>
         </label>
       </section>
+      ${taskCard('s1')}
       ${completeCard('s1')}</div>`;
   }
 
@@ -912,6 +1096,8 @@
     const all = tot.l + tot.p + tot.i;
     const checked = ui.s2checked || p.s2.checked;
     return `<div class="page">${secHero('s2')}
+      ${topicsCard('s2')}
+      ${videoCard('s2')}
       <section class="stats three">
         ${stat('layers', 'Modullar / mavzular', '4 / 12', 'mantiqiy ketma-ketlikda')}
         ${stat('clock', 'Umumiy hajm', all + ' soat', '6 haftalik aralash ta’lim')}
@@ -955,30 +1141,16 @@
           <span><b>O‘UR bilan tanishdim</b><em>${p.s2.checked ? 'Modullar, soatlar va nazorat turlarini tushundim.' : 'Avval mini-tekshiruvdan o‘ting.'}</em></span>
         </label>
       </section>
+      ${taskCard('s2')}
       ${completeCard('s2')}</div>`;
   }
 
   /* ---------------- 3-BO‘LIM ---------------- */
   function viewS3() {
     const p = prog();
-    const part = D.lecture.parts[ui.s3tab];
-    const read = p.s3.parts;
-    const isLast = ui.s3tab === D.lecture.parts.length - 1;
     return `<div class="page">${secHero('s3')}
-      <section class="card lecture">
-        <div class="card-h"><h2>${ic('book')}Ma’ruza matni</h2><span class="muted">${read.length}/${D.lecture.parts.length} qism o‘qildi · jami ~${D.lecture.parts.reduce((a, x) => a + x.time, 0)} daqiqa</span></div>
-        <p class="lec-title">${esc(D.lecture.title)}</p>
-        <div class="tabs" role="tablist">${D.lecture.parts.map((x, i) => `<button role="tab" class="tab ${ui.s3tab === i ? 'on' : ''} ${read.includes(i) ? 'read' : ''}" data-action="s3-tab" data-i="${i}" aria-selected="${ui.s3tab === i}"><span class="tab-n">${read.includes(i) ? ic('check') : i + 1}</span>${esc(x.title)}</button>`).join('')}</div>
-        <article class="prose lec-body">
-          <div class="lec-meta">${ic('clock')}${part.time} daqiqa o‘qish</div>
-          <h3>${esc(part.title)}</h3>
-          ${part.html}
-        </article>
-        <div class="row between">
-          <button class="btn ghost" data-action="s3-tab" data-i="${Math.max(0, ui.s3tab - 1)}" ${ui.s3tab === 0 ? 'disabled' : ''}>${ic('chevL')}Oldingi qism</button>
-          ${isLast ? `<button class="btn primary" data-action="scroll-slides">Taqdimotga o‘tish ${ic('chevD')}</button>` : `<button class="btn primary" data-action="s3-tab" data-i="${ui.s3tab + 1}">Keyingi qism ${ic('chevR')}</button>`}
-        </div>
-      </section>
+      ${topicsCard('s3', 'Ma’ruza mavzulari')}
+      ${videoCard('s3')}
       <section class="card" id="slides-card">
         <div class="card-h"><h2>${ic('monitor')}Interaktiv taqdimot</h2><span class="muted" id="slides-seen">${p.s3.slides.length}/${D.slides.length} slayd ko‘rildi · ← → tugmalari ishlaydi</span></div>
         <div class="player ${ui.wide ? 'wide' : ''}" id="slide-player">
@@ -993,6 +1165,7 @@
         </div>
         <div class="thumbs" id="sl-thumbs">${thumbsHTML()}</div>
       </section>
+      ${taskCard('s3')}
       ${completeCard('s3')}</div>`;
   }
   function slideHTML(i) {
@@ -1136,13 +1309,16 @@
   function viewS4() {
     const p = prog();
     return `<div class="page">${secHero('s4')}
+      ${topicsCard('s4')}
+      ${videoCard('s4')}
       <section class="card"><div class="card-h"><h2>${ic('checks')}Test banki</h2><span class="muted">Formativ baholash · darhol izohli qayta aloqa</span></div>
         <div id="quiz-box">${quizBox()}</div></section>
-      <section class="card" id="match-card"><div class="card-h"><h2>${ic('compass')}Amaliy topshiriq: tamoyilni vaziyatga moslang</h2><span class="muted">Kontekstual mashq · 5 vaziyat</span></div>
+      <section class="card" id="match-card"><div class="card-h"><h2>${ic('compass')}Mashq: tamoyilni vaziyatga moslang</h2><span class="muted">Kontekstual mashq · 5 vaziyat</span></div>
         <p class="muted">Har bir real ta’lim vaziyatida qaysi tamoyil yetakchi ekanini tanlang, so‘ng «Tekshirish»ni bosing.</p>
         <div class="match" id="match-box">${matchBox()}</div>
         <div class="row">${p.s4.matchDone ? `<span class="pill ok">${ic('check')}Mashq bajarildi: 5/5</span>` : `<button class="btn primary" data-action="match-check">${ic('check')}Tekshirish</button><button class="btn ghost" data-action="match-reset">${ic('reset')}Tozalash</button>`}</div>
       </section>
+      ${taskCard('s4')}
       ${completeCard('s4')}</div>`;
   }
   function rerenderQuiz() {
@@ -1171,8 +1347,10 @@
     const ch = chapterAt(ui.vid.t);
     const P = D.platforms;
     return `<div class="page">${secHero('s5')}
+      ${topicsCard('s5')}
+      ${videoCard('s5')}
       <section class="card">
-        <div class="card-h"><h2>${ic('play')}${esc(V.title)}</h2><span class="muted">Simulyatsiya pleyeri · ${mmss(V.duration)}</span></div>
+        <div class="card-h"><h2>${ic('play')}Interaktiv video-dars: ${esc(V.title)}</h2><span class="muted">Simulyatsiya pleyeri · ${mmss(V.duration)}</span></div>
         <div class="vid-grid">
           <div class="vplayer" id="vplayer">
             <div class="v-screen">
@@ -1216,6 +1394,7 @@
         <div class="callout indigo"><b>Joylashtirish sxemasi.</b> Kurs tuzilmasi, guruhlar va jurnal Moodle’da; ushbu interaktiv prototip esa kurs ichiga HTML/SCORM paket sifatida joylanadi va natijalarni LMS’ga uzatadi.</div>
         <label class="ack"><input type="checkbox" data-action="s5-ack" ${p.s5.ack ? 'checked' : ''}><span><b>Platforma tanlovi va asoslanishi bilan tanishdim</b><em>Texnik va pedagogik mezonlarni tushundim.</em></span></label>
       </section>
+      ${taskCard('s5')}
       ${completeCard('s5')}</div>`;
   }
   function updatePlayer() {
@@ -1319,6 +1498,8 @@
     const selfTotal = D.rubric.reduce((a, c) => a + (Number(self[c.id]) || 0), 0);
     let acc = 0;
     return `<div class="page">${secHero('s6')}
+      ${topicsCard('s6')}
+      ${videoCard('s6')}
       <section class="card">
         <div class="card-h"><h2>${ic('monitor')}Himoya ssenariysi: 10 slayd</h2><span class="muted">Jami ${mmss(total)} · ${p.s6.plan.length}/${D.defense.length} ko‘rildi</span></div>
         <div class="tl">${D.defense.map((d, i) => `<button class="tl-seg ${i === sel ? 'on' : ''} ${p.s6.plan.includes(i) ? 'seen' : ''}" style="flex:${d.t}" data-action="def-sel" data-i="${i}" title="${esc(d.title)}"><span>${i + 1}</span></button>`).join('')}</div>
@@ -1349,28 +1530,226 @@
         <div class="card-h"><h2>${ic('checks')}Yakuniy topshiriq kartochkasi</h2><span class="muted">Topshirishdan oldingi tekshiruv</span></div>
         <div class="checklist">${D.checklist.map((x, i) => `<label class="ck ${p.s6.checklist.includes(i) ? 'on' : ''}"><input type="checkbox" data-action="s6-check" data-i="${i}" ${p.s6.checklist.includes(i) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
       </section>
-      ${completeCard('s6')}
-      ${p.s6.done ? certHTML(u, p) : ''}</div>`;
+      ${taskCard('s6')}
+      ${completeCard('s6')}</div>`;
   }
   function d0(t) { return t >= 60 ? `${Math.floor(t / 60)} daq${t % 60 ? ' ' + (t % 60) + ' s' : ''}` : `${t} s`; }
-  function certHTML(u, p) {
-    const g = gradeTotal(u.id);
-    return `<section class="cert" id="cert">
-      <div class="cert-in">
-        <div class="cert-seal">${ic('award')}</div>
-        <p class="cert-k">Sertifikat · Kursni yakunlash to‘g‘risida</p>
-        <h2>${esc(u.name)}</h2>
-        <p>${esc(u.group)} · «Smart ta’lim va o‘qitish tamoyillari» innovatsion elektron o‘quv kursining barcha 6 bosqichini muvaffaqiyatli yakunladi.</p>
-        <div class="cert-stats">
-          <div><b>${fmtPts(g != null ? g : earned(p))} / 15</b><span>${g != null ? 'yakuniy baho' : 'to‘plangan ball'}</span></div>
-          <div><b>${p.s4.best}%</b><span>test natijasi</span></div>
-          <div><b>${fmtDur(u.time.total)}</b><span>o‘qish vaqti</span></div>
-          <div><b>${fmtDate(p.s6.doneAt)}</b><span>sana</span></div>
-        </div>
-        <p class="cert-f">TATU · TRICH fani · Mustaqil topshiriq prototipi</p>
-        <button class="btn ghost sm no-print" data-action="print">${ic('printer')}Chop etish / PDF</button>
+  /* ---------------- YAKUNIY SINOV va SERTIFIKAT ---------------- */
+  const finalQs = () => (Array.isArray(S.finalQuestions) && S.finalQuestions.length ? S.finalQuestions : D.finalQuestions);
+  const finalUnlocked = p => !locksOn() || SECS.every(s => p[s.id].done);
+  function newCertId(u) {
+    const y = new Date().getFullYear();
+    const r = Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, 'X');
+    const h = ST.hash(u.id + ':' + Date.now()).slice(-4).toUpperCase().padStart(4, '0');
+    return `SE-${y}-${r}-${h}`;
+  }
+  function startFinal() {
+    const qs = finalQs();
+    ui.fin = { order: shuffle(qs.map((_, i) => i)), opts: qs.map(q => shuffle(q.o.map((_, j) => j))), picks: {} };
+    ui.finRes = null;
+    renderView();
+    const c = $('#final-run'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function submitFinal() {
+    const F = ui.fin, qs = finalQs();
+    if (!F) return;
+    const miss = F.order.filter(i => F.picks[i] == null);
+    if (miss.length) {
+      toast(`${miss.length} ta savol javobsiz qoldi. Barcha savollarga javob bering.`, 'warn');
+      const el = $(`#fq-${miss[0]}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const wrong = F.order.filter(i => F.picks[i] !== qs[i].a);
+    const score = qs.length - wrong.length, pct = Math.round(score / qs.length * 100);
+    const p = prog(), u = cur(), fin = p.final, now = Date.now();
+    const wrongSecs = {};
+    wrong.forEach(i => { const k = qs[i].s || 's1'; wrongSecs[k] = (wrongSecs[k] || 0) + 1; });
+    fin.attempts++;
+    fin.history.push({ at: now, score, total: qs.length, pct, wrong: wrongSecs });
+    if (fin.history.length > 20) fin.history.shift();
+    if (pct > fin.best) fin.best = pct;
+    const passed = pct >= certPass();
+    let fresh = false;
+    if (passed) {
+      if (!fin.cert) { fin.cert = { id: newCertId(u), at: now, pct, name: u.name, course: SET().course }; fresh = true; }
+      else if (pct > fin.cert.pct) fin.cert.pct = pct;
+    }
+    ui.finRes = { score, total: qs.length, pct, passed, wrongSecs, fresh, review: F.order.map(i => ({ i, pick: F.picks[i] })) };
+    ui.fin = null;
+    commit({ view: true });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast(passed ? `Natija: ${pct}%. ${fresh ? 'Sertifikatingiz tayyor!' : 'Sertifikat yangilandi.'}` : `Natija: ${pct}%. Sertifikat uchun kamida ${certPass()}% kerak — qayta urinib ko‘ring.`, passed ? 'success' : 'warn', passed ? 'Tabriklaymiz!' : 'Yakuniy sinov');
+  }
+  function finalLocked(p) {
+    const rows = SECS.map((s, i) => {
+      const done = p[s.id].done, miss = reqs(s.id, p).filter(r => !r.ok).length;
+      return `<li class="${done ? 'ok' : ''}"><button data-action="go" data-to="${s.id}" ${unlocked(i, p) ? '' : 'aria-disabled="true"'}>
+        <span class="st-n" style="--c:${s.color}">${done ? ic('check') : s.num}</span>
+        <span class="fl-t"><b>${esc(s.title)}</b><em>${done ? 'yakunlangan' : unlocked(i, p) ? `${miss} ta shart qolgan` : 'qulflangan'}</em></span>${ic('chevR')}</button></li>`;
+    }).join('');
+    const next = SECS.find(s => !p[s.id].done);
+    return `<section class="card final-lock">
+      <div class="empty">${ic('lock')}<b>Yakuniy sinov hali yopiq</b><span>Sinov barcha 6 qadam — mavzular, videolar va amaliy topshiriqlar — yakunlangach ochiladi. Hozir ${doneCount(p)}/6 qadam yakunlangan.</span>
+      ${next ? `<button class="btn primary" data-action="go" data-to="${next.id}">${ic('arrowR')}Davom ettirish: ${esc(next.short)}</button>` : ''}</div>
+      <ol class="final-steps">${rows}</ol>
+    </section>`;
+  }
+  function finalRun() {
+    const F = ui.fin, qs = finalQs(), answered = Object.keys(F.picks).length;
+    return `<section class="card final-run" id="final-run">
+      <div class="card-h"><h2>${ic('checks')}Yakuniy sinov</h2><span class="muted" id="fin-count">${answered} / ${qs.length} javob berildi</span></div>
+      <div class="bar thin"><i id="fin-bar" style="width:${Math.round(answered / qs.length * 100)}%"></i></div>
+      <form data-form="final" class="fq-list" novalidate>
+        ${F.order.map((qi, n) => {
+          const q = qs[qi], s = secById(q.s) || SECS[0];
+          return `<fieldset class="fq" id="fq-${qi}"><legend><span class="fq-n">${n + 1}</span><span>${esc(q.q)}<em style="--c:${s.color}">${esc(s.short)}</em></span></legend>
+            <div class="fq-opts">${F.opts[qi].map((j, k) => `<label class="fq-opt ${F.picks[qi] === j ? 'sel' : ''}"><input type="radio" name="fq${qi}" value="${j}" data-change="fin-pick" data-q="${qi}" ${F.picks[qi] === j ? 'checked' : ''}><span class="q-letter">${'ABCD'[k]}</span><span>${esc(q.o[j])}</span></label>`).join('')}</div>
+          </fieldset>`;
+        }).join('')}
+        <div class="row between fq-foot"><button type="button" class="btn ghost" data-action="fin-cancel">${ic('x')}Bekor qilish</button><button type="submit" class="btn primary lg">${ic('flag')}Sinovni yakunlash</button></div>
+      </form>
+    </section>`;
+  }
+  function finalResult() {
+    const R = ui.finRes, qs = finalQs();
+    const wrongList = Object.keys(R.wrongSecs).map(id => ({ s: secById(id), n: R.wrongSecs[id] })).filter(x => x.s);
+    const review = R.passed ? '' : `<section class="card">
+      <div class="card-h"><h2>${ic('book')}Qayta ko‘rib chiqish tavsiya etiladi</h2><span class="muted">Xato javoblar qaysi yo‘nalishlarga tegishli</span></div>
+      <div class="review-list">${wrongList.map(x => `<div class="rv" style="--c:${x.s.color}">
+        <div class="rv-h"><span class="topic-ic sm">${ic(x.s.icon)}</span><b>${esc(x.s.title)}</b><span class="pill warn sm">${x.n} ta xato</span></div>
+        <div class="rv-topics">${topicsOf(x.s.id).map(t => `<button class="chip-btn" data-action="go" data-to="${x.s.id}/${t.id}">${ic('book')}${esc(t.title)}</button>`).join('')}</div>
+      </div>`).join('')}</div>
+    </section>`;
+    const answers = `<details class="card fin-review"><summary>${ic('checks')}Javoblarni ko‘rish (${R.score}/${R.total} to‘g‘ri)</summary>
+      <ol class="fr-list">${R.review.map(({ i, pick }) => { const q = qs[i]; if (!q) return ''; const ok = pick === q.a; return `<li class="${ok ? 'ok' : 'no'}"><b>${esc(q.q)}</b>
+        <span>${ic(ok ? 'checkCircle' : 'xCircle')}Sizning javobingiz: ${esc(q.o[pick] || '—')}</span>${ok ? '' : `<span class="ra">${ic('check')}To‘g‘ri javob: ${esc(q.o[q.a])}</span>`}
+        ${q.e ? `<em>${esc(q.e)}</em>` : ''}</li>`; }).join('')}</ol></details>`;
+    return `<section class="card fin-res ${R.passed ? 'pass' : 'fail'}">
+      <div class="fin-res-ring">${ring(R.pct, 140, 'natija')}</div>
+      <div class="fin-res-t">
+        <h2>${R.passed ? `${ic('award')}Tabriklaymiz, sinovdan o‘tdingiz!` : 'Bu safar yetarli bo‘lmadi'}</h2>
+        <p>${R.score} / ${R.total} to‘g‘ri javob. O‘tish chegarasi — <b>${certPass()}%</b>. ${R.passed ? (R.fresh ? 'Sertifikatingiz quyida tayyor.' : 'Sertifikatingiz quyida.') : `Yana ${Math.max(1, Math.ceil(certPass() / 100 * R.total) - R.score)} ta to‘g‘ri javob yetmadi.`}</p>
+        <div class="row">${R.passed ? `<button class="btn primary" data-action="scroll-cert">${ic('award')}Sertifikatni ko‘rish</button><button class="btn ghost" data-action="fin-start">${ic('reset')}Yana bir bor ishlash</button>` : `<button class="btn primary lg" data-action="fin-start">${ic('reset')}Qayta topshirish</button><button class="btn ghost" data-action="go" data-to="dashboard">${ic('map')}Boshqaruv paneli</button>`}</div>
+      </div>
+    </section>${review}${answers}`;
+  }
+  function viewFinal() {
+    const p = prog(), u = cur(), qs = finalQs(), fin = p.final;
+    const open = finalUnlocked(p);
+    const head = `<section class="sec-hero final-hero" style="--c:#b45309">
+      <div class="sec-hero-ic">${ic('award')}</div>
+      <div class="sec-hero-txt">
+        <div class="sec-meta"><span class="sec-num">Yakuniy bosqich</span><span class="pill">${qs.length} savol</span><span class="pill">o‘tish: ${certPass()}%</span>${fin.cert ? `<span class="pill ok">${ic('check')}Sertifikat olingan</span>` : ''}</div>
+        <h1>Yakuniy sinov va sertifikat</h1>
+        <p class="lead">Umumiy test barcha 6 yo‘nalishni qamrab oladi. ${certPass()}% va undan yuqori natija rasmiy ko‘rinishdagi sertifikat beradi: F.I.Sh., kurs nomi, natija, sana va noyob ID bilan.</p>
       </div>
     </section>`;
+    if (!open) return `<div class="page">${head}${finalLocked(p)}</div>`;
+    const statsRow = `<section class="stats">
+      ${stat('checks', 'Savollar', qs.length, 'har yo‘nalishdan')}
+      ${stat('target', 'O‘tish chegarasi', certPass() + '%', 'sertifikat uchun')}
+      ${stat('star', 'Eng yaxshi natija', fin.attempts ? fin.best + '%' : '—', fin.attempts ? `${fin.attempts} ta urinish` : 'hali topshirilmagan')}
+      ${stat('award', 'Sertifikat', fin.cert ? 'Berilgan' : 'Yo‘q', fin.cert ? fin.cert.id : 'sinovdan o‘ting')}
+    </section>`;
+    let body;
+    if (ui.fin) body = finalRun();
+    else if (ui.finRes) body = finalResult();
+    else body = `<section class="card fin-intro">
+      <div class="card-h"><h2>${ic('info')}Sinov qoidalari</h2></div>
+      <ul class="rules">
+        <li>${ic('checks')}<span><b>${qs.length} ta savol</b> — har bir yo‘nalishdan; savollar va variantlar har safar aralashtiriladi.</span></li>
+        <li>${ic('target')}<span>Sertifikat uchun kamida <b>${certPass()}%</b> to‘g‘ri javob kerak.</span></li>
+        <li>${ic('reset')}<span>Urinishlar soni cheklanmagan; eng yaxshi natija saqlanadi.</span></li>
+        <li>${ic('book')}<span>Natija past bo‘lsa, qaysi mavzularni qayta ko‘rish kerakligini ko‘rsatamiz.</span></li>
+      </ul>
+      <div class="row"><button class="btn primary lg" data-action="fin-start">${ic('flag')}${fin.attempts ? 'Sinovni qayta boshlash' : 'Sinovni boshlash'}</button></div>
+      ${fin.history.length ? `<h4 class="h4">Oldingi urinishlar</h4><ul class="hist">${fin.history.slice(-5).reverse().map(h => `<li><span>${fmtDateTime(h.at)}</span><b class="${h.pct >= certPass() ? 'ok' : 'no'}">${h.score}/${h.total} · ${h.pct}%</b></li>`).join('')}</ul>` : ''}
+    </section>`;
+    return `<div class="page">${head}${statsRow}${body}${fin.cert && !ui.fin ? certHTML(u, fin.cert) : ''}</div>`;
+  }
+
+  function certHTML(u, c) {
+    const st = SET();
+    return `<section class="cert2-wrap" id="cert">
+      <div class="cert2">
+        <div class="cert2-in">
+          <div class="cert2-top">
+            <div class="cert2-brand">${ic('grad')}<span>${esc(st.platform)}</span></div>
+            <div class="cert2-id">ID: <b>${esc(c.id)}</b></div>
+          </div>
+          <p class="cert2-k">SERTIFIKAT</p>
+          <p class="cert2-s">ushbu sertifikat</p>
+          <h2 class="cert2-name">${esc(u.name)}</h2>
+          <p class="cert2-s">ga quyidagi kursni muvaffaqiyatli tamomlagani uchun berildi:</p>
+          <h3 class="cert2-course">«${esc(st.course)}»</h3>
+          <div class="cert2-stats">
+            <div><b>${c.pct}%</b><span>yakuniy sinov natijasi</span></div>
+            <div><b>${fmtDate(c.at)}</b><span>berilgan sana</span></div>
+            <div><b>6 / 6</b><span>o‘quv qadami</span></div>
+          </div>
+          <div class="cert2-foot">
+            <div class="cert2-sign"><i></i><span>${esc(st.signer)}</span></div>
+            <div class="cert2-seal">${ic('award')}<span>${esc(st.platform)}</span></div>
+            <div class="cert2-sign"><b>${esc(st.org)}</b><span>Tekshirish ID: ${esc(c.id)}</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="row cert2-actions no-print">
+        <button class="btn primary" data-action="print">${ic('printer')}Chop etish / PDF saqlash</button>
+        <button class="btn ghost" data-action="cert-png">${ic('download')}PNG yuklab olish</button>
+        <button class="btn ghost" data-action="copy-cert">${ic('copy')}ID ni nusxalash</button>
+      </div>
+    </section>`;
+  }
+  /* Sertifikatni rasm (PNG) sifatida chizish — tashqi kutubxonasiz, canvas orqali */
+  function certPNG() {
+    const u = cur(), c = prog().final.cert, st = SET();
+    if (!c) return;
+    const W = 2000, H = 1414;
+    let cv, x;
+    try { cv = document.createElement('canvas'); cv.width = W; cv.height = H; x = cv.getContext('2d'); } catch (e) { x = null; }
+    if (!x) { toast('Brauzer rasm yaratishni qo‘llab-quvvatlamaydi. «Chop etish / PDF» dan foydalaning.', 'warn'); return; }
+    const F = (w, sz, fam) => `${w} ${sz}px ${fam === 'd' ? 'Manrope, "Segoe UI", sans-serif' : 'Inter, "Segoe UI", sans-serif'}`;
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#312e81'); g.addColorStop(.55, '#4f46e5'); g.addColorStop(1, '#059669');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#fffdf7'; x.fillRect(40, 40, W - 80, H - 80);
+    x.strokeStyle = '#d6b25e'; x.lineWidth = 3; x.strokeRect(70, 70, W - 140, H - 140);
+    x.lineWidth = 1; x.strokeRect(84, 84, W - 168, H - 168);
+    const center = (t, y, font, col) => { x.font = font; x.fillStyle = col; x.textAlign = 'center'; x.fillText(t, W / 2, y); };
+    const fit = (t, max, w, sz, fam) => { let s = sz; x.font = F(w, s, fam); while (x.measureText(t).width > max && s > 20) { s -= 2; x.font = F(w, s, fam); } return F(w, s, fam); };
+    x.textAlign = 'left'; x.font = F(800, 34, 'd'); x.fillStyle = '#312e81'; x.fillText(st.platform, 140, 170);
+    x.textAlign = 'right'; x.font = F(600, 26, 't'); x.fillStyle = '#6b7489'; x.fillText('ID: ' + c.id, W - 140, 170);
+    center('SERTIFIKAT', 330, F(800, 96, 'd'), '#b45309');
+    center('ushbu sertifikat', 410, F(500, 32, 't'), '#3b4560');
+    center(u.name, 520, fit(u.name, W - 400, 800, 84, 'd'), '#141a2e');
+    x.fillStyle = '#d6b25e'; x.fillRect(W / 2 - 300, 560, 600, 3);
+    center('ga quyidagi kursni muvaffaqiyatli tamomlagani uchun berildi:', 630, F(500, 32, 't'), '#3b4560');
+    const course = '«' + st.course + '»';
+    center(course, 720, fit(course, W - 360, 800, 54, 'd'), '#4338ca');
+    const cols = [[c.pct + '%', 'yakuniy sinov natijasi'], [fmtDate(c.at), 'berilgan sana'], ['6 / 6', 'o‘quv qadami']];
+    cols.forEach((k, i) => {
+      const cx = W / 2 + (i - 1) * 420;
+      x.fillStyle = '#ffffff'; x.strokeStyle = '#e3e6ef'; x.lineWidth = 2;
+      x.beginPath(); if (x.roundRect) x.roundRect(cx - 180, 790, 360, 150, 18); else x.rect(cx - 180, 790, 360, 150); x.fill(); x.stroke();
+      x.textAlign = 'center'; x.fillStyle = '#141a2e'; x.font = F(800, 52, 'd'); x.fillText(k[0], cx, 872);
+      x.fillStyle = '#6b7489'; x.font = F(500, 26, 't'); x.fillText(k[1], cx, 916);
+    });
+    x.strokeStyle = '#3b4560'; x.lineWidth = 2; x.beginPath(); x.moveTo(220, 1170); x.lineTo(700, 1170); x.stroke();
+    x.textAlign = 'center'; x.fillStyle = '#3b4560'; x.font = F(600, 28, 't'); x.fillText(st.signer, 460, 1212);
+    x.beginPath(); x.arc(W / 2, 1140, 92, 0, Math.PI * 2); x.fillStyle = '#d97706'; x.fill();
+    x.beginPath(); x.arc(W / 2, 1140, 76, 0, Math.PI * 2); x.strokeStyle = '#fde68a'; x.lineWidth = 3; x.stroke();
+    x.fillStyle = '#fff'; x.font = F(800, 30, 'd'); x.fillText('SMART', W / 2, 1132); x.font = F(700, 22, 't'); x.fillText(String(new Date(c.at).getFullYear()), W / 2, 1166);
+    x.textAlign = 'center'; x.fillStyle = '#141a2e'; x.font = fit(st.org, 640, 700, 26, 't'); x.fillText(st.org, W - 460, 1170);
+    x.fillStyle = '#6b7489'; x.font = F(500, 24, 't'); x.fillText('Tekshirish ID: ' + c.id, W - 460, 1212);
+    try {
+      cv.toBlob(b => {
+        if (!b) { toast('Rasmni yaratib bo‘lmadi.', 'error'); return; }
+        const url = URL.createObjectURL(b), a = document.createElement('a');
+        a.href = url; a.download = `Sertifikat_${c.id}.png`; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        toast('Sertifikat PNG ko‘rinishida yuklab olindi.', 'success');
+      }, 'image/png');
+    } catch (e) { toast('Rasmni yaratib bo‘lmadi. «Chop etish / PDF» dan foydalaning.', 'error'); }
   }
 
   /* ---------------- ADMIN: baholash ---------------- */
@@ -1429,19 +1808,26 @@
   }
 
   /* ---------------- ADMIN: test muharriri ---------------- */
+  /* Test muharriri ikki bank bilan ishlaydi: 4-qadam testi (S.questions) va yakuniy sinov (S.finalQuestions) */
+  const isFinBank = () => ui.edBank === 'final';
+  const bankQs = () => isFinBank() ? finalQs() : questions();
+  const bankEdited = () => isFinBank() ? !!S.finalQuestions : !!S.questions;
+  const bankMin = () => isFinBank() ? 6 : 10;
+  function setBank(arr) { if (isFinBank()) S.finalQuestions = arr; else S.questions = arr; ui.quiz = null; ui.fin = null; }
   function viewEditor() {
-    const qs = questions();
+    const qs = bankQs(), fin = isFinBank();
     if (ui.edSel >= qs.length) ui.edSel = qs.length - 1;
     const isNew = ui.edSel === -1;
-    const q = isNew ? { q: '', o: ['', '', '', ''], a: 0, e: '', p: '' } : qs[ui.edSel];
+    const q = isNew ? { q: '', o: ['', '', '', ''], a: 0, e: '', p: '', s: 's1' } : qs[ui.edSel];
     return `<div class="page">
-      <section class="page-h"><h1>Kontent va test muharriri</h1><p class="lead">Test bankidagi savollarni tahrirlang. O‘zgarishlar barcha talabalarning keyingi urinishida qo‘llanadi. Minimal talab — 10 ta savol.</p>
-        <div class="row"><span class="pill ${qs.length >= 10 ? 'ok' : 'warn'}">${qs.length} ta savol</span>${S.questions ? '<span class="pill soft">tahrirlangan</span>' : '<span class="pill soft">asl nusxa</span>'}</div></section>
+      <section class="page-h"><h1>Test muharriri</h1><p class="lead">${fin ? 'Yakuniy sinov savollari: har biri qaysi yo‘nalishga tegishli ekanini belgilang — natija past bo‘lsa, talabaga shu yo‘nalish mavzulari tavsiya qilinadi.' : '«Interaktiv baholash» qadamidagi test banki.'} O‘zgarishlar keyingi urinishda qo‘llanadi. Minimal talab — ${bankMin()} ta savol.</p>
+        <div class="seg two-b" role="tablist"><button role="tab" class="${fin ? '' : 'on'}" data-action="ed-bank" data-b="s4">${ic('checks')}Qadam testi · ${questions().length}</button><button role="tab" class="${fin ? 'on' : ''}" data-action="ed-bank" data-b="final">${ic('flag')}Yakuniy sinov · ${finalQs().length}</button></div>
+        <div class="row"><span class="pill ${qs.length >= bankMin() ? 'ok' : 'warn'}">${qs.length} ta savol</span>${bankEdited() ? '<span class="pill soft">tahrirlangan</span>' : '<span class="pill soft">asl nusxa</span>'}</div></section>
       <div class="grade-grid">
         <aside class="card st-list"><div class="row between"><h3>Savollar</h3><button class="btn primary sm" data-action="ed-add">${ic('plus')}Yangi</button></div>
           <ol class="ed-list">${qs.map((x, i) => `<li><button class="ed-it ${i === ui.edSel ? 'on' : ''}" data-action="ed-sel" data-i="${i}"><span>${i + 1}</span><b>${esc(x.q)}</b></button></li>`).join('')}
           ${isNew ? `<li><button class="ed-it on"><span>+</span><b>Yangi savol</b></button></li>` : ''}</ol>
-          <button class="btn ghost sm block" data-action="ed-reset" ${S.questions ? '' : 'disabled'}>${ic('reset')}Asl savollarni tiklash</button>
+          <button class="btn ghost sm block" data-action="ed-reset" ${bankEdited() ? '' : 'disabled'}>${ic('reset')}Asl savollarni tiklash</button>
         </aside>
         <section class="card">
           <div class="card-h"><h2>${isNew ? 'Yangi savol' : `${ui.edSel + 1}-savol`}</h2></div>
@@ -1449,7 +1835,7 @@
             <label class="fld"><span>Savol matni</span><textarea name="q" rows="2" required>${esc(q.q)}</textarea></label>
             <div class="ed-opts">${q.o.map((o, j) => `<label class="ed-opt"><input type="radio" name="a" value="${j}" ${q.a === j ? 'checked' : ''} aria-label="To‘g‘ri javob ${'ABCD'[j]}"><span class="q-letter">${'ABCD'[j]}</span><input type="text" name="o${j}" value="${esc(o)}" placeholder="${'ABCD'[j]} variant" required></label>`).join('')}</div>
             <p class="hint">Doiracha bilan to‘g‘ri javobni belgilang.</p>
-            <label class="fld"><span>Tayanch tamoyil</span><input name="p" value="${esc(q.p)}" placeholder="masalan, Adaptivlik" required></label>
+            ${fin ? `<label class="fld"><span>Yo‘nalish (qayta ko‘rish tavsiyasi uchun)</span><select name="s">${allSecs().map(x => `<option value="${x.id}" ${q.s === x.id ? 'selected' : ''}>${x.num}. ${esc(x.title)}</option>`).join('')}</select></label>` : `<label class="fld"><span>Tayanch tamoyil</span><input name="p" value="${esc(q.p)}" placeholder="masalan, Adaptivlik" required></label>`}
             <label class="fld"><span>Izoh (javobdan keyin ko‘rsatiladi)</span><textarea name="e" rows="3" required>${esc(q.e)}</textarea></label>
             <div id="ed-err"></div>
             <div class="row between">
@@ -1495,7 +1881,7 @@
         <td data-l="Guruh / email" class="nowrap">${esc(u.group)}</td>
         <td data-l="Parol">${passCell(u)}</td>
         <td data-l="Progress"><span class="pbar"><span class="bar thin ${pc < 35 ? 'low' : ''}"><i style="width:${pc}%"></i></span><b>${pc}%</b></span></td>
-        <td data-l="Natija" class="c nowrap"><b class="num">${doneCount(p)}/6</b> <span class="muted">bo‘lim</span><br><span class="muted">test</span> <b class="num">${p.s4.attempts ? p.s4.best + "%" : "—"}</b></td>
+        <td data-l="Natija" class="c nowrap"><b class="num">${doneCount(p)}/6</b> <span class="muted">qadam</span><br><span class="muted">yakuniy</span> <b class="num">${p.final.attempts ? p.final.best + "%" : "—"}</b>${p.final.cert ? ` <span title="Sertifikat ${esc(p.final.cert.id)}">${ic('award', 'cert-ic')}</span>` : ''}</td>
         <td data-l="Faollik" class="nowrap" title="${fmtDateTime(u.lastSeen)}">${ago(u.lastSeen)}</td>
         <td data-l="Amallar" class="acts">
           <button class="icon-btn sm" data-action="m-view" data-id="${esc(u.id)}" title="Faoliyatni ko‘rish">${ic('activity')}</button>
@@ -1565,20 +1951,34 @@
     const pick = s => s[Math.floor(Math.random() * s.length)];
     return shuffle([pick(A), pick(a), pick(a), pick(a), pick(a), pick(n), pick(n), pick(n)]).join('');
   }
+  /* Talaba natijalari: amaliy topshiriqlar va yakuniy sinov (profil va admin uchun umumiy) */
+  function resultsHTML(u, forAdmin) {
+    const p = u.progress, fin = p.final, list = taskList(u);
+    const sent = list.filter(x => x.sub).length;
+    return `<h4 class="h4">Amaliy topshiriqlar · ${sent}/${list.length}</h4>
+      <ul class="res-list">${list.map(({ s, t, sub }) => `<li style="--c:${s.color}">
+        <span class="res-dot"></span>
+        <span class="res-t"><b>${esc(s.title)}</b><em>${esc(t.title)}</em>${sub && sub.comment ? `<em class="res-c">${ic('message')}${esc(sub.comment)}</em>` : ''}</span>
+        <span class="res-r">${sub ? taskStatus(sub) : '<span class="pill soft sm">yuborilmagan</span>'}${sub ? `<span class="muted small">${fmtDate(sub.at)}</span>` : ''}
+        ${sub && forAdmin ? `<button class="btn ghost sm" data-action="task-review" data-u="${esc(u.id)}" data-sec="${s.id}">Ko‘rish</button>` : !sub && !forAdmin ? `<button class="btn ghost sm" data-action="go" data-to="${s.id}">Bajarish</button>` : ''}</span></li>`).join('')}</ul>
+      <h4 class="h4">Yakuniy sinov</h4>
+      <div class="mini-stats"><span>Eng yaxshi <b>${fin.attempts ? fin.best + '%' : '—'}</b></span><span>Urinishlar <b>${fin.attempts}</b></span><span>Sertifikat <b>${fin.cert ? esc(fin.cert.id) : 'yo‘q'}</b></span>${fin.cert ? `<span>Sana <b>${fmtDate(fin.cert.at)}</b></span>` : ''}</div>`;
+  }
   function activityHTML(u) {
     const p = u.progress;
     const rows = allSecs().map(s => {
       const st = secState(p, s.id), t = u.time.sec[s.id] || 0;
-      const tp = hasTopics(s.id) ? `${topicsRead(p, s.id)}/${topicsOf(s.id).length}` : '—';
+      const tp = `${topicsRead(p, s.id)}/${topicsOf(s.id).length}`;
       return `<tr><td>${s.num}. ${esc(s.short || s.title)}</td><td class="c">${st.done ? `<span class="pill ok sm">${ic('check')}${fmtDate(st.doneAt)}</span>` : `<span class="pill soft sm">${Math.round(secProg(s.id, p) * 100)}%</span>`}</td><td class="c num">${tp}</td><td class="c nowrap">${fmtDur(t)}</td></tr>`;
     }).join('');
     const hist = p.s4.history.slice(-5).reverse();
     return `<div class="mini-stats"><span>Progress <b>${overall(p)}%</b></span><span>Ball <b>${fmtPts(gradeTotal(u.id) != null ? gradeTotal(u.id) : earned(p))}/15</b></span><span>Mavzular <b>${userTopicsRead(p)}/${totalTopics()}</b></span><span>Vaqt <b>${fmtDur(u.time.total)}</b></span></div>
       <dl class="passport one compact"><div><dt>Login</dt><dd>@${esc(u.login)}</dd></div><div><dt>Ro‘yxatdan o‘tgan</dt><dd>${fmtDateTime(u.created)}</dd></div><div><dt>Oxirgi faollik</dt><dd>${fmtDateTime(u.lastSeen)} (${ago(u.lastSeen)})</dd></div><div><dt>Parol o‘zgargan</dt><dd>${u.passChangedAt ? `${fmtDateTime(u.passChangedAt)} · ${u.passBy === 'admin' ? 'admin' : 'talaba'}` : 'o‘zgartirilmagan'}</dd></div></dl>
-      <h4 class="h4">Bo‘limlar bo‘yicha</h4>
-      <div class="scroll"><table class="tbl compact"><thead><tr><th>Bo‘lim</th><th class="c">Holat</th><th class="c">Mavzu</th><th class="c">Vaqt</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <h4 class="h4">Qadamlar bo‘yicha</h4>
+      <div class="scroll"><table class="tbl compact"><thead><tr><th>Yo‘nalish</th><th class="c">Holat</th><th class="c">Mavzu</th><th class="c">Vaqt</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="row act-row"><button class="btn ghost sm" data-action="st-grade" data-id="${esc(u.id)}">${ic('rubric')}Baholash</button><button class="btn ghost sm" data-action="st-reset" data-id="${esc(u.id)}">${ic('reset')}Progressni tiklash</button></div>
-      <h4 class="h4">Test urinishlari</h4>
+      ${resultsHTML(u, true)}
+      <h4 class="h4">Qadam testi urinishlari</h4>
       ${hist.length ? `<ul class="hist">${hist.map(h => { const pc = Math.round(h.score / h.total * 100); return `<li><span>${fmtDateTime(h.at)}</span><b class="${pc >= PASS_PCT ? 'ok' : 'no'}">${h.score}/${h.total} · ${pc}%</b></li>`; }).join('')}</ul>` : '<p class="muted">Hali test ishlanmagan.</p>'}`;
   }
 
@@ -1594,7 +1994,11 @@
     const tt = totalTopics(), readSum = all.reduce((a, u) => a + userTopicsRead(u.progress), 0);
     const secs = allSecs();
     const secDone = all.reduce((a, u) => a + secs.filter(s => secState(u.progress, s.id).done).length, 0);
-    const finished = all.filter(u => u.progress.s6.done).length;
+    const finished = all.filter(u => u.progress.final.cert).length;
+    const finT = all.filter(u => u.progress.final.attempts);
+    const avgFin = finT.length ? Math.round(finT.reduce((a, u) => a + u.progress.final.best, 0) / finT.length) : null;
+    const subs = all.reduce((a, u) => a + Object.keys(u.progress.tasks || {}).length, 0), taskTotal = allSecs().filter(s => taskOf(s.id)).length * n;
+    const vids = all.reduce((a, u) => a + Object.keys(u.progress.videos || {}).length, 0), vidTotal = allSecs().filter(s => videoOf(s.id)).length * n;
     const totalTime = all.reduce((a, u) => a + u.time.total, 0);
     const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
     const buckets = [['0–49%', 0, 49, '#be123c'], ['50–69%', 50, 69, '#d97706'], ['70–89%', 70, 89, '#4338ca'], ['90–100%', 90, 100, '#059669']]
@@ -1605,22 +2009,27 @@
       <section class="page-h"><h1>Statistika</h1><p class="lead">Kurs bo‘yicha umumiy ko‘rsatkichlar: a’zolar faolligi, o‘zlashtirilgan mavzu va bo‘limlar, test natijalari.</p></section>
       ${!n ? `<section class="card">${emptyStudents()}</section>` : `
       <section class="stats">
-        ${stat('users', 'Jami talabalar', n, `${finished} nafari kursni yakunlagan`)}
+        ${stat('users', 'Jami talabalar', n, `${finished} nafari sertifikat olgan`)}
         ${stat('activity', 'Faol foydalanuvchilar', active7, `7 kunda · bugun ${today} nafar`)}
         ${stat('chart', 'O‘rtacha progress', adminAvg() + '%', 'barcha talabalar bo‘yicha')}
         ${stat('checks', 'O‘rtacha test natijasi', avgTest == null ? '—' : avgTest + '%', tested.length ? `${passed}/${tested.length} nafari ${PASS_PCT}% dan o‘tgan` : 'hali test ishlanmagan')}
       </section>
       <section class="stats">
         ${stat('book', 'O‘zlashtirilgan mavzular', `${readSum} / ${tt * n}`, `${pct(readSum, tt * n)}% · har talabaga ${tt} ta mavzu`)}
-        ${stat('layers', 'Yakunlangan bo‘limlar', `${secDone} / ${secs.length * n}`, `${pct(secDone, secs.length * n)}% · ${secs.length} ta bo‘lim`)}
-        ${stat('award', 'Kursni yakunlagan', finished, `${pct(finished, n)}% talaba`)}
+        ${stat('layers', 'Yakunlangan qadamlar', `${secDone} / ${secs.length * n}`, `${pct(secDone, secs.length * n)}% · ${secs.length} ta yo‘nalish`)}
+        ${stat('award', 'Sertifikat olgan', finished, `${pct(finished, n)}% · yakuniy o‘rtacha ${avgFin == null ? '—' : avgFin + '%'}`)}
         ${stat('clock', 'Jami o‘qish vaqti', fmtDur(totalTime), `o‘rtacha ${fmtDur(totalTime / n)} / talaba`)}
+      </section>
+      <section class="stats three">
+        ${stat('play', 'Ko‘rilgan videolar', `${vids} / ${vidTotal}`, `${pct(vids, vidTotal)}% qamrov`)}
+        ${stat('send', 'Amaliy topshiriqlar', `${subs} / ${taskTotal}`, `${pendingTasks()} tasi tekshirilmagan`)}
+        ${stat('flag', 'Yakuniy sinov', finT.length, `nafar topshirgan · o‘tish ${certPass()}%`)}
       </section>
       <div class="two">
         <section class="card">
-          <div class="card-h"><h2>${ic('layers')}Bo‘limlar bo‘yicha o‘zlashtirish</h2></div>
+          <div class="card-h"><h2>${ic('layers')}Yo‘nalishlar bo‘yicha o‘zlashtirish</h2></div>
           <div class="scroll"><table class="tbl compact">
-            <thead><tr><th>Bo‘lim</th><th>Yakunlagan</th><th class="c">O‘rt. vaqt</th></tr></thead>
+            <thead><tr><th>Yo‘nalish</th><th>Yakunlagan</th><th class="c">O‘rt. vaqt</th></tr></thead>
             <tbody>${secs.map(s => {
               const d = all.filter(u => secState(u.progress, s.id).done).length, avgT = all.reduce((a, u) => a + (u.time.sec[s.id] || 0), 0) / n;
               return `<tr><td><b>${s.num}.</b> ${esc(s.short || s.title)}${s.custom ? ' <span class="pill soft sm">qo‘shimcha</span>' : ''}</td>
@@ -1628,7 +2037,7 @@
             }).join('')}</tbody></table></div>
         </section>
         <section class="card">
-          <div class="card-h"><h2>${ic('checks')}Test natijalari taqsimoti</h2><span class="muted">eng yaxshi urinish bo‘yicha</span></div>
+          <div class="card-h"><h2>${ic('checks')}Qadam testi natijalari</h2><span class="muted">eng yaxshi urinish bo‘yicha</span></div>
           ${tested.length ? `<div class="vbars">${buckets.map(b => `<div class="vbar"><span class="vbar-v">${b.v}</span><i style="height:${Math.max(4, b.v / bmax * 100)}%;background:${b.c}"></i><span class="vbar-l">${b.l}</span></div>`).join('')}</div>
           <p class="hint">${ic('info')}O‘tish chegarasi — ${PASS_PCT}%. Jami urinishlar: ${tested.reduce((a, u) => a + u.progress.s4.attempts, 0)} ta.</p>` : `<div class="empty sm">${ic('checks')}<b>Hali test ishlanmagan</b></div>`}
         </section>
@@ -1677,29 +2086,29 @@
     const edited = !s.custom && C().sections[s.id];
     const topics = hasTopics(s.id) ? topicsOf(s.id) : null;
     return `<div class="page">
-      <section class="page-h"><h1>Bo‘limlar va mavzular</h1><p class="lead">Bo‘lim qo‘shing, tahrirlang yoki o‘chiring; bo‘lim ichidagi mavzularni boshqaring. O‘zgarishlar talabalarga darhol ko‘rinadi.</p>
-        <div class="row"><button class="btn primary" data-action="sec-add">${ic('plus')}Yangi bo‘lim</button></div></section>
+      <section class="page-h"><h1>Kurs mazmuni</h1><p class="lead">Yo‘nalishni tanlang: nomi va tavsifi, mavzulari, videosi va amaliy topshirig‘ini tahrirlang. Qo‘shimcha material (yo‘nalish) qo‘shish ham mumkin. O‘zgarishlar talabalarga darhol ko‘rinadi.</p>
+        <div class="row"><button class="btn primary" data-action="sec-add">${ic('plus')}Qo‘shimcha yo‘nalish</button></div></section>
       <div class="grade-grid">
-        <aside class="card st-list"><h3>Bo‘limlar</h3><ul>${list.map(x => `<li><button class="st-it ${x.id === s.id ? 'on' : ''}" data-action="sec-sel" data-id="${x.id}">
+        <aside class="card st-list"><h3>Yo‘nalishlar</h3><ul>${list.map(x => `<li><button class="st-it ${x.id === s.id ? 'on' : ''}" data-action="sec-sel" data-id="${x.id}">
           <span class="avatar sm" style="background:${x.color};color:#fff">${x.num}</span><span class="st-who"><b>${esc(x.title)}</b><em>${x.custom ? 'Qo‘shimcha' : 'Asosiy · ' + x.points + ' ball'}${hasTopics(x.id) ? ` · ${topicsOf(x.id).length} mavzu` : ''}</em></span></button></li>`).join('')}</ul></aside>
         <div class="stack-col">
           <section class="card">
-            <div class="card-h"><h2>${ic(s.icon)}${s.num}-bo‘lim ma’lumotlari</h2>${s.custom ? '<span class="pill soft">qo‘shimcha bo‘lim</span>' : `<span class="pill">asosiy · ${s.points} ball</span>`}</div>
+            <div class="card-h"><h2>${ic(s.icon)}${s.num}. Asosiy ma’lumotlar</h2>${s.custom ? '<span class="pill soft">qo‘shimcha</span>' : `<span class="pill">asosiy · ${s.points} ball</span>`}</div>
             <form data-form="sec-edit" novalidate>
               ${secForm(s)}
               <div id="sec-err"></div>
               <div class="row between">
-                <div class="row">${s.custom ? `<button type="button" class="btn danger-ghost" data-action="sec-del">${ic('trash')}Bo‘limni o‘chirish</button>` : edited ? `<button type="button" class="btn ghost" data-action="sec-restore">${ic('reset')}Asl nomini tiklash</button>` : ''}
+                <div class="row">${s.custom ? `<button type="button" class="btn danger-ghost" data-action="sec-del">${ic('trash')}O‘chirish</button>` : edited ? `<button type="button" class="btn ghost" data-action="sec-restore">${ic('reset')}Asl nomini tiklash</button>` : ''}
                   <button type="button" class="btn ghost" data-action="go" data-to="${s.id}">${ic('eye')}Ko‘rish</button></div>
                 <button type="submit" class="btn primary">${ic('save')}Saqlash</button>
               </div>
             </form>
-            ${s.custom ? '' : `<p class="hint">${ic('lock')}Asosiy bo‘lim 15 ballik baholash va ketma-ket qulflash tizimiga bog‘langan, shuning uchun uni o‘chirib bo‘lmaydi — faqat nomi va tavsifini tahrirlash mumkin.</p>`}
+            ${s.custom ? '' : `<p class="hint">${ic('lock')}Asosiy yo‘nalish 15 ballik baholash va ketma-ket qulflash tizimiga bog‘langan, shuning uchun uni o‘chirib bo‘lmaydi — nomi, tavsifi, mavzulari, videosi va topshirig‘ini tahrirlash mumkin.</p>`}
           </section>
           <section class="card">
             ${topics ? `
             <div class="card-h"><h2>${ic('book')}Mavzular · ${topics.length} ta</h2>
-              <div class="row">${s.id === 's1' && C().topics.s1 ? `<button class="btn ghost sm" data-action="topic-restore">${ic('reset')}Asl mavzularni tiklash</button>` : ''}<button class="btn primary sm" data-action="topic-add">${ic('plus')}Mavzu qo‘shish</button></div></div>
+              <div class="row">${isCore(s.id) && C().topics[s.id] ? `<button class="btn ghost sm" data-action="topic-restore">${ic('reset')}Asl mavzularni tiklash</button>` : ''}<button class="btn primary sm" data-action="topic-add">${ic('plus')}Mavzu qo‘shish</button></div></div>
             ${topics.length ? `<ol class="topic-admin">${topics.map((t, i) => `<li>
               <span class="topic-ic sm">${ic(t.icon || 'book')}</span>
               <div class="ta-t"><b>${i + 1}. ${esc(t.title)}</b><span>${esc(excerpt(t.body))}</span></div>
@@ -1708,32 +2117,134 @@
                 <button class="icon-btn sm" data-action="topic-move" data-i="${i}" data-d="1" title="Pastga" ${i === topics.length - 1 ? 'disabled' : ''}>${ic('arrowDown')}</button>
                 <button class="icon-btn sm" data-action="topic-edit" data-i="${i}" title="Tahrirlash">${ic('edit')}</button>
                 <button class="icon-btn sm danger" data-action="topic-del" data-i="${i}" title="O‘chirish">${ic('trash')}</button>
-              </div></li>`).join('')}</ol>` : `<div class="empty sm">${ic('book')}<b>Hali mavzu yo‘q</b><span>Bo‘limga birinchi mavzuni qo‘shing.</span><button class="btn primary sm" data-action="topic-add">${ic('plus')}Mavzu qo‘shish</button></div>`}`
-            : `<div class="card-h"><h2>${ic('info')}Bo‘lim mazmuni</h2></div>
-              <p class="muted">Bu bo‘lim maxsus interaktiv komponentlardan iborat (${{ s2: 'O‘UR jadvali va mini-tekshiruv', s3: 'ma’ruza matni va 12 slayd', s4: 'test banki va moslashtirish mashqi', s5: 'video-dars va platforma tahlili', s6: 'himoya ssenariysi, rubrika va nazorat ro‘yxati' }[s.id]}).
-              ${s.id === 's4' ? 'Test savollarini «Test muharriri»da tahrirlang.' : 'Mavzular ro‘yxati 1-bo‘lim va qo‘shimcha bo‘limlarda boshqariladi.'}</p>
-              ${s.id === 's4' ? `<button class="btn primary" data-action="go" data-to="editor">${ic('edit')}Test muharririga o‘tish</button>` : ''}`}
+              </div></li>`).join('')}</ol>` : `<div class="empty sm">${ic('book')}<b>Hali mavzu yo‘q</b><span>Birinchi mavzuni qo‘shing.</span><button class="btn primary sm" data-action="topic-add">${ic('plus')}Mavzu qo‘shish</button></div>`}`
+            : ''}
+            ${!s.custom && s.id !== 's1' ? `<p class="hint">${ic('info')}Bundan tashqari sahifada maxsus interaktiv komponentlar bor: ${{ s2: 'O‘UR jadvali va mini-tekshiruv', s3: '12 slaydli taqdimot', s4: 'test banki va moslashtirish mashqi', s5: 'interaktiv video-dars va platforma tahlili', s6: 'himoya ssenariysi, rubrika va nazorat ro‘yxati' }[s.id]}.${s.id === 's4' ? ' Test savollari «Test muharriri»da.' : ''}</p>` : ''}
           </section>
+          ${videoAdmin(s)}
+          ${taskAdmin(s)}
         </div>
       </div></div>`;
   }
 
-  /* ---------------- ADMIN: ma’lumotlar ---------------- */
-  function viewData() {
-    const size = new Blob([JSON.stringify(S)]).size;
-    const st = students();
+  /* ---------------- ADMIN: amaliy topshiriqlar ---------------- */
+  function viewTasks() {
+    const all = students(), f = ui.taskF;
+    const items = [];
+    all.forEach(u => Object.keys(u.progress.tasks || {}).forEach(sid => {
+      const s = secById(sid), t = u.progress.tasks[sid];
+      if (s) items.push({ u, s, t });
+    }));
+    items.sort((a, b) => (a.t.status === 'sent' ? 0 : 1) - (b.t.status === 'sent' ? 0 : 1) || b.t.at - a.t.at);
+    const shown = items.filter(x => (f.sec === 'all' || x.s.id === f.sec) && (f.st === 'all' || x.t.status === f.st));
+    const cnt = st => items.filter(x => x.t.status === st).length;
+    const withTask = allSecs().filter(s => taskOf(s.id));
     return `<div class="page">
-      <section class="page-h"><h1>Ma’lumotlarni boshqarish</h1><p class="lead">Barcha ma’lumotlar brauzer xotirasida (localStorage) tuzilgan JSON ko‘rinishida saqlanadi va sahifa yangilanganda yo‘qolmaydi. Zaxira nusxa oling, boshqa kompyuterga ko‘chiring yoki standart holatga qaytaring.</p></section>
+      <section class="page-h"><h1>Amaliy topshiriqlar</h1><p class="lead">Talabalar har bir yo‘nalishda yuborgan javoblar. Javobni o‘qing, izoh yozing va «Qabul qilindi» yoki «Qayta ishlash kerak» holatini belgilang — talaba buni o‘z sahifasida darhol ko‘radi.</p>
+        <div class="row"><button class="btn ghost" data-action="go" data-to="sections">${ic('edit')}Topshiriq matnlarini tahrirlash</button></div></section>
       <section class="stats">
-        ${stat('users', 'A’zolar', st.length, 'talaba profili')}
-        ${stat('layers', 'Bo‘limlar', allSecs().length, `${customSecs().length} ta qo‘shimcha`)}
-        ${stat('checks', 'Test savollari', questions().length, S.questions ? 'tahrirlangan' : 'asl nusxa')}
+        ${stat('send', 'Jami javoblar', items.length, `${all.length} talabadan`)}
+        ${stat('clock', 'Tekshirilmagan', cnt('sent'), 'yangi yuborilgan')}
+        ${stat('checkCircle', 'Qabul qilingan', cnt('accepted'), 'tasdiqlangan')}
+        ${stat('alert', 'Qayta ishlashda', cnt('returned'), 'talabaga qaytarilgan')}
+      </section>
+      <section class="card">
+        ${!items.length ? `<div class="empty">${ic('send')}<b>Hali javob yuborilmagan</b><span>Talabalar yo‘nalishlardagi «Amaliy topshiriq» blokida javob yuborgach shu yerda ko‘rinadi.</span>${all.length ? '' : `<button class="btn primary" data-action="seed">${ic('plus')}Namunaviy talabalar qo‘shish</button>`}</div>` : `
+        <div class="filters">
+          <select data-change="task-f-sec" aria-label="Yo‘nalish"><option value="all">Barcha yo‘nalishlar</option>${withTask.map(s => `<option value="${s.id}" ${f.sec === s.id ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}</select>
+          <select data-change="task-f-st" aria-label="Holat"><option value="all">Barcha holatlar</option>${Object.keys(TASK_ST).map(k => `<option value="${k}" ${f.st === k ? 'selected' : ''}>${esc(TASK_ST[k][0])}</option>`).join('')}</select>
+        </div>
+        ${shown.length ? `<div class="sub-list">${shown.map(({ u, s, t }) => `<article class="sub" style="--c:${s.color}">
+          <header class="sub-h"><span class="who"><span class="avatar sm">${esc(initials(u.name))}</span><span class="who-t"><b>${esc(u.name)}</b><em>@${esc(u.login)} · ${esc(u.group)}</em></span></span>
+            <span class="sub-sec"><i></i>${esc(s.title)}</span>${taskStatus(t)}<span class="muted small">${fmtDateTime(t.at)}</span></header>
+          <p class="sub-task"><b>${esc((taskOf(s.id) || {}).title || 'Amaliy topshiriq')}</b></p>
+          ${t.text ? `<div class="task-text">${esc(t.text)}</div>` : `<p class="muted">${ic('checkCircle')}Talaba topshiriqni bajarganini tasdiqlagan (matnsiz).</p>`}
+          ${t.comment ? `<div class="callout ${t.status === 'returned' ? 'amber' : 'emerald'}"><b>Sizning izohingiz:</b> ${esc(t.comment)}</div>` : ''}
+          <div class="row"><button class="btn primary sm" data-action="task-review" data-u="${esc(u.id)}" data-sec="${s.id}">${ic('rubric')}Baholash / izoh</button>
+            ${t.status !== 'accepted' ? `<button class="btn ghost sm" data-action="task-accept" data-u="${esc(u.id)}" data-sec="${s.id}">${ic('check')}Tezkor qabul</button>` : ''}</div>
+        </article>`).join('')}</div>` : `<div class="empty sm">${ic('search')}<b>Filtrga mos javob yo‘q</b><span>Yo‘nalish yoki holat filtrini o‘zgartiring.</span></div>`}`}
+      </section></div>`;
+  }
+
+  /* ---------------- ADMIN: kurs mazmuni — video va topshiriq formalari ---------------- */
+  function videoAdmin(s) {
+    const v = videoOf(s.id), edited = C().videos[s.id] !== undefined;
+    const pv = v ? parseVideo(v.url) : null;
+    return `<section class="card">
+      <div class="card-h"><h2>${ic('play')}Video</h2>${v ? (edited ? '<span class="pill soft">tahrirlangan</span>' : '<span class="pill soft">standart</span>') : '<span class="pill warn">video yo‘q</span>'}</div>
+      ${v && pv && pv.type === 'yt' ? `<div class="va-prev"><img src="${ytThumb(pv.id)}" alt="" loading="lazy"><div><b>${esc(v.title)}</b><span>${esc(v.author || '')}${v.dur ? ' · ' + fmtLen(v.dur) : ''}</span></div></div>` : ''}
+      <form data-form="video-edit" novalidate>
+        <label class="fld"><span>Video havolasi yoki fayl yo‘li</span><input name="url" value="${esc(v ? v.url : '')}" placeholder="https://www.youtube.com/watch?v=… · https://vimeo.com/… · assets/videos/dars.mp4" spellcheck="false"></label>
+        <div class="two tight">
+          <label class="fld"><span>Sarlavha</span><input name="title" value="${esc(v ? v.title : '')}" placeholder="Video sarlavhasi"></label>
+          <label class="fld"><span>Muallif / manba</span><input name="author" value="${esc(v ? v.author || '' : '')}" placeholder="masalan, TED"></label>
+        </div>
+        <div class="two tight">
+          <label class="fld"><span>Davomiyligi (daqiqa:soniya)</span><input name="dur" value="${esc(v && v.dur ? fmtLen(v.dur) : '')}" placeholder="11:40"></label>
+          <span></span>
+        </div>
+        <label class="fld"><span>Tavsif</span><textarea name="note" rows="3" placeholder="Video nima haqida va nimaga e’tibor berish kerak">${esc(v ? v.note || '' : '')}</textarea></label>
+        <p class="hint">${ic('info')}YouTube, Vimeo yoki to‘g‘ridan-to‘g‘ri .mp4/.webm havola. O‘z faylingizni loyihadagi <code>assets/videos/</code> papkasiga joylab, yo‘lini yozing (masalan, <code>assets/videos/dars1.mp4</code>).</p>
+        <div id="va-err"></div>
+        <div class="row between">
+          <div class="row">${v ? `<button type="button" class="btn danger-ghost" data-action="video-remove">${ic('trash')}Videoni olib tashlash</button>` : ''}${edited && !s.custom ? `<button type="button" class="btn ghost" data-action="video-restore">${ic('reset')}Standart video</button>` : ''}</div>
+          <button type="submit" class="btn primary">${ic('save')}Videoni saqlash</button>
+        </div>
+      </form>
+    </section>`;
+  }
+  function taskAdmin(s) {
+    const t = taskOf(s.id), edited = C().tasks[s.id] !== undefined;
+    return `<section class="card">
+      <div class="card-h"><h2>${ic('edit')}Amaliy topshiriq</h2>${t ? (edited ? '<span class="pill soft">tahrirlangan</span>' : '<span class="pill soft">standart</span>') : '<span class="pill warn">topshiriq yo‘q</span>'}</div>
+      <form data-form="task-edit" novalidate>
+        <label class="fld"><span>Topshiriq nomi</span><input name="title" value="${esc(t ? t.title : '')}" placeholder="masalan, Izohli test savoli tuzing"></label>
+        <label class="fld"><span>Topshiriq sharti</span><textarea name="prompt" rows="3" placeholder="Talaba nima qilishi kerak?">${esc(t ? t.prompt || '' : '')}</textarea></label>
+        <label class="fld"><span>Bajarish qadamlari (har biri yangi qatordan)</span><textarea name="steps" rows="4" placeholder="1-qadam&#10;2-qadam">${esc(t ? (t.steps || []).join('\n') : '')}</textarea></label>
+        <div class="two tight"><label class="fld"><span>Javobning minimal uzunligi (belgi)</span><input name="min" type="number" min="10" max="5000" value="${t ? Number(t.min) || 80 : 80}"></label><span></span></div>
+        <div id="ta-err"></div>
+        <div class="row between">
+          <div class="row">${t ? `<button type="button" class="btn danger-ghost" data-action="task-remove">${ic('trash')}Topshiriqni olib tashlash</button>` : ''}${edited && !s.custom ? `<button type="button" class="btn ghost" data-action="task-restore">${ic('reset')}Standart topshiriq</button>` : ''}</div>
+          <button type="submit" class="btn primary">${ic('save')}Topshiriqni saqlash</button>
+        </div>
+      </form>
+    </section>`;
+  }
+
+  /* ---------------- ADMIN: sozlamalar va ma’lumotlar ---------------- */
+  function viewConfig() {
+    const st = SET(), size = new Blob([JSON.stringify(S)]).size, users = students();
+    return `<div class="page">
+      <section class="page-h"><h1>Sozlamalar</h1><p class="lead">Platforma va sertifikat parametrlari, ma’lumotlarni zaxiralash va tiklash. Barcha ma’lumotlar brauzer xotirasida (localStorage) JSON ko‘rinishida saqlanadi.</p></section>
+      <section class="stats">
+        ${stat('users', 'A’zolar', users.length, 'talaba profili')}
+        ${stat('award', 'Sertifikatlar', users.filter(u => u.progress.final.cert).length, `o‘tish chegarasi ${certPass()}%`)}
+        ${stat('checks', 'Savollar', questions().length + finalQs().length, `${questions().length} test + ${finalQs().length} yakuniy`)}
         ${stat('database', 'Hajm', (size / 1024).toFixed(1) + ' KB', ST.isSaveOK() ? 'saqlash ishlayapti' : 'saqlashda xato!')}
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>${ic('settings')}Platforma va sertifikat</h2><span class="muted">Sertifikat, menyu va bosh sahifada ko‘rinadi</span></div>
+        <form data-form="config" novalidate>
+          <div class="two tight">
+            <label class="fld"><span>Platforma nomi</span><input name="platform" value="${esc(st.platform)}" maxlength="40" required></label>
+            <label class="fld"><span>Sertifikat uchun o‘tish foizi (%)</span><input name="certPass" type="number" min="1" max="100" value="${certPass()}" required></label>
+          </div>
+          <label class="fld"><span>Kurs nomi (sertifikatda)</span><input name="course" value="${esc(st.course)}" maxlength="120" required></label>
+          <div class="two tight">
+            <label class="fld"><span>Tashkilot / fan</span><input name="org" value="${esc(st.org)}" maxlength="120"></label>
+            <label class="fld"><span>Imzo egasi</span><input name="signer" value="${esc(st.signer)}" maxlength="60" placeholder="masalan, Kurs o‘qituvchisi"></label>
+          </div>
+          <div id="cfg-err"></div>
+          <div class="row between">
+            <button type="button" class="btn ghost" data-action="config-reset">${ic('reset')}Standart sozlamalar</button>
+            <button type="submit" class="btn primary">${ic('save')}Sozlamalarni saqlash</button>
+          </div>
+        </form>
       </section>
       <div class="two">
         <section class="card">
           <div class="card-h"><h2>${ic('download')}JSON eksport</h2></div>
-          <p class="muted">A’zolar (parollari bilan), progress, baholar, test savollari va bo‘lim/mavzu tahrirlari bitta faylga yoziladi.</p>
+          <p class="muted">Sozlamalar, a’zolar (parollari bilan), progress, topshiriq javoblari, sertifikatlar, baholar, test savollari va kontent tahrirlari bitta faylga yoziladi.</p>
           <button class="btn primary" data-action="data-export">${ic('download')}JSON faylni yuklab olish</button>
           <p class="hint">${ic('alert')}Faylda parollar bor — uni ishonchli joyda saqlang.</p>
         </section>
@@ -1746,9 +2257,9 @@
       <section class="card danger-zone">
         <div class="card-h"><h2>${ic('reset')}Standart holatga qaytarish</h2></div>
         <div class="two">
-          <div><b>Faqat kontent</b><p class="muted">Bo‘lim nomlari, mavzular, qo‘shimcha bo‘limlar va test savollari asl holiga qaytadi. A’zolar va progress saqlanadi.</p>
+          <div><b>Faqat kontent va sozlamalar</b><p class="muted">Nomlar, mavzular, videolar, topshiriqlar, test savollari va sozlamalar asl holiga qaytadi. A’zolar va progress saqlanadi.</p>
             <button class="btn danger-ghost" data-action="data-reset" data-scope="content">${ic('reset')}Kontentni tiklash</button></div>
-          <div><b>Hammasi</b><p class="muted">Barcha a’zolar, progress, baholar va kontent o‘chiriladi. Avval eksport qilib olishni tavsiya qilamiz.</p>
+          <div><b>Hammasi</b><p class="muted">Barcha a’zolar, progress, javoblar, sertifikatlar, baholar va kontent o‘chiriladi. Avval eksport qilib olishni tavsiya qilamiz.</p>
             <button class="btn danger" data-action="data-reset" data-scope="all">${ic('trash')}Hammasini o‘chirish</button></div>
         </div>
       </section>
@@ -1770,7 +2281,7 @@
     const u = cur();
     const needCur = u.pass != null || !!u.passHash;
     return `<div class="page">
-      <section class="page-h"><h1>Parametrlar</h1><p class="lead">Profil ma’lumotlaringiz va parolni o‘zgartirish.</p></section>
+      <section class="page-h"><h1>Parametrlar</h1><p class="lead">Profil, natijalaringiz (amaliy topshiriqlar, yakuniy sinov, sertifikat) va parolni o‘zgartirish.</p></section>
       <div class="two settings">
         <section class="card">
           <div class="card-h"><h2>${ic('user')}Profil</h2></div>
@@ -1782,6 +2293,10 @@
             <div><dt>Parol oxirgi o‘zgargan</dt><dd>${u.passChangedAt ? fmtDateTime(u.passChangedAt) : 'o‘zgartirilmagan'}</dd></div>
           </dl>
           <p class="hint">${ic('info')}Ism, login yoki guruhni o‘zgartirish uchun o‘qituvchiga murojaat qiling.</p>
+        </section>
+        <section class="card results-card">
+          <div class="card-h"><h2>${ic('award')}Mening natijalarim</h2>${u.progress.final.cert ? `<button class="btn primary sm" data-action="go" data-to="final">${ic('award')}Sertifikat</button>` : ''}</div>
+          ${resultsHTML(u, false)}
         </section>
         <section class="card">
           <div class="card-h"><h2>${ic('key')}Parolni o‘zgartirish</h2></div>
@@ -1817,6 +2332,9 @@
       const u = ST.createUser(ST.newId(), { name, login, group, pass: 'Parol123', kind: 'sample' });
       const p = u.progress;
       const now = Date.now();
+      const SAMPLE = { s1: 'Adaptivlik: Khan Academy har bir talabaga o‘z sur’atida mashq beradi. Kontekstuallik: amaliyot real korxona keysi asosida. Interaktivlik: guruhda loyiha va o‘zaro baholash. Uzluksizlik: Moodle’da progress saqlanadi, telefondan davom etaman. Eng kam qo‘llangani — adaptivlik.', s2: 'Mavzu: Formativ baholash. 1) Formativ va summativ baholashni farqlab tushuntiradi (test). 2) Mavzu uchun 5 ta izohli savol tuzadi (amaliy ish). 3) Qayta aloqa strategiyasini loyihalaydi (loyiha himoyasi).', s3: 'Adaptivlik — mazmunni o‘quvchiga moslash (Blum, mastery learning), vosita: diagnostik test. Kontekstuallik — real vaziyat (Lave va Venger), vosita: keys. Interaktivlik — faol o‘rganish (ICAP), vosita: mashqlar. Uzluksizlik — lifelong learning, vosita: progress saqlash.' };
+      const fill = k => { const sid = SECS[k - 1].id; p.topics[sid] = topicsOf(sid).map(t => t.id); p.videos[sid] = now; p.tasks[sid] = { text: SAMPLE[sid] || 'Topshiriq bo‘yicha javob: qadamlar bajarildi, misollar keltirildi va xulosa yozildi. Batafsil hisobot ilova qilindi.', at: now - (7 - k) * 3600e3, status: k <= 2 ? 'accepted' : 'sent', confirmed: false }; };
+      for (let k = 1; k <= upto; k++) fill(k);
       if (upto >= 1) Object.assign(p.s1, { opened: topicsOf('s1').map(t => t.id), ack: true, done: true, doneAt: now });
       if (upto >= 2) Object.assign(p.s2, { answers: { 0: 1, 1: 1, 2: 1 }, checked: true, ack: true, done: true, doneAt: now });
       if (upto >= 3) Object.assign(p.s3, { parts: [0, 1, 2, 3, 4, 5], slides: D.slides.map((_, i) => i), done: true, doneAt: now });
@@ -1824,6 +2342,7 @@
       if (upto >= 4) Object.assign(p.s4, { matchDone: true, done: true, doneAt: now });
       if (upto >= 5) Object.assign(p.s5, { watched: Array.from({ length: V.duration }, (_, i) => i), ack: true, done: true, doneAt: now });
       if (upto >= 6) Object.assign(p.s6, { plan: D.defense.map((_, i) => i), checklist: D.checklist.map((_, i) => i), self: { c1: 2, c2: 2, c3: 3, c4: 2.5, c5: 2, c6: 2.5 }, selfSavedAt: now, done: true, doneAt: now });
+      if (upto >= 6) { const fp = 89; Object.assign(p.final, { best: fp, attempts: 2, history: [{ at: now - 864e5, score: 10, total: 18, pct: 56, wrong: { s4: 3, s5: 3, s2: 2 } }, { at: now, score: 16, total: 18, pct: fp, wrong: { s5: 2 } }], cert: { id: newCertId(u), at: now, pct: fp, name, course: SET().course } }); }
       u.time.total = time;
       u.lastSeen = now - Math.floor(Math.random() * 3600e3);
     };
@@ -1835,10 +2354,10 @@
   }
 
   function exportCSV() {
-    const rows = [['F.I.Sh.', 'Login', 'Guruh / email', 'Progress %', 'Yakunlangan bo‘limlar', 'O‘qilgan mavzular', 'Test eng yaxshi %', 'Urinishlar', 'Vaqt (daqiqa)', 'Oxirgi faollik', 'Baho (15)'].concat(D.rubric.map(c => c.title))];
+    const rows = [['F.I.Sh.', 'Login', 'Guruh / email', 'Progress %', 'Yakunlangan bo‘limlar', 'O‘qilgan mavzular', 'Test eng yaxshi %', 'Urinishlar', 'Ko‘rilgan videolar', 'Yuborilgan topshiriqlar', 'Yakuniy sinov %', 'Sertifikat ID', 'Vaqt (daqiqa)', 'Oxirgi faollik', 'Baho (15)'].concat(D.rubric.map(c => c.title))];
     students().forEach(u => {
       const g = S.grades[u.id];
-      rows.push([u.name, u.login, u.group, overall(u.progress), doneCount(u.progress), userTopicsRead(u.progress), u.progress.s4.best, u.progress.s4.attempts, Math.round(u.time.total / 60), fmtDateTime(u.lastSeen), g ? gradeTotal(u.id) : ''].concat(D.rubric.map(c => g ? g.scores[c.id] : '')));
+      rows.push([u.name, u.login, u.group, overall(u.progress), doneCount(u.progress), userTopicsRead(u.progress), u.progress.s4.best, u.progress.s4.attempts, Object.keys(u.progress.videos || {}).length, Object.keys(u.progress.tasks || {}).length, u.progress.final.attempts ? u.progress.final.best : '', u.progress.final.cert ? u.progress.final.cert.id : '', Math.round(u.time.total / 60), fmtDateTime(u.lastSeen), g ? gradeTotal(u.id) : ''].concat(D.rubric.map(c => g ? g.scores[c.id] : '')));
     });
     const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
     if (download('TRICH_azolar_progressi.csv', csv, 'text/csv;charset=utf-8')) toast('CSV fayl yuklab olindi.', 'success');
@@ -1906,12 +2425,12 @@
     },
     'topic-del': el => {
       const i = Number(el.dataset.i), arr = topicsOf(ui.secSel), t = arr[i];
-      if (ui.secSel === 's1' && arr.length <= 1) { toast('1-bo‘limda kamida bitta mavzu qolishi kerak.', 'error', 'O‘chirib bo‘lmaydi'); return; }
+      if (isCore(ui.secSel) && arr.length <= 1) { toast('Asosiy yo‘nalishda kamida bitta mavzu qolishi kerak.', 'error', 'O‘chirib bo‘lmaydi'); return; }
       modal({ icon: 'trash', tone: 'danger', title: 'Mavzuni o‘chirasizmi?', body: `<p><b>«${esc(t.title)}»</b> mavzusi o‘chiriladi.</p>`, confirmText: 'O‘chirish', onConfirm: () => {
         setTopics(ui.secSel, topicsOf(ui.secSel).filter((_, k) => k !== i)); commit({ view: true }); toast('Mavzu o‘chirildi.', 'success');
       } });
     },
-    'topic-restore': () => modal({ icon: 'reset', tone: 'danger', title: 'Asl mavzularni tiklaysizmi?', body: '<p>1-bo‘limdagi barcha tahrirlar o‘chadi va 4 ta asl mavzu qaytadi.</p>', confirmText: 'Tiklash', onConfirm: () => { delete C().topics.s1; commit({ view: true }); toast('Asl mavzular tiklandi.', 'success'); } }),
+    'topic-restore': () => modal({ icon: 'reset', tone: 'danger', title: 'Asl mavzularni tiklaysizmi?', body: `<p>«${esc(secById(ui.secSel).title)}» mavzularidagi barcha tahrirlar o‘chadi va ${defaultTopics(ui.secSel).length} ta asl mavzu qaytadi.</p>`, confirmText: 'Tiklash', onConfirm: () => { delete C().topics[ui.secSel]; commit({ view: true }); toast('Asl mavzular tiklandi.', 'success'); } }),
 
     /* ma’lumotlar */
     'data-export': () => {
@@ -1924,7 +2443,7 @@
       modal({ icon: 'reset', tone: 'danger', title: all ? 'Hammasini o‘chirasizmi?' : 'Kontentni standartga qaytarasizmi?',
         body: all ? `<p>${students().length} ta a’zo, ularning progressi, baholar va barcha kontent tahrirlari o‘chiriladi. Bu amalni qaytarib bo‘lmaydi.</p>` : '<p>Bo‘lim nomlari, mavzular, qo‘shimcha bo‘limlar va test savollari asl holiga qaytadi.</p>',
         confirmText: all ? 'Ha, hammasini o‘chirish' : 'Tiklash', onConfirm: () => {
-          ST.resetAll(all ? 'all' : 'content'); applySectionEdits(); ui.quiz = null; ui.edSel = 0; ui.secSel = 's1';
+          ST.resetAll(all ? 'all' : 'content'); applySectionEdits(); ui.quiz = null; ui.fin = null; ui.finRes = null; ui.edSel = 0; ui.secSel = 's1';
           commit({ view: true }); updateTopbar();
           toast(all ? 'Barcha ma’lumotlar o‘chirildi.' : 'Kontent standart holatga qaytarildi.', 'success');
         } });
@@ -1943,15 +2462,15 @@
       confirmText: 'Ha, tiklash', onConfirm: () => {
         stopVideo(false);
         ST.resetProgress(effId(), false);
-        ui.quiz = null; ui.matchChecked = false; ui.s2checked = false; ui.slide = 0; ui.s3tab = 0; ui.vid.t = 0; ui.topic = null;
+        ui.quiz = null; ui.matchChecked = false; ui.s2checked = false; ui.slide = 0; ui.s3tab = 0; ui.vid.t = 0; ui.topic = null; ui.fin = null; ui.finRes = null;
         commit(); toast('Progress nolga tushirildi.', 'success'); navigate('dashboard');
       }
     }),
-    'pv-reset': () => { ST.resetProgress(PREVIEW_ID, false); ui.quiz = null; ui.matchChecked = false; ui.s2checked = false; ui.vid.t = 0; commit(); toast('Sinov progressi tozalandi.', 'success'); navigate('dashboard'); },
+    'pv-reset': () => { ST.resetProgress(PREVIEW_ID, false); ui.quiz = null; ui.fin = null; ui.finRes = null; ui.matchChecked = false; ui.s2checked = false; ui.vid.t = 0; commit(); toast('Sinov progressi tozalandi.', 'success'); navigate('dashboard'); },
     'toggle-preview': () => {
       stopVideo(true);
       S.session.preview = !S.session.preview;
-      ui.quiz = null; ui.matchChecked = false; ui.s2checked = false; ui.vid.t = 0; ui.slide = 0; ui.s3tab = 0; ui.topic = null;
+      ui.quiz = null; ui.matchChecked = false; ui.s2checked = false; ui.vid.t = 0; ui.slide = 0; ui.s3tab = 0; ui.topic = null; ui.fin = null; ui.finRes = null;
       ST.save();
       toast(S.session.preview ? 'Talaba rejimi: qulflar faol.' : 'Admin rejimiga qaytdingiz.', 'info');
       let r = ui.route;
@@ -1960,6 +2479,43 @@
       navigate(r);
     },
     'finalize': el => finalize(el.dataset.sec),
+    'scroll-to': el => { const c = $('#' + el.dataset.t); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+
+    /* video */
+    'vid-open': el => { ui.vidOpen = el.dataset.sec; const c = $('#video-' + el.dataset.sec); if (c) { c.outerHTML = videoCard(el.dataset.sec); } },
+    'vid-mark': el => markVideo(el.dataset.sec, false),
+    'vid-unmark': el => { const p = prog(), id = el.dataset.sec; if (p.videos) delete p.videos[id]; commit(); const m = $('#vid-mark-' + id); if (m) m.outerHTML = videoMark(id); refreshReqs(id); },
+
+    /* amaliy topshiriq */
+    'task-edit': el => { ui.taskEdit = el.dataset.sec; renderView(); const c = $('#task-' + el.dataset.sec); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); const t = c.querySelector('textarea'); if (t) t.focus({ preventScroll: true }); } },
+    'task-cancel': () => { const id = ui.taskEdit; ui.taskEdit = null; renderView(); const c = id && $('#task-' + id); if (c) c.scrollIntoView({ block: 'center' }); },
+    'task-confirm': el => { const id = el.dataset.sec; modal({ icon: 'checkCircle', title: 'Topshiriqni bajardingizmi?', body: '<p>Topshiriqni daftarda yoki boshqa joyda mustaqil bajargan bo‘lsangiz tasdiqlang. Matnli javob yozish tavsiya etiladi — o‘qituvchi uni ko‘ra oladi.</p>', confirmText: 'Ha, bajardim', onConfirm: () => saveTask(id, '', true) }); },
+    'task-review': el => {
+      const u = S.users[el.dataset.u], id = el.dataset.sec, t = u && u.progress.tasks && u.progress.tasks[id], s = secById(id);
+      if (!t || !s) return;
+      modal({ icon: 'rubric', title: `${u.name} · ${s.title}`, wide: true, confirmText: 'Saqlash', body: `<form data-form="modal" class="m-form" novalidate>
+        <p class="muted">${esc((taskOf(id) || {}).title || '')} · yuborilgan: ${fmtDateTime(t.at)}</p>
+        ${t.text ? `<div class="task-text">${esc(t.text)}</div>` : '<p class="callout indigo">Talaba topshiriqni bajarganini tasdiqlagan (matnsiz).</p>'}
+        <fieldset class="fld"><span>Holat</span><div class="seg-radio">${Object.keys(TASK_ST).map(k => `<label><input type="radio" name="st" value="${k}" ${(t.status || 'sent') === k ? 'checked' : ''}><span>${esc(TASK_ST[k][0])}</span></label>`).join('')}</div></fieldset>
+        <label class="fld"><span>Izoh (talabaga ko‘rinadi)</span><textarea name="comment" rows="3" placeholder="Kuchli tomonlar va nimani yaxshilash kerak">${esc(t.comment || '')}</textarea></label></form>`,
+        onConfirm: () => {
+          const f = $('#modal-root form'), st = (f.querySelector('input[name="st"]:checked') || { value: 'sent' }).value;
+          Object.assign(t, { status: st, comment: fv(f, 'comment').trim(), reviewedAt: Date.now() });
+          commit({ view: true }); toast(`Holat: ${TASK_ST[st][0]}.`, 'success', 'Topshiriq baholandi');
+        } });
+    },
+    'task-accept': el => { const u = S.users[el.dataset.u], t = u && u.progress.tasks[el.dataset.sec]; if (!t) return; t.status = 'accepted'; t.reviewedAt = Date.now(); commit({ view: true }); toast(`${u.name}: topshiriq qabul qilindi.`, 'success'); },
+    'video-remove': () => modal({ icon: 'trash', tone: 'danger', title: 'Videoni olib tashlaysizmi?', body: '<p>Bu yo‘nalishda video bloki ko‘rinmaydi va «video ko‘rildi» sharti olib tashlanadi.</p>', confirmText: 'Olib tashlash', onConfirm: () => { C().videos[ui.secSel] = null; commit({ view: true }); toast('Video olib tashlandi.', 'success'); } }),
+    'video-restore': () => { delete C().videos[ui.secSel]; commit({ view: true }); toast('Standart video tiklandi.', 'success'); },
+    'task-remove': () => modal({ icon: 'trash', tone: 'danger', title: 'Topshiriqni olib tashlaysizmi?', body: '<p>Bu yo‘nalishda amaliy topshiriq ko‘rinmaydi va uning sharti olib tashlanadi. Yuborilgan javoblar saqlanib qoladi.</p>', confirmText: 'Olib tashlash', onConfirm: () => { C().tasks[ui.secSel] = null; commit({ view: true }); toast('Topshiriq olib tashlandi.', 'success'); } }),
+    'task-restore': () => { delete C().tasks[ui.secSel]; commit({ view: true }); toast('Standart topshiriq tiklandi.', 'success'); },
+
+    /* yakuniy sinov */
+    'fin-start': () => startFinal(),
+    'fin-cancel': () => modal({ icon: 'alert', tone: 'warn', title: 'Sinovni bekor qilasizmi?', body: '<p>Belgilangan javoblar saqlanmaydi va urinish hisoblanmaydi.</p>', confirmText: 'Bekor qilish', cancelText: 'Davom etish', onConfirm: () => { ui.fin = null; renderView(); } }),
+    'cert-png': () => certPNG(),
+    'copy-cert': () => { const c = prog().final.cert; if (c) copyText(c.id, 'Sertifikat ID nusxalandi.'); },
+    'config-reset': () => modal({ icon: 'reset', tone: 'danger', title: 'Standart sozlamalarni tiklaysizmi?', body: '<p>Platforma nomi, kurs nomi, tashkilot, imzo va o‘tish foizi (60%) asl holiga qaytadi.</p>', confirmText: 'Tiklash', onConfirm: () => { S.settings = ST.defaultSettings(); commit({ view: true }); updateTopbar(); toast('Standart sozlamalar tiklandi.', 'success'); } }),
 
     's1-ack': el => { prog().s1.ack = el.checked; commit({ view: true }); },
 
@@ -2069,14 +2625,15 @@
 
     'ed-sel': el => { ui.edSel = Number(el.dataset.i); renderView(); },
     'ed-add': () => { ui.edSel = -1; renderView(); },
+    'ed-bank': el => { ui.edBank = el.dataset.b; ui.edSel = 0; renderView(); },
     'ed-del': () => {
-      const qs = questions();
-      if (qs.length <= 10) { toast('Test bankida kamida 10 ta savol bo‘lishi shart. Avval yangi savol qo‘shing.', 'error', 'O‘chirib bo‘lmaydi'); return; }
+      const qs = bankQs();
+      if (qs.length <= bankMin()) { toast(`Bu bankda kamida ${bankMin()} ta savol bo‘lishi shart. Avval yangi savol qo‘shing.`, 'error', 'O‘chirib bo‘lmaydi'); return; }
       modal({ icon: 'trash', tone: 'danger', title: `${ui.edSel + 1}-savolni o‘chirasizmi?`, body: `<p>«${esc(qs[ui.edSel].q)}»</p>`, confirmText: 'O‘chirish', onConfirm: () => {
-        const arr = questions().slice(); arr.splice(ui.edSel, 1); S.questions = arr; ui.edSel = Math.max(0, ui.edSel - 1); ui.quiz = null; commit({ view: true }); toast('Savol o‘chirildi.', 'success');
+        const arr = bankQs().slice(); arr.splice(ui.edSel, 1); setBank(arr); ui.edSel = Math.max(0, ui.edSel - 1); commit({ view: true }); toast('Savol o‘chirildi.', 'success');
       } });
     },
-    'ed-reset': () => modal({ icon: 'reset', tone: 'danger', title: 'Asl savollarni tiklaysizmi?', body: '<p>Barcha tahrirlar o‘chiriladi va 12 ta asl savol qaytadi.</p>', confirmText: 'Tiklash', onConfirm: () => { S.questions = null; ui.edSel = 0; ui.quiz = null; commit({ view: true }); toast('Asl test banki tiklandi.', 'success'); } }),
+    'ed-reset': () => modal({ icon: 'reset', tone: 'danger', title: 'Asl savollarni tiklaysizmi?', body: `<p>Barcha tahrirlar o‘chiriladi va ${isFinBank() ? D.finalQuestions.length : D.questions.length} ta asl savol qaytadi.</p>`, confirmText: 'Tiklash', onConfirm: () => { setBank(null); ui.edSel = 0; commit({ view: true }); toast('Asl test banki tiklandi.', 'success'); } }),
 
     'st-grade': el => { closeModal(); ui.gradeSel = el.dataset.id; navigate('grading'); },
     'st-reset': el => { const u = S.users[el.dataset.id]; modal({ icon: 'reset', tone: 'danger', title: 'Talaba progressini tiklaysizmi?', body: `<p><b>${esc(u.name)}</b> ning barcha progressi, vaqti va bahosi o‘chiriladi.</p>`, confirmText: 'Tiklash', onConfirm: () => { ST.resetProgress(u.id, true); commit({ view: true }); toast('Progress tiklandi.', 'success'); } }); },
@@ -2142,6 +2699,18 @@
     else if (c === 's2-ctrl') { ui.s2f.ctrl = el.value; $('#plan-body').innerHTML = planRows(); }
     else if (c === 'match') { p.s4.match[el.dataset.k] = el.value; ui.matchChecked = false; ST.save(); const b = $('#match-box'); if (b) b.innerHTML = matchBox(); }
     else if (c === 'st-group') { ui.stGroup = el.value; renderView(); }
+    else if (c === 'task-f-sec') { ui.taskF.sec = el.value; renderView(); }
+    else if (c === 'task-f-st') { ui.taskF.st = el.value; renderView(); }
+    else if (c === 'fin-pick') {
+      if (!ui.fin) return;
+      const qi = Number(el.dataset.q);
+      ui.fin.picks[qi] = Number(el.value);
+      $$(`input[name="fq${qi}"]`).forEach(r => r.closest('.fq-opt').classList.toggle('sel', r.checked));
+      const fs0 = el.closest('.fq'); if (fs0) fs0.classList.add('answered');
+      const n = Object.keys(ui.fin.picks).length, tot = finalQs().length;
+      const cn = $('#fin-count'); if (cn) cn.textContent = `${n} / ${tot} javob berildi`;
+      const b = $('#fin-bar'); if (b) b.style.width = Math.round(n / tot * 100) + '%';
+    }
     else if (c === 'data-import') {
       const file = el.files && el.files[0];
       el.value = '';
@@ -2157,7 +2726,7 @@
           body: `<p><b>${esc(file.name)}</b>: ${n} ta a’zo${d.exportedAt ? `, eksport sanasi ${fmtDateTime(Date.parse(d.exportedAt))}` : ''}.</p><p>Joriy ${students().length} ta a’zo va barcha kontent shu fayldagilar bilan almashtiriladi.</p>`,
           confirmText: 'Import qilish', onConfirm: () => {
             try { ST.importData(d); } catch (e) { toast(e.message || 'Import bajarilmadi.', 'error'); return; }
-            applySectionEdits(); ui.quiz = null; ui.edSel = 0; ui.secSel = 's1';
+            applySectionEdits(); ui.quiz = null; ui.fin = null; ui.finRes = null; ui.edSel = 0; ui.secSel = 's1';
             commit({ view: true }); updateTopbar();
             toast(`${n} ta a’zo va kontent import qilindi.`, 'success', 'Import yakunlandi');
           } });
@@ -2178,6 +2747,7 @@
       let s = 0; $$('input[data-input="self"]').forEach(r => { s += Number(r.value); });
       $('#self-total').textContent = fmtPts(s);
     } else if (k === 'grade-num') updateGradeSum();
+    else if (k === 'task-len') { const id = el.closest('form').dataset.sec, m = $('#task-len-' + id), min = Number(el.dataset.min) || 0, n = el.value.trim().length; if (m) { m.textContent = `${n} / ${min} belgi (minimum)`; m.classList.toggle('ok', n >= min); } }
     else if (k === 'st-q') { ui.stQ = el.value; const b = $('#members-body'); if (b) b.innerHTML = memberRows(); }
     if (k === 'pw-meter') {
       const m = $('#' + el.dataset.meter);
@@ -2193,6 +2763,50 @@
     else if (k === 'register') register(f);
     else if (k === 'admin-login') adminLogin(f);
     else if (k === 'modal') actions['modal-ok']();
+    else if (k === 'task') {
+      const id = f.dataset.sec, t = taskOf(id), txt = fv(f, 'answer').trim(), min = Number(t && t.min) || 80;
+      if (txt.length < min) { $('#task-err-' + id).innerHTML = `<div class="form-err" role="alert">${ic('alert')}<span>Javob juda qisqa: ${txt.length} belgi. Kamida ${min} belgi yozing yoki «Bajardim deb tasdiqlash» tugmasidan foydalaning.</span></div>`; return; }
+      saveTask(id, txt, false);
+    }
+    else if (k === 'final') submitFinal();
+    else if (k === 'config') {
+      const v = { platform: clean(fv(f, 'platform')), course: clean(fv(f, 'course')), org: clean(fv(f, 'org')), signer: clean(fv(f, 'signer')), certPass: Number(fv(f, 'certPass')) };
+      const e = [];
+      if (v.platform.length < 2) e.push('Platforma nomini kiriting.');
+      if (v.course.length < 5) e.push('Kurs nomi kamida 5 belgi bo‘lsin.');
+      if (!Number.isInteger(v.certPass) || v.certPass < 1 || v.certPass > 100) e.push('O‘tish foizi 1 dan 100 gacha butun son bo‘lsin.');
+      if (e.length) { $('#cfg-err').innerHTML = `<div class="form-err">${ic('alert')}<span>${e.map(esc).join('<br>')}</span></div>`; return; }
+      if (!v.signer) v.signer = ST.defaultSettings().signer;
+      S.settings = Object.assign({}, S.settings, v);
+      commit({ view: true }); updateTopbar();
+      toast('Sozlamalar saqlandi.', 'success');
+    }
+    else if (k === 'video-edit') {
+      const url = fv(f, 'url').trim(), pv = parseVideo(url), e = [];
+      const dm = fv(f, 'dur').trim().match(/^(?:(\d+):)?(\d{1,3})(?::(\d{1,2}))?$/);
+      if (!url) e.push('Video havolasini yoki fayl yo‘lini kiriting (yoki «Videoni olib tashlash»dan foydalaning).');
+      else if (!pv) e.push('Havola tanilmadi. YouTube, Vimeo yoki .mp4/.webm/.ogg (https:// yoki assets/videos/…) bo‘lishi kerak.');
+      const title = clean(fv(f, 'title'));
+      if (title.length < 3) e.push('Video sarlavhasini kiriting.');
+      if (fv(f, 'dur').trim() && !dm) e.push('Davomiylikni 11:40 ko‘rinishida kiriting.');
+      if (e.length) { $('#va-err').innerHTML = `<div class="form-err">${ic('alert')}<span>${e.map(esc).join('<br>')}</span></div>`; return; }
+      let dur = 0;
+      if (dm) { const parts = fv(f, 'dur').trim().split(':').map(Number); dur = parts.reduce((a, x) => a * 60 + x, 0); }
+      C().videos[ui.secSel] = { url, title, author: clean(fv(f, 'author')), dur, note: fv(f, 'note').trim() };
+      commit({ view: true });
+      toast('Video saqlandi — talabalar yangi videoni ko‘radi.', 'success');
+    }
+    else if (k === 'task-edit') {
+      const v = { title: clean(fv(f, 'title')), prompt: fv(f, 'prompt').trim(), steps: fv(f, 'steps').split('\n').map(x => x.trim()).filter(Boolean), min: Math.round(Number(fv(f, 'min')) || 80) };
+      const e = [];
+      if (v.title.length < 3) e.push('Topshiriq nomi kamida 3 belgi bo‘lsin.');
+      if (v.prompt.length < 10 && !v.steps.length) e.push('Topshiriq shartini yoki qadamlarini yozing.');
+      if (v.min < 10 || v.min > 5000) e.push('Minimal uzunlik 10–5000 belgi oralig‘ida bo‘lsin.');
+      if (e.length) { $('#ta-err').innerHTML = `<div class="form-err">${ic('alert')}<span>${e.map(esc).join('<br>')}</span></div>`; return; }
+      C().tasks[ui.secSel] = v;
+      commit({ view: true });
+      toast('Amaliy topshiriq saqlandi.', 'success');
+    }
     else if (k === 'pass-change') {
       const u = cur(), needCur = u.pass != null || !!u.passHash;
       const curP = f.elements.namedItem('cur') ? fv(f, 'cur') : '', np = fv(f, 'np'), np2 = fv(f, 'np2');
@@ -2228,17 +2842,18 @@
       toast(`Baho saqlandi: ${fmtPts(gradeTotal(ui.gradeSel))} / 15`, 'success');
     } else if (k === 'editor') {
       const o = [0, 1, 2, 3].map(j => fv(f, 'o' + j).trim());
-      const q = { q: fv(f, 'q').trim(), o, a: Number((f.querySelector('input[name="a"]:checked') || { value: 0 }).value), p: fv(f, 'p').trim(), e: fv(f, 'e').trim() };
+      const q = { q: fv(f, 'q').trim(), o, a: Number((f.querySelector('input[name="a"]:checked') || { value: 0 }).value), e: fv(f, 'e').trim() };
+      if (isFinBank()) q.s = fv(f, 's') || 's1'; else q.p = fv(f, 'p').trim();
       const errs = [];
       if (q.q.length < 8) errs.push('Savol matni kamida 8 belgi bo‘lsin.');
       if (o.some(x => !x)) errs.push('Barcha 4 variantni to‘ldiring.');
       if (new Set(o.map(x => x.toLowerCase())).size < 4) errs.push('Variantlar bir-biridan farq qilsin.');
-      if (!q.p) errs.push('Tayanch tamoyilni kiriting.');
+      if (!isFinBank() && !q.p) errs.push('Tayanch tamoyilni kiriting.');
       if (q.e.length < 15) errs.push('Izoh kamida 15 belgi bo‘lsin — talaba «nima uchun»ni tushunishi kerak.');
       if (errs.length) { $('#ed-err').innerHTML = `<div class="form-err">${ic('alert')}<span>${errs.map(esc).join('<br>')}</span></div>`; return; }
-      const arr = questions().map(x => ({ ...x, o: x.o.slice() }));
+      const arr = bankQs().map(x => ({ ...x, o: x.o.slice() }));
       if (ui.edSel === -1) { arr.push(q); ui.edSel = arr.length - 1; } else arr[ui.edSel] = q;
-      S.questions = arr; ui.quiz = null;
+      setBank(arr);
       commit({ view: true });
       toast('Savol saqlandi.', 'success');
     }
