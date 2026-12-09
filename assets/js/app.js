@@ -122,6 +122,202 @@
   const SET = () => S.settings;
   const certPass = () => Math.min(100, Math.max(1, Number(SET().certPass) || 60));
 
+  /* ================= Ko‘rinish sozlamalari: mavzu, til, maxsus imkoniyatlar =================
+     Admin va talaba uchun birdek ishlaydi; kirishdan oldin ham. Alohida kalitda saqlanadi (sessiyaga bog‘liq emas). */
+  const PREF_KEY = 'smart-eok-prefs';
+  const LANGS = [['uz', 'O‘zbekcha'], ['en', 'English'], ['ru', 'Русский']];
+  const PREF = (() => {
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { p = {}; }
+    let dark = false;
+    try { dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { dark = false; }
+    return {
+      theme: p.theme === 'dark' || p.theme === 'light' ? p.theme : (dark ? 'dark' : 'light'),
+      lang: LANGS.some(l => l[0] === p.lang) ? p.lang : 'uz',
+      fs: [0, 1, 2].includes(p.fs) ? p.fs : 0,
+      hc: !!p.hc, calm: !!p.calm,
+      rate: [0.8, 1, 1.2].includes(p.rate) ? p.rate : 1
+    };
+  })();
+  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(PREF)); } catch (e) { /* xususiy rejim */ } }
+  function applyPrefs() {
+    const h = document.documentElement;
+    h.dataset.theme = PREF.theme;
+    h.dataset.fs = String(PREF.fs);
+    h.classList.toggle('hc', PREF.hc);
+    h.classList.toggle('calm', PREF.calm);
+    h.lang = PREF.lang;
+    let m = document.querySelector('meta[name="theme-color"]');
+    if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
+    m.content = PREF.hc ? '#000000' : PREF.theme === 'dark' ? '#0f1424' : '#f4f5fa';
+  }
+  applyPrefs();
+
+  function prefTools(extra) {
+    const dark = PREF.theme === 'dark';
+    return `<div class="prefs ${extra || ''}" role="group" aria-label="Ko‘rinish sozlamalari">
+      <button class="pref-btn" data-action="speak-toggle" aria-label="Sahifani ovoz chiqarib o‘qish" title="Sahifani ovoz chiqarib o‘qish">${ic('volume')}</button>
+      <button class="pref-btn" data-action="theme-toggle" aria-pressed="${dark}" aria-label="${dark ? 'Kunduzgi rejimga o‘tish' : 'Tungi rejimga o‘tish'}" title="${dark ? 'Kunduzgi rejim' : 'Tungi rejim'}">${ic(dark ? 'sun' : 'moon')}</button>
+      <label class="lang-pick no-tr" title="Interfeys tili">${ic('globe')}<span class="sr-only">Interfeys tili</span>
+        <select data-change="lang" aria-label="Interfeys tili / Language / Язык">${LANGS.map(([k, l]) => `<option value="${k}" ${PREF.lang === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <button class="pref-btn" data-action="a11y-open" aria-haspopup="dialog" aria-label="Ko‘zi ojizlar uchun maxsus imkoniyatlar" title="Maxsus imkoniyatlar">${ic('a11y')}</button>
+    </div>`;
+  }
+  function refreshPrefUI() { $$('.prefs').forEach(el => { const k = el.className.replace('prefs', '').trim(); el.outerHTML = prefTools(k); }); }
+
+  /* ---------- maxsus imkoniyatlar paneli ---------- */
+  function a11yBody() {
+    const tg = (act, on, icn, l, d) => `<button class="a11y-tgl ${on ? 'on' : ''}" data-action="${act}" role="switch" aria-checked="${on}">${ic(icn)}<span><b>${l}</b><em>${d}</em></span><i class="tgl-ui" aria-hidden="true"></i></button>`;
+    return `<div class="a11y-panel">
+      <div class="a11y-row" role="radiogroup" aria-label="Matn o‘lchami">
+        <p class="a11y-h">${ic('type')}Matn o‘lchami</p>
+        <div class="seg three">${['Normal', 'Katta', 'Juda katta'].map((l, i) => `<button role="radio" aria-checked="${PREF.fs === i}" class="${PREF.fs === i ? 'on' : ''}" data-action="a11y-fs" data-v="${i}"><span class="fs-a" style="font-size:${14 + i * 4}px">A</span>${l}</button>`).join('')}</div>
+      </div>
+      <div class="a11y-row">
+        ${tg('a11y-hc', PREF.hc, 'contrast', 'Yuqori kontrast', 'qora fon, oq matn, sariq havolalar va ramkalar')}
+        ${tg('theme-toggle', PREF.theme === 'dark', 'moon', 'Tungi rejim', 'ko‘zni charchatmaydigan to‘q ranglar')}
+        ${tg('a11y-calm', PREF.calm, 'pause', 'Animatsiyalarni o‘chirish', 'harakatga sezgir foydalanuvchilar uchun')}
+      </div>
+      <div class="a11y-row">
+        <p class="a11y-h">${ic('volume')}Ovozli o‘qish</p>
+        ${canSpeak() ? `<div class="row">
+          <button class="btn primary" data-action="speak-page">${ic('volume')}Sahifani o‘qish</button>
+          <button class="btn ghost" data-action="speak-stop">${ic('stop')}To‘xtatish</button>
+          <label class="fld inline"><span>Tezlik</span><select data-change="speech-rate">${[[0.8, 'Sekin'], [1, 'Oddiy'], [1.2, 'Tez']].map(([v, l]) => `<option value="${v}" ${PREF.rate === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        </div>
+        <p class="hint">${ic('info')}Matnning bir qismini belgilab «Sahifani o‘qish»ni bossangiz, faqat belgilangan qism o‘qiladi. Mavzu sahifasida esa mavzu matni o‘qiladi.</p>`
+        : `<p class="hint">${ic('alert')}Brauzeringiz ovozli o‘qishni (Web Speech API) qo‘llab-quvvatlamaydi. Chrome, Edge yoki Safari’ning yangi versiyasidan foydalaning.</p>`}
+      </div>
+      <div class="a11y-row">
+        <p class="a11y-h">${ic('key')}Klaviatura bilan boshqarish</p>
+        <ul class="kbd-list">
+          <li><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd><span>keyingi / oldingi element</span></li>
+          <li><kbd>Enter</kbd> yoki <kbd>Probel</kbd><span>tugmani bosish, belgilash</span></li>
+          <li><kbd>Esc</kbd><span>oynani yopish, ovozli o‘qishni to‘xtatish</span></li>
+          <li><kbd>Alt</kbd>+<kbd>A</kbd><span>shu panelni ochish</span></li>
+          <li><kbd>Alt</kbd>+<kbd>S</kbd><span>sahifani ovoz chiqarib o‘qish / to‘xtatish</span></li>
+        </ul>
+      </div>
+    </div>`;
+  }
+  function openA11y() {
+    modal({ icon: 'a11y', title: 'Maxsus imkoniyatlar', body: a11yBody(), cancelText: 'Yopish', wide: true });
+    const m = $('.modal'); if (m) m.classList.add('a11y-modal');
+    setTimeout(() => { const b = $('.a11y-modal [data-action="a11y-fs"].on'); if (b) { b.focus({ preventScroll: true }); const mb = $('.a11y-modal'); if (mb) mb.scrollTop = 0; } }, 60);
+  }
+  function refreshA11y() { const b = $('.a11y-modal .modal-body'); if (b) { b.innerHTML = a11yBody(); translateTree(b); } }
+
+  /* ---------- ovozli o‘qish (Web Speech API) ---------- */
+  const canSpeak = () => { try { return 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function'; } catch (e) { return false; } };
+  function readableText() {
+    const sel = String(window.getSelection ? window.getSelection() : '').trim();
+    if (sel.length > 2) return { text: sel, content: true };
+    const topic = $('.topic-read');
+    const root = topic || $('.modal .modal-body') || $('#view') || $('.login-card');
+    if (!root) return { text: '', content: false };
+    const c = root.cloneNode(true);
+    c.querySelectorAll('svg, script, style, .sr-only, .no-speak, select, .topic-dots').forEach(n => n.remove());
+    c.querySelectorAll('h1, h2, h3, h4, p, li, td, th, button, label, summary').forEach(n => n.append('. '));
+    return { text: c.textContent.replace(/\s+/g, ' ').replace(/(\.\s*){2,}/g, '. ').trim(), content: !!topic };
+  }
+  function setSpeaking(on) {
+    document.documentElement.classList.toggle('speaking', on);
+    $$('[data-action="speak-toggle"]').forEach(b => { b.setAttribute('aria-pressed', String(on)); b.innerHTML = ic(on ? 'stop' : 'volume'); b.title = on ? 'Ovozli o‘qishni to‘xtatish' : 'Sahifani ovoz chiqarib o‘qish'; b.setAttribute('aria-label', b.title); });
+  }
+  function speak(text, contentLang) {
+    if (!canSpeak()) { toast('Brauzeringiz ovozli o‘qishni qo‘llab-quvvatlamaydi. Chrome, Edge yoki Safari’dan foydalaning.', 'warn'); return; }
+    if (!text) { toast('O‘qish uchun matn topilmadi.', 'info'); return; }
+    const ss = window.speechSynthesis;
+    ss.cancel();
+    const lang = contentLang || PREF.lang;
+    const code = { uz: 'uz-UZ', en: 'en-US', ru: 'ru-RU' }[lang];
+    const voices = ss.getVoices ? ss.getVoices() : [];
+    const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang)) || (lang === 'uz' ? voices.find(v => /^tr/i.test(v.lang)) : null);
+    const parts = text.match(/[^.!?;:]{1,200}[.!?;:]?/g) || [text];
+    parts.forEach((t, i) => {
+      const u = new window.SpeechSynthesisUtterance(t.trim());
+      u.lang = voice ? voice.lang : code; if (voice) u.voice = voice; u.rate = PREF.rate;
+      if (i === parts.length - 1) { u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false); }
+      ss.speak(u);
+    });
+    setSpeaking(true);
+    if (lang === 'uz' && !voices.some(v => /^uz/i.test(v.lang))) toast('Qurilmada o‘zbekcha ovoz topilmadi — yaqin ovoz ishlatildi. Windows’da: Sozlamalar → Vaqt va til → Nutq → o‘zbek tilini qo‘shing (Edge’da o‘zbekcha ovoz mavjud).', 'info', 'Ovozli o‘qish');
+    else toast('Ovozli o‘qish boshlandi. To‘xtatish: Esc yoki karnay tugmasi.', 'info');
+  }
+  function stopSpeak() { if (canSpeak()) window.speechSynthesis.cancel(); setSpeaking(false); }
+  function speakToggle() {
+    if (document.documentElement.classList.contains('speaking')) { stopSpeak(); return; }
+    const r = readableText();
+    speak(r.text, r.content ? 'uz' : null);
+  }
+
+  /* ---------- interfeys tarjimasi (UZ asosiy; EN, RU) ----------
+     Ilova matnlari o‘zbekcha yoziladi; tanlangan tilda DOM’ga qo‘shilgan har bir interfeys matni lug‘at bo‘yicha almashtiriladi.
+     Kurs mazmuni (mavzu matnlari, sertifikat, foydalanuvchi kiritgan matnlar) asl tilida qoladi. */
+  const I18N = window.EOK_I18N || { en: {}, ru: {}, rx: [] };
+  const NO_TR = '.prose, .topic-x, .cert2, code, textarea, kbd, .no-tr, .tbl .u-name';
+  const TR_ATTR = ['placeholder', 'title', 'aria-label'];
+  function trStr(s) {
+    if (PREF.lang === 'uz' || s == null) return null;
+    const k = String(s).replace(/\s+/g, ' ').trim();
+    if (!k || !/[A-Za-z‘’]/.test(k)) return null;
+    const d = I18N[PREF.lang] || {};
+    const keepWs = v => String(s).replace(/\S[\s\S]*\S|\S/, () => v);
+    if (Object.prototype.hasOwnProperty.call(d, k)) return keepWs(d[k]);
+    for (const r of I18N.rx) {
+      if (r[0].test(k)) {
+        const out = k.replace(r[0], PREF.lang === 'en' ? r[1] : r[2]).replace(/\{(.+?)\}/g, (m, w) => { const t = d[w]; return t != null ? t : w; });
+        return keepWs(out);
+      }
+    }
+    return null;
+  }
+  function trEl(el) { TR_ATTR.forEach(a => { const v = el.getAttribute(a); if (v) { const t = trStr(v); if (t != null) el.setAttribute(a, t); } }); }
+  function translateTree(root) {
+    if (PREF.lang === 'uz' || !root) return;
+    if (root.nodeType === 3) { if (root.parentElement && root.parentElement.closest(NO_TR)) return; const t = trStr(root.nodeValue); if (t != null) root.nodeValue = t; return; }
+    if (root.nodeType !== 1 || root.closest(NO_TR)) return;
+    trEl(root);
+    const w = document.createTreeWalker(root, 5 /* ELEMENT | TEXT */, { acceptNode: n => (n.nodeType === 1 && n.matches(NO_TR)) ? 2 /* REJECT */ : 1 });
+    let n;
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 1) trEl(n);
+      else { const t = trStr(n.nodeValue); if (t != null) n.nodeValue = t; }
+    }
+  }
+  function translateAll() { if (PREF.lang === 'uz') return; translateTree(document.body); const t = trStr(document.title); if (t != null) document.title = t; }
+  if (window.MutationObserver) {
+    new MutationObserver(ms => {
+      if (PREF.lang === 'uz') return;
+      for (const m of ms) m.addedNodes.forEach(translateTree);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  function setLang(v) {
+    if (!LANGS.some(l => l[0] === v) || v === PREF.lang) return;
+    PREF.lang = v; savePrefs(); applyPrefs();
+    document.title = 'Smart ta’lim EO‘K';
+    const keepModal = !!$('.a11y-modal');
+    render();
+    if (keepModal) openA11y();
+    translateAll();
+    const f = $('[data-change="lang"]'); if (f) f.focus();
+    toast({ uz: 'Interfeys tili: o‘zbekcha.', en: 'Interface language: English. Course content stays in Uzbek.', ru: 'Язык интерфейса: русский. Содержание курса остаётся на узбекском.' }[v], 'success');
+  }
+
+  /* ---------- kutilmagan xatolar: tushunarli yo‘riqnoma ---------- */
+  let lastErrAt = 0;
+  function reportError(msg) {
+    if (Date.now() - lastErrAt < 5000) return;
+    lastErrAt = Date.now();
+    try { console.error('[Smart EO‘K]', msg); } catch (e) { /* */ }
+    try { ST.save(); } catch (e) { /* */ }
+    toast('Sahifani yangilang (F5). O‘quv progressingiz brauzerda saqlangan va yo‘qolmaydi. Muammo takrorlansa, o‘qituvchiga (admin) murojaat qiling.', 'error', 'Kutilmagan xatolik yuz berdi');
+  }
+  window.addEventListener('error', e => { if (e && e.message && !/ResizeObserver/.test(e.message)) reportError(e.message); });
+  window.addEventListener('unhandledrejection', e => reportError(e && e.reason && (e.reason.message || String(e.reason))));
+  window.addEventListener('pagehide', () => { try { ST.save(); } catch (e) { /* */ } });
+
+
   /* Mavzu matni: HTML (xavfsizlantirilgan) yoki oddiy matn (bo‘sh qator — xatboshi, «- » — ro‘yxat, «## » — sarlavha, **qalin**) */
   function sanitize(html) {
     const t = document.createElement('template');
@@ -180,7 +376,8 @@
 
   /* ---------------- rol va foydalanuvchi ---------------- */
   const isAdmin = () => !!(S.session && S.session.role === 'admin');
-  const isPreview = () => isAdmin() && !!S.session.preview;
+  /* «Talaba rejimida ko‘rish» olib tashlangan: admin doim to‘liq boshqaruv muhitida ishlaydi */
+  const isPreview = () => false;
   const locksOn = () => !isAdmin() || isPreview();
   const effId = () => isAdmin() ? (isPreview() ? PREVIEW_ID : ADMIN_ID) : S.session.id;
   function cur() {
@@ -280,7 +477,9 @@
   }
 
   let modalCb = null, modalSeq = 0;
+  let modalReturn = null;
   function modal(o) {
+    if (!$('#modal-root').innerHTML) modalReturn = document.activeElement;
     modalCb = o.onConfirm || null;
     modalSeq++;
     $('#modal-root').innerHTML = `
@@ -297,7 +496,11 @@
     document.body.classList.add('modal-open');
     setTimeout(() => { const b = $('#modal-root form input:not([type=radio]), #modal-root form textarea') || $('#modal-root [data-action="modal-ok"]') || $('#modal-root [data-action="modal-close"].btn'); if (b) b.focus(); }, 30);
   }
-  function closeModal() { $('#modal-root').innerHTML = ''; document.body.classList.remove('modal-open'); modalCb = null; }
+  function closeModal() {
+    $('#modal-root').innerHTML = ''; document.body.classList.remove('modal-open'); modalCb = null;
+    const r = modalReturn; modalReturn = null;
+    if (r && r.isConnected && r.focus) setTimeout(() => r.focus(), 0);
+  }
 
   /* ---------------- marshrutlash ---------------- */
   const ADMIN_ROUTES = ['stats', 'members', 'sections', 'tasks', 'editor', 'grading', 'certificate', 'config'];
@@ -442,6 +645,7 @@
         </div>
       </section>
       <section class="login-panel">
+        ${prefTools('login-prefs')}
         <div class="login-card">
           <h2>${t === 'register' ? 'Ro‘yxatdan o‘tish' : t === 'admin' ? 'Admin kirishi' : 'Tizimga kirish'}</h2>
           <p class="muted">${t === 'register' ? 'Kursni boshlash uchun talaba profilini yarating' : t === 'admin' ? 'Faqat o‘qituvchi (administrator) uchun' : 'Kursga kirish uchun login va parolingizni kiriting'}</p>
@@ -453,7 +657,7 @@
           ${ui.loginNoUser && t === 'student' ? `<div class="no-user" role="status">${ic('userPlus')}<div><b>Hisobingiz yo‘qmi?</b><span>Kursdan foydalanish uchun avval ro‘yxatdan o‘ting — bu bir daqiqa oladi.</span></div><button class="btn primary sm" data-action="login-tab" data-tab="register" data-keep="1">Ro‘yxatdan o‘tish</button></div>` : ''}
           ${t === 'student' ? `
           <form data-form="student-login" novalidate>
-            <label class="fld"><span>Login</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="masalan, jasur.aliyev" value="${esc(ui.loginPrefill || '')}" required></label>
+            <label class="fld"><span>Login yoki F.I.Sh.</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="masalan, aliyev.jasur" value="${esc(ui.loginPrefill || '')}" required></label>
             ${pwField('pass', 'Parol', { ph: '••••••••' })}
             <button class="btn primary block lg" type="submit">${ic('arrowR')}Kirish</button>
           </form>
@@ -461,12 +665,10 @@
           <button class="btn ghost block lg ${ui.loginNoUser ? 'pulse' : ''}" data-action="login-tab" data-tab="register" data-keep="1">${ic('userPlus')}Ro‘yxatdan o‘tish</button>
           ` : t === 'register' ? `
           <form data-form="register" novalidate>
-            <label class="fld"><span>F.I.Sh.</span><input name="name" autocomplete="name" placeholder="masalan, Aliyev Jasur Karimovich" required></label>
-            <label class="fld"><span>Login (foydalanuvchi nomi)</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="lotin harf, raqam, . _ - (3–24 belgi)" value="${esc(ui.loginPrefill || '')}" required></label>
-            <label class="fld"><span>Guruh yoki email</span><input name="group" list="groups" placeholder="masalan, 4-kurs 640-21 yoki ism@mail.uz" required>
-              <datalist id="groups"><option value="4-kurs 640-21"><option value="4-kurs 641-21"><option value="3-kurs 650-22"></datalist></label>
+            <label class="fld"><span>Ism-familiya (F.I.Sh.)</span><input name="name" autocomplete="name" placeholder="masalan, Aliyev Jasur Karimovich" value="${esc(ui.regName || '')}" required aria-describedby="reg-note"></label>
             ${pwField('pass', 'Parol', { ac: 'new-password', ph: `kamida ${PASS_MIN} belgi, harf va raqam`, meter: 'reg-meter' })}
             ${pwField('pass2', 'Parolni tasdiqlang', { ac: 'new-password', ph: 'parolni qayta kiriting' })}
+            <p class="hint" id="reg-note">${ic('info')}Login avtomatik yaratiladi va kirgach ko‘rsatiladi. Keyingi safar login yoki F.I.Sh. hamda parolingiz bilan kirasiz.</p>
             <button class="btn primary block lg" type="submit">${ic('userPlus')}Ro‘yxatdan o‘tish va kirish</button>
           </form>
           <button class="btn ghost block" data-action="login-tab" data-tab="student">${ic('arrowL')}Kirish oynasiga qaytish</button>
@@ -499,7 +701,8 @@
   function studentLogin(form) {
     const login = fv(form, 'login').trim(), pass = fv(form, 'pass');
     if (!login || !pass) return loginFail('Login va parolni kiriting.', login);
-    const u = ST.findByLogin(login);
+    const fs0 = findStudent(login), u = fs0.u;
+    if (!u && fs0.many) { ui.loginNoUser = false; return loginFail('Bu F.I.Sh. bilan bir nechta talaba bor — iltimos, loginingiz bilan kiring.', login); }
     if (!u) { ui.loginNoUser = true; return loginFail('Kirish rad etildi: bunday login va parol bazada topilmadi.', login); }
     if (!ST.checkPass(u, pass)) { ui.loginNoUser = false; return loginFail('Kirish rad etildi: parol noto‘g‘ri. Parolni unutgan bo‘lsangiz, o‘qituvchiga (admin) murojaat qiling.', login); }
     ui.loginNoUser = false;
@@ -516,23 +719,47 @@
     if (!loginOk(f.login)) e.push('Login 3–24 belgi bo‘lsin: lotin harflari, raqamlar va . _ - belgilari.');
     else if (f.login.toLowerCase() === ADMIN_LOGIN.toLowerCase()) e.push('Bu login band. Boshqa login tanlang.');
     else { const o = ST.findByLogin(f.login); if (o && o.id !== selfId) e.push('Bu login band. Boshqa login tanlang.'); }
-    if (f.group.length < 2) e.push('Guruh yoki email kiriting.');
-    else if (f.group.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.group)) e.push('Email manzili noto‘g‘ri ko‘rinishda.');
+    if (f.group && f.group.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.group)) e.push('Email manzili noto‘g‘ri ko‘rinishda.');
     return e;
   }
   /* Forma maydonini nomi bo‘yicha o‘qish (form.name kabi o‘rnatilgan xossalar bilan to‘qnashmaydi) */
   const fv = (form, n) => { const el = form.elements.namedItem(n); return el ? el.value : ''; };
   const clean = v => String(v || '').trim().replace(/\s+/g, ' ');
 
+  /* F.I.Sh.dan avtomatik login: «Aliyev Jasur Karimovich» → aliyev.jasur (band bo‘lsa aliyev.jasur2, …) */
+  const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', ғ: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', қ: 'q', л: 'l', м: 'm', н: 'n', о: 'o', ў: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ҳ: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya' };
+  function autoLogin(name) {
+    const words = String(name).toLowerCase().split(/\s+/).map(w => w.split('').map(ch => CYR[ch] != null ? CYR[ch] : ch).join('').normalize('NFD').replace(/[^a-z0-9]/g, '')).filter(Boolean);
+    let base = (words.slice(0, 2).join('.') || 'talaba').slice(0, 20).replace(/\.$/, '');
+    if (base.length < 3) base = (base + 'user').slice(0, 6);
+    let l = base, i = 2;
+    while (ST.findByLogin(l) || l.toLowerCase() === ADMIN_LOGIN.toLowerCase()) l = base + i++;
+    return l;
+  }
+  const normName = v => clean(v).toLowerCase().replace(/[‘’ʻʼ`']/g, '');
+  function findStudent(q) {
+    const u = ST.findByLogin(q);
+    if (u) return { u };
+    const n = normName(q);
+    if (!/\s/.test(n)) return { u: null };
+    const list = students().filter(x => normName(x.name) === n);
+    return list.length === 1 ? { u: list[0] } : { u: null, many: list.length > 1 };
+  }
   function register(form) {
-    const f = { name: clean(fv(form, 'name')), login: fv(form, 'login').trim(), group: clean(fv(form, 'group')) };
+    const name = clean(fv(form, 'name'));
     const pass = fv(form, 'pass'), pass2 = fv(form, 'pass2');
-    const e = memberProblems(f, null).concat(passProblems(pass));
+    const e = [];
+    if (name.length < 5 || !/\s/.test(name)) e.push('Ism va familiyangizni to‘liq kiriting (masalan, Aliyev Jasur).');
+    e.push(...passProblems(pass));
     if (pass && pass !== pass2) e.push('Parol va tasdiqlash bir xil emas.');
-    if (e.length) { ui.loginErr = e.join('\n'); renderLogin(); restoreForm('register', f); return; }
-    const u = ST.createUser(ST.newId(), Object.assign(f, { pass, kind: 'student', lastSeen: Date.now() }));
-    toast(`Profil yaratildi. Loginingiz: ${u.login}. 1-bo‘limdan boshlang.`, 'success', 'Xush kelibsiz!');
+    if (e.length) { ui.loginErr = e.join('\n'); ui.regName = name; renderLogin(); return; }
+    const login = autoLogin(name);
+    const u = ST.createUser(ST.newId(), { name, login, group: '', pass, kind: 'student', lastSeen: Date.now() });
+    ui.regName = '';
     startSession({ role: 'student', id: u.id });
+    modal({ icon: 'checkCircle', title: `Xush kelibsiz, ${firstName(u.name)}!`,
+      body: `<p>Profilingiz yaratildi. Keyingi safar kirish uchun:</p><div class="login-card-info"><span>Login</span><b class="no-tr">${esc(u.login)}</b><span>yoki F.I.Sh.</span><b class="no-tr">${esc(u.name)}</b></div><p class="hint">${ic('info')}Loginingizni istalgan vaqtda «Parametrlar» bo‘limida ko‘rishingiz mumkin. Kursni 1-qadamdan boshlang.</p>`,
+      confirmText: '1-qadamdan boshlash', cancel: false, onConfirm: () => navigate('s1') });
   }
   function restoreForm(name, vals) {
     const f = $(`form[data-form="${name}"]`);
@@ -551,6 +778,7 @@
   function renderShell() {
     document.body.className = '';
     $('#app').innerHTML = `
+    <button class="skip-link" data-action="skip-main">Asosiy mazmunga o‘tish</button>
     <div class="shell ${S.ui.collapsed ? 'collapsed' : ''}">
       <aside class="sidebar" id="sidebar" aria-label="Kurs menyusi"></aside>
       <div class="scrim" data-action="close-drawer"></div>
@@ -580,7 +808,7 @@
       const badge = done ? ic('check') : open ? s.num : ic('lock');
       const n = topicsOf(s.id).length, r = topicsRead(p, s.id);
       return `<li><button class="nav-item ${st} ${ui.route === s.id ? 'active' : ''}" data-action="go" data-to="${s.id}" title="${esc(s.title)}${open ? '' : ' (qulflangan)'}" ${open ? '' : 'aria-disabled="true"'} style="--c:${s.color}">
-        <span class="nav-badge">${badge}</span><span class="nav-txt"><span class="nav-t">${esc(s.short)}</span><span class="nav-s">${done ? 'yakunlangan' : open ? `${r}/${n} mavzu · ${s.points} ball` : 'qulflangan'}</span></span><span class="nav-pts">${s.points}b</span></button></li>`;
+        <span class="nav-badge">${badge}</span><span class="nav-txt"><span class="nav-t">${esc(s.short)}</span><span class="nav-s">${done ? 'yakunlangan' : open ? `${r}/${n} mavzu · ${s.points} ball` : 'qulflangan'}</span>${open && !done && n ? `<span class="nav-mini" aria-hidden="true"><i style="width:${Math.round(r / n * 100)}%"></i></span>` : ''}</span><span class="nav-pts">${s.points}b</span></button></li>`;
     }).join('');
     const fOpen = finalUnlocked(p), fDone = !!p.final.cert;
     const finalItem = `<li><button class="nav-item ${fDone ? 'done' : fOpen ? 'open' : 'locked'} ${ui.route === 'final' ? 'active' : ''}" data-action="go" data-to="final" title="Yakuniy sinov va sertifikat" style="--c:#b45309">
@@ -644,6 +872,8 @@
         ${!isAdmin() || isPreview() ? `<button class="nav-item small" data-action="reset-progress" title="Progressni nolga tushirish"><span class="nav-badge plain">${ic('reset')}</span><span class="nav-txt"><span class="nav-t">Progressni tiklash</span></span></button>` : ''}
         <button class="nav-item small" data-action="logout" title="Chiqish"><span class="nav-badge plain">${ic('logout')}</span><span class="nav-txt"><span class="nav-t">Chiqish</span></span></button>
       </div>`;
+    $$('.nav-item', el).forEach(b => { if (b.classList.contains('active')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    const nv = $('.sb-nav', el); if (nv) nv.setAttribute('aria-label', 'Asosiy menyu');
   }
 
   function routeTitle() {
@@ -666,7 +896,7 @@
       ${tracking ? (() => { const pc = overall(prog()); return `<div class="tb-prog" title="Umumiy progress ${pc}%"><span>Progress</span><span class="bar"><i style="width:${pc}%"></i></span><b>${pc}%</b></div>`; })() : ''}
       <div class="tb-right">
         ${tracking ? `<span class="chip" title="Kursda sarflangan vaqt">${ic('clock')}<span id="timer-val">${fmtDur(u.time.total)}</span></span>` : ''}
-        ${isAdmin() ? `<button class="btn ${isPreview() ? 'amber' : 'ghost'} sm" data-action="toggle-preview" title="Kursni talaba ko‘zi bilan ko‘rish">${ic('eye')}<span>${isPreview() ? 'Admin rejimiga qaytish' : 'Talaba rejimida ko‘rish'}</span></button>` : ''}
+        ${prefTools('tb-prefs')}
       </div>`;
     const sh = $('.shell');
     if (sh) sh.classList.toggle('previewing', isPreview());
@@ -678,7 +908,7 @@
     const fn = ui.topic && hasTopics(ui.route) ? () => topicReader(ui.route)
       : isCustom(ui.route) ? () => viewCustom(ui.route)
       : { dashboard: viewDashboard, final: viewFinal, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, s6: viewS6, grading: viewGrading, editor: viewEditor, members: viewMembers, stats: viewStats, sections: viewSections, tasks: viewTasks, certificate: viewCertAdmin, config: viewConfig, settings: viewSettings }[ui.route] || viewDashboard;
-    const banner = isPreview() ? `<div class="pv-banner">${ic('eye')}<span><b>Talaba rejimida ko‘rish.</b> Qulflar va shartlar talabadagidek ishlaydi; bu sinov progressi hisobga olinmaydi.</span><button class="btn sm ghost" data-action="pv-reset">${ic('reset')}Sinovni tozalash</button><button class="btn sm amber" data-action="toggle-preview">Chiqish</button></div>` : '';
+    const banner = false ? `<div class="pv-banner">${ic('eye')}<span><b>Talaba rejimida ko‘rish.</b> Qulflar va shartlar talabadagidek ishlaydi; bu sinov progressi hisobga olinmaydi.</span><button class="btn sm ghost" data-action="pv-reset">${ic('reset')}Sinovni tozalash</button><button class="btn sm amber" data-action="toggle-preview">Chiqish</button></div>` : '';
     v.innerHTML = banner + fn();
     afterRender();
   }
@@ -721,9 +951,24 @@
         <div class="sec-meta"><span class="sec-num">${s.num}-qadam</span><span class="pill">${s.custom ? 'Qo‘shimcha' : s.points + ' ball'}</span>${done ? `<span class="pill ok">${ic('check')}Yakunlangan</span>` : `<span class="pill soft">Jarayonda</span>`}</div>
         <h1>${esc(s.title)}</h1>
         <p class="lead">${esc(s.lead)}</p>
+        ${secProgBar(id)}
+        ${goalsBox(id)}
         ${reqChips(id)}
       </div>
     </section>`;
+  }
+  function secProgBar(id) {
+    const rq = reqs(id, prog()), ok = rq.filter(r => r.ok).length, pc = rq.length ? Math.round(ok / rq.length * 100) : 0;
+    return `<div class="sec-prog" id="sec-prog-${id}"><span>Qadam o‘zlashtirilishi</span><span class="bar" role="progressbar" aria-label="Qadam o‘zlashtirilishi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></span><b>${pc}%</b><em>${ok} / ${rq.length} shart</em></div>`;
+  }
+  function goalsBox(id) {
+    const g = (D.goals || {})[id];
+    const cyc = [['book', 'Nazariya'], videoOf(id) ? ['play', 'Video'] : null, ['send', 'Amaliy topshiriq'], ['checks', 'Nazorat'], ['message', 'Qayta aloqa']].filter(Boolean);
+    return `<details class="goals" ${S.ui['goals-' + id] === false ? '' : 'open'} data-goals="${id}">
+      <summary>${ic('target')}O‘quv maqsadlari va kutiladigan natijalar</summary>
+      ${g ? `<p class="goals-k">Ushbu qadamdan so‘ng tinglovchi:</p><ol>${g.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '<p class="muted">Qo‘shimcha material: mavzularni o‘qing va topshiriqni bajaring.</p>'}
+      <ol class="cycle" aria-label="O‘quv sikli">${cyc.map(([i, l]) => `<li>${ic(i)}<span>${l}</span></li>`).join('')}</ol>
+    </details>`;
   }
 
   function completeCard(id) {
@@ -752,6 +997,8 @@
   function refreshReqs(id) {
     const a = $('#req-mini-' + id);
     if (a) a.outerHTML = reqChips(id);
+    const sp = $('#sec-prog-' + id);
+    if (sp) sp.outerHTML = secProgBar(id);
     const b = $('#complete-' + id);
     if (b) b.outerHTML = completeCard(id);
   }
@@ -796,7 +1043,7 @@
         <p class="lead">Innovatsion elektron o‘quv kursi: 6 qadam, har birida mavzular, amaliy topshiriq va (mavjud bo‘lsa) o‘zbek tilidagi o‘quv videosi. Har bir qadam oldingisi yakunlangach ochiladi (mastery learning), oxirida — yakuniy sinov va sertifikat.</p>
         <div class="row">
           ${adminMode
-            ? `<button class="btn primary lg" data-action="go" data-to="stats">${ic('pie')}Statistika</button><button class="btn ghost lg" data-action="go" data-to="members">${ic('users')}A’zolar</button><button class="btn ghost lg" data-action="toggle-preview">${ic('eye')}Talaba rejimida ko‘rish</button>`
+            ? `<button class="btn primary lg" data-action="go" data-to="stats">${ic('pie')}Statistika</button><button class="btn ghost lg" data-action="go" data-to="members">${ic('users')}A’zolar</button><button class="btn ghost lg" data-action="go" data-to="certificate">${ic('award')}Sertifikat</button>`
             : next ? `<button class="btn primary lg" data-action="go" data-to="${next.id}">${pct > 0 ? 'Davom ettirish' : 'Kursni boshlash'}: ${esc(next.short)} ${ic('arrowR')}</button>`
               : `<button class="btn primary lg" data-action="go" data-to="final">${ic(p.final.cert ? 'award' : 'flag')}${p.final.cert ? 'Sertifikatni ko‘rish' : 'Yakuniy sinovga o‘tish'}</button>`}
         </div>
@@ -927,6 +1174,7 @@
         <header class="topic-head">
           <span class="topic-ic lg">${ic(t.icon || 'book')}</span>
           <div><span class="topic-n">${esc(s.title)} · ${i + 1}-mavzu${t.time ? ` · ~${t.time} daqiqa` : ''}</span><h1>${esc(t.title)}</h1></div>
+          <button class="btn ghost sm listen-btn no-speak" data-action="speak-toggle" aria-label="Mavzuni ovoz chiqarib o‘qish">${ic('volume')}<span>Tinglash</span></button>
         </header>
         <div class="prose">${richText(t.body)}</div>
         <div class="topic-dots" aria-hidden="true">${list.map(x => `<i class="${x.id === t.id ? 'on' : ''} ${read.includes(x.id) ? 'seen' : ''}"></i>`).join('')}</div>
@@ -2488,6 +2736,16 @@
 
   /* ---------------- hodisalar ---------------- */
   const actions = {
+    /* ko‘rinish va maxsus imkoniyatlar — har ikki rol uchun */
+    'theme-toggle': () => { PREF.theme = PREF.theme === 'dark' ? 'light' : 'dark'; savePrefs(); applyPrefs(); refreshPrefUI(); refreshA11y(); toast(PREF.theme === 'dark' ? 'Tungi rejim yoqildi.' : 'Kunduzgi rejim yoqildi.', 'info'); },
+    'a11y-open': () => openA11y(),
+    'a11y-fs': el => { PREF.fs = Number(el.dataset.v) || 0; savePrefs(); applyPrefs(); refreshA11y(); const b = $('.a11y-modal [data-action="a11y-fs"].on'); if (b) b.focus(); },
+    'a11y-hc': () => { PREF.hc = !PREF.hc; savePrefs(); applyPrefs(); refreshA11y(); toast(PREF.hc ? 'Yuqori kontrast yoqildi.' : 'Yuqori kontrast o‘chirildi.', 'info'); },
+    'a11y-calm': () => { PREF.calm = !PREF.calm; savePrefs(); applyPrefs(); refreshA11y(); },
+    'speak-toggle': () => speakToggle(),
+    'speak-page': () => { const m = $('.a11y-modal'); const sel = String(window.getSelection ? window.getSelection() : '').trim(); closeModal(); const r = sel.length > 2 ? { text: sel, content: true } : readableText(); if (m) speak(r.text, r.content ? 'uz' : null); },
+    'speak-stop': () => stopSpeak(),
+    'skip-main': () => { const v = $('#view'); if (v) { v.focus(); v.scrollIntoView({ block: 'start' }); } },
     'modal-close': () => closeModal(),
     /* onConfirm false qaytarsa (forma xatosi) oyna ochiq qoladi; u yangi modal ochsa, o‘shani yopmaymiz */
     'modal-ok': () => {
@@ -2495,7 +2753,7 @@
       if (cb && cb() === false) return;
       if (seq === modalSeq) closeModal();
     },
-    'login-tab': el => { const keep = el.dataset.keep && ui.loginNoUser ? ui.loginPrefill : ''; ui.loginTab = el.dataset.tab; ui.loginErr = ''; ui.loginNoUser = false; ui.loginPrefill = keep; renderLogin(); const i = $('.login-card form input'); if (i) i.focus(); },
+    'login-tab': el => { const keep = el.dataset.keep && ui.loginNoUser ? ui.loginPrefill : ''; ui.loginTab = el.dataset.tab; ui.loginErr = ''; ui.loginNoUser = false; ui.loginPrefill = ''; ui.regName = keep && /\s/.test(keep.trim()) ? keep.trim() : ''; renderLogin(); const i = $('.login-card form input'); if (i) i.focus(); },
     'pw-eye': el => {
       const inp = el.parentElement.querySelector('input');
       const show = inp.type === 'password';
@@ -2589,17 +2847,6 @@
       }
     }),
     'pv-reset': () => { ST.resetProgress(PREVIEW_ID, false); ui.quiz = null; ui.fin = null; ui.finRes = null; ui.matchChecked = false; ui.s2checked = false; ui.vid.t = 0; commit(); toast('Sinov progressi tozalandi.', 'success'); navigate('dashboard'); },
-    'toggle-preview': () => {
-      stopVideo(true);
-      S.session.preview = !S.session.preview;
-      ui.quiz = null; ui.matchChecked = false; ui.s2checked = false; ui.vid.t = 0; ui.slide = 0; ui.s3tab = 0; ui.topic = null; ui.fin = null; ui.finRes = null;
-      ST.save();
-      toast(S.session.preview ? 'Talaba rejimi: qulflar faol.' : 'Admin rejimiga qaytdingiz.', 'info');
-      let r = ui.route;
-      if (S.session.preview && (ADMIN_ROUTES.includes(r) || SECS.some((s, i) => s.id === r && !unlocked(i)))) r = 'dashboard';
-      ui.route = '';
-      navigate(r);
-    },
     'finalize': el => finalize(el.dataset.sec),
     'scroll-to': el => { const c = $('#' + el.dataset.t); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
 
@@ -2835,6 +3082,8 @@
     const c = el.dataset && el.dataset.change;
     if (!c) return;
     if (denied('change', c)) return;
+    if (c === 'lang') { setLang(el.value); return; }
+    if (c === 'speech-rate') { PREF.rate = Number(el.value) || 1; savePrefs(); return; }
     const p = S.session ? prog() : null;
     if (c === 's2-ans') { p.s2.answers[el.dataset.i] = Number(el.value); ui.s2checked = false; p.s2.checked = false; p.s2.ack = p.s2.ack && false; commit({ view: true }); }
     else if (c === 's2-mod') { ui.s2f.mod = el.value; $('#plan-body').innerHTML = planRows(); }
@@ -2877,6 +3126,11 @@
       rd.readAsText(file);
     }
   });
+
+  document.addEventListener('toggle', ev => {
+    const d = ev.target;
+    if (d && d.dataset && d.dataset.goals && S.session) { S.ui['goals-' + d.dataset.goals] = d.open; ST.save(); }
+  }, true);
 
   document.addEventListener('input', ev => {
     const el = ev.target, k = el.dataset && el.dataset.input;
@@ -3017,7 +3271,23 @@
   });
 
   document.addEventListener('keydown', ev => {
+    if (ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.code === 'KeyA' || ev.code === 'KeyS')) {
+      ev.preventDefault();
+      if (ev.code === 'KeyA') openA11y(); else speakToggle();
+      return;
+    }
+    if (ev.key === 'Tab' && $('#modal-root .modal')) {
+      const box = $('#modal-root .modal');
+      const fo = $$('button:not([disabled]), [href], input:not([type=hidden]):not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])', box).filter(x => x.getClientRects().length);
+      if (fo.length) {
+        const a = document.activeElement, first = fo[0], last = fo[fo.length - 1];
+        if (!box.contains(a)) { ev.preventDefault(); first.focus(); }
+        else if (ev.shiftKey && a === first) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && a === last) { ev.preventDefault(); first.focus(); }
+      }
+    }
     if (ev.key === 'Escape') {
+      if (document.documentElement.classList.contains('speaking')) { stopSpeak(); if (!$('#modal-root').innerHTML) return; }
       if ($('#modal-root').innerHTML) { closeModal(); return; }
       if (ui.wide) { toggleWide(); return; }
       if (ui.drawer) actions['close-drawer']();
@@ -3061,5 +3331,6 @@
       history.replaceState(null, '', '#' + curPath());
     } else if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     render();
+    translateAll();
   })();
 })();

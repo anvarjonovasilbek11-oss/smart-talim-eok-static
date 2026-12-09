@@ -17,12 +17,22 @@ Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin
 | Rejim | Qanday ishlaydi |
 |---|---|
 | **Kirish** | Talaba login va parol bilan kiradi. Login/parol bazada topilmasa kirish **rad etiladi**, tushunarli xabar va «Ro‘yxatdan o‘tish» taklifi chiqadi (kiritilgan login ro‘yxat formasiga o‘tkaziladi) |
-| **Ro‘yxatdan o‘tish** | F.I.Sh., login, guruh yoki email, boshlang‘ich parol (+ tasdiqlash). Parol: kamida 6 belgi, harf va raqam |
+| **Ro‘yxatdan o‘tish** | Faqat ism-familiya (F.I.Sh.) va parol (+ tasdiqlash). Login avtomatik yaratiladi (masalan, `aliyev.jasur`) va kirgach ko‘rsatiladi. Keyin login **yoki** F.I.Sh. bilan kirish mumkin |
 | **Admin** | Faqat login, parol va «Kirish» tugmasi; aniq admin login va paroli bilan (ma’lumotlar o‘qituvchida; kodda parol ochiq yozilmagan) |
 
-**Huquqlar.** Admin — to‘liq boshqaruv: yo‘nalishlar va mavzular, videolar, testlar, amaliy topshiriqlar, a’zolar va natijalar, sertifikat shabloni, tizim sozlamalari. Talaba — faqat o‘z kursi: qadamlar va har bir qadam ichidagi mavzular **qat’iy tartib bilan** ochiladi (hash orqali ham sakrab bo‘lmaydi), admin sahifalari va admin amallari (hatto DevTools orqali qo‘shilgan tugma bilan ham) bloklanadi, boshqa foydalanuvchilar ma’lumotlari ko‘rinmaydi.
+**Huquqlar.** Admin — to‘liq boshqaruv (alohida «talaba rejimi» yo‘q, admin doim o‘z muhitida ishlaydi): yo‘nalishlar va mavzular, videolar, testlar, amaliy topshiriqlar, a’zolar va natijalar, sertifikat shabloni, tizim sozlamalari. Talaba — faqat o‘z kursi: qadamlar va har bir qadam ichidagi mavzular **qat’iy tartib bilan** ochiladi (hash orqali ham sakrab bo‘lmaydi), admin sahifalari va admin amallari (hatto DevTools orqali qo‘shilgan tugma bilan ham) bloklanadi, boshqa foydalanuvchilar ma’lumotlari ko‘rinmaydi.
 
 ## Imkoniyatlar
+
+**Ko‘rinish va maxsus imkoniyatlar (admin va talaba uchun, kirish sahifasida ham):**
+- Tungi / kunduzgi rejim (tizim sozlamasiga qarab boshlanadi, tanlov saqlanadi).
+- Til: O‘zbekcha (asosiy), English, Русский — interfeys (menyu, tugmalar, sarlavhalar, xabarlar, admin panel) tarjima qilinadi; kurs mazmuni (mavzu matnlari, testlar, sertifikat) o‘zbek tilida qoladi.
+- Ko‘zi ojiz va zaif ko‘ruvchilar uchun panel (Alt+A): matn o‘lchami (normal / katta / juda katta), yuqori kontrast, animatsiyalarni o‘chirish, ovozli o‘qish (Web Speech API, Alt+S; belgilangan matn yoki mavzu matni), klaviatura bo‘yicha yo‘riqnoma.
+- Klaviatura: «Asosiy mazmunga o‘tish» havolasi, ko‘rinadigan fokus ramkalari, modal oynalarda fokus tuzog‘i va fokusni qaytarish, Esc; ARIA: aria-current, aria-pressed/checked, role=progressbar, semantik main/nav/header/aside.
+- Kutilmagan xatolikda tushunarli yo‘riqnoma; progress har o‘zgarishda va sahifadan chiqishda saqlanadi.
+
+**EO‘K standartlari:** har bir qadamda o‘quv maqsadlari va kutiladigan natijalar (Bloom fe’llari bilan), o‘quv sikli (nazariya → video → amaliy topshiriq → nazorat → qayta aloqa) va qadam o‘zlashtirilishi progress-bari.
+
 
 **Kurs tuzilmasi — 6 qadam + yakuniy sinov**
 

@@ -484,6 +484,16 @@ window.EOK_DATA = (function () {
     ]
   };
 
+  /* ---------- Har bir qadam uchun o‘quv maqsadlari (kutiladigan natijalar, Bloom taksonomiyasi fe’llari bilan) ---------- */
+  const goals = {
+    s1: ['Smart ta’lim tushunchasi va uning an’anaviy ta’limdan farqini izohlay oladi', 'Kursning maqsadli auditoriyasi va kutiladigan o‘quv natijalarini aniqlay oladi', 'Adaptivlik, kontekstuallik, interaktivlik va uzluksizlik tamoyillarini kurs dizayniga bog‘lay oladi'],
+    s2: ['ADDIE va «orqaga loyihalash» modellarini qo‘llab kurs tuzilmasini rejalashtira oladi', 'O‘quv natijalari, mashg‘ulotlar va nazorat turlarini o‘zaro moslashtira oladi (O‘UR)', 'Modul va mavzular ketma-ketligini asoslay oladi'],
+    s3: ['Nazariy materialni mikrota’lim tamoyiliga ko‘ra qisqa, maqsadli bo‘laklarga ajrata oladi', 'Multimedia tamoyillari asosida taqdimot slaydlarini tuza oladi', 'Ma’ruza va taqdimotda kognitiv yuklamani kamaytirish usullarini qo‘llay oladi'],
+    s4: ['Formativ va summativ baholashni farqlay oladi va to‘g‘ri qo‘llay oladi', 'Sifatli test topshiriqlari va izohli qayta aloqa yoza oladi', 'Natijalar tahlili asosida o‘quv jarayonini tuzata oladi'],
+    s5: ['LMS (Moodle va boshqalar) imkoniyatlarini kurs maqsadiga ko‘ra tanlay oladi', 'Video-dars va interaktiv media elementlarini loyihalay oladi', 'Adaptiv o‘quv trayektoriyasi va analitika ko‘rsatkichlarini rejalashtira oladi'],
+    s6: ['Kurs loyihasini mezonlar (rubrika) asosida o‘z-o‘zini baholay oladi', 'Himoya nutqi va taqdimot ssenariysini tuza oladi', 'Yakuniy nazorat ro‘yxati bo‘yicha kurs sifatini tekshira oladi']
+  };
+
   /* ---------- O‘quv videolari: faqat tekshirilgan, ochiladigan, o‘zbek tilidagi videolar ----------
      Mos o‘zbekcha video topilmagan yo‘nalishda (s1, s3) video bloki ko‘rsatilmaydi va «video ko‘rildi» sharti qo‘yilmaydi.
      Admin panel → Kurs mazmuni orqali video qo‘shish/almashtirish mumkin. */
@@ -560,5 +570,5 @@ window.EOK_DATA = (function () {
       e: 'Masalan: «bo‘limlar ketma-ket ochiladi — bu to‘liq o‘zlashtirish (mastery learning) tamoyili».' }
   ];
 
-  return { sections, s1, modules, plan, control, s2check, lecture, slides, questions, matchOptions, matching, video, platforms, defense, report, checklist, rubric, principlesMap, uxPrinciples, topics, videos, tasks, finalQuestions };
+  return { sections, s1, modules, plan, control, s2check, lecture, slides, questions, matchOptions, matching, video, platforms, defense, report, checklist, rubric, principlesMap, uxPrinciples, topics, videos, tasks, finalQuestions, goals };
 })();
