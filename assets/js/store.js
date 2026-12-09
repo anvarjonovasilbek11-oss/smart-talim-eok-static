@@ -23,7 +23,13 @@ window.EOK_STORE = (function () {
   function emptyContent() { return { sections: {}, topics: {}, custom: [], videos: {}, tasks: {} }; }
   /* Admin «Sozlamalar»: platforma va sertifikat parametrlari */
   function defaultSettings() {
-    return { platform: 'Smart EO‘K', course: 'Smart ta’lim va o‘qitish tamoyillari', org: 'TATU · «Ta’limiy resurslarni ishlab chiqish» (TRICH) fani', signer: 'Kurs o‘qituvchisi', certPass: 60 };
+    return {
+      platform: 'Smart EO‘K', course: 'Smart ta’lim va o‘qitish tamoyillari', org: 'TATU · «Ta’limiy resurslarni ishlab chiqish» (TRICH) fani', signer: 'Kurs o‘qituvchisi', certPass: 60,
+      /* sertifikat shabloni (Admin → Sertifikat) */
+      certTitle: 'SERTIFIKAT', certIntro: 'ushbu sertifikat', certBody: 'ga quyidagi kursni muvaffaqiyatli tamomlagani uchun berildi:', certNote: '',
+      signerRole: 'Mas’ul shaxs', certTheme: 'indigo',
+      showPct: true, showDate: true, showSteps: true, showId: true, showSeal: true
+    };
   }
   function defaults() {
     return { version: VERSION, session: null, users: {}, grades: {}, questions: null, finalQuestions: null, content: emptyContent(), settings: defaultSettings(), ui: { collapsed: false } };

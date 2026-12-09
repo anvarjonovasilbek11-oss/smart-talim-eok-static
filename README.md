@@ -12,13 +12,15 @@ Toza **HTML + CSS + JavaScript** — hech qanday o‘rnatish, `npm install` yoki
 
 ## Kirish ma’lumotlari
 
-Saytning birinchi sahifasi — kirish oynasi. Uch rejim:
+Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin**. Talaba oynasida tartib: Login → Parol → «Kirish» → «Ro‘yxatdan o‘tish».
 
 | Rejim | Qanday ishlaydi |
 |---|---|
-| **Kirish** | Talaba login va parol bilan kiradi |
+| **Kirish** | Talaba login va parol bilan kiradi. Login/parol bazada topilmasa kirish **rad etiladi**, tushunarli xabar va «Ro‘yxatdan o‘tish» taklifi chiqadi (kiritilgan login ro‘yxat formasiga o‘tkaziladi) |
 | **Ro‘yxatdan o‘tish** | F.I.Sh., login, guruh yoki email, boshlang‘ich parol (+ tasdiqlash). Parol: kamida 6 belgi, harf va raqam |
-| **Admin** | Faqat aniq admin login va paroli bilan (ma’lumotlar o‘qituvchida; kodda parol ochiq yozilmagan) |
+| **Admin** | Faqat login, parol va «Kirish» tugmasi; aniq admin login va paroli bilan (ma’lumotlar o‘qituvchida; kodda parol ochiq yozilmagan) |
+
+**Huquqlar.** Admin — to‘liq boshqaruv: yo‘nalishlar va mavzular, videolar, testlar, amaliy topshiriqlar, a’zolar va natijalar, sertifikat shabloni, tizim sozlamalari. Talaba — faqat o‘z kursi: qadamlar va har bir qadam ichidagi mavzular **qat’iy tartib bilan** ochiladi (hash orqali ham sakrab bo‘lmaydi), admin sahifalari va admin amallari (hatto DevTools orqali qo‘shilgan tugma bilan ham) bloklanadi, boshqa foydalanuvchilar ma’lumotlari ko‘rinmaydi.
 
 ## Imkoniyatlar
 
@@ -27,7 +29,7 @@ Saytning birinchi sahifasi — kirish oynasi. Uch rejim:
 Menyuda: *Kirish va tamoyillar · Kurs dizayni va reja · Nazariya va taqdimot · Interaktiv baholash · Raqamli muhit va media · Loyiha va himoya · Yakuniy sinov*. Har bir yo‘nalishda bir xil tartib:
 
 1. **Mavzular** — kartochkalar; bosilganda to‘liq sahifa ochiladi (`#s3/l2` kabi havola, «Oldingi / Keyingi mavzu»).
-2. **Mavzuga oid video** — chiroyli pleyer (muqova, sarlavha, muallif, davomiylik, tavsif), «Videoni ko‘rdim» belgisi. Standart videolar — ochiq ta’limiy materiallar (TED, RSA va boshqalar).
+2. **Mavzuga oid video** — faqat tekshirilgan, ochiladigan **o‘zbek tilidagi** o‘quv videolari: Kurs dizayni — «Ta’lim jarayonida pedagogik texnologiyalar» (Andijon davlat texnika instituti), Interaktiv baholash — «Formativ va summativ baholash tizimi» (A. Avloniy nomidagi PMMI), Raqamli muhit — «Moodle tizimida kurs yaratish», Loyiha va himoya — «Zo‘r gapirish sirlari». Mos o‘zbekcha video topilmagan qadamlarda (Kirish va tamoyillar, Nazariya va taqdimot) video bloki ko‘rsatilmaydi va video sharti qo‘yilmaydi — o‘qish matn va amaliy mashqlar asosida. Admin istalgan vaqtda video qo‘shishi yoki almashtirishi mumkin.
 3. **Interaktiv mashqlar** — O‘UR jadvali, 12 slayd, test banki, video-dars simulyatori, rubrika va h.k.
 4. **Amaliy topshiriq** — talaba javob yozib yuboradi yoki «Bajardim» deb tasdiqlaydi; holat (yuborildi / qabul qilindi / qayta ishlash) va o‘qituvchi izohi ko‘rinadi.
 5. **Yakuniy sinov** — barcha 6 qadam yakunlangach ochiladi; 18 savol (har yo‘nalishdan 3 ta), aralashtirib beriladi. Natija o‘tish foizidan (standart 60%) yuqori bo‘lsa — **sertifikat**: F.I.Sh., kurs nomi, foiz, sana, noyob ID (`SE-2026-XXXX-XXXX`); ko‘rish, chop etish / PDF va PNG yuklab olish. Past natijada — «Qayta topshirish» va qaysi mavzularni qayta ko‘rish kerakligi ro‘yxati.
@@ -41,7 +43,8 @@ Menyuda: *Kirish va tamoyillar · Kurs dizayni va reja · Nazariya va taqdimot �
 - **Amaliy topshiriqlar** — barcha javoblar, filtrlar, holat va izoh qo‘yish.
 - **Test muharriri** — ikki bank: qadam testi va yakuniy sinov savollari.
 - **Baholash va rubrika** — 15 ballik baholash.
-- **Sozlamalar** — platforma nomi, kurs nomi (sertifikat), tashkilot, imzo egasi, o‘tish foizi; JSON eksport/import; kontentni yoki hammasini tiklash.
+- **Sertifikat** — shablon muharriri va jonli namuna (talaba hali sertifikat olmagan bo‘lsa ham doim ko‘rinadi): sarlavha, ism oldi/ostidagi matn, kurs nomi, izoh, platforma, tashkilot, imzo egasi va lavozimi, o‘tish bali, 4 ta rang mavzusi, foiz/sana/qadamlar/ID/muhr ko‘rinishi; namuna PNG; berilgan sertifikatlar ro‘yxati. Talaba sertifikati aynan shu shablon asosida shakllanadi.
+- **Sozlamalar** — platforma nomi, kurs nomi, tashkilot, imzo egasi, o‘tish foizi; JSON eksport/import; kontentni yoki hammasini tiklash.
 
 **O‘z videongizni qo‘shish:** faylni `assets/videos/` papkasiga joylang, GitHub’ga yuklang va Admin → Kurs mazmuni → Video maydoniga `assets/videos/fayl.mp4` deb yozing.
 
@@ -64,7 +67,7 @@ smart-talim-eok/
 
 **Qulflash mantiqi:** har bo‘limning shartlari `app.js` dagi `reqs()` funksiyasida. N-bo‘lim faqat (N−1)-bo‘lim «Bo‘limni yakunlash» tugmasi bilan yakunlangach ochiladi. Admin uchun hammasi ochiq; «Talaba rejimida ko‘rish» qulflarni yoqadi.
 
-Har bir qadamda umumiy shartlar: **barcha mavzular o‘qildi + video ko‘rildi + amaliy topshiriq yuborildi** (admin videoni yoki topshiriqni olib tashlasa, shart ham olinadi). Qo‘shimcha shartlar:
+Har bir qadamda umumiy shartlar: **barcha mavzular (tartib bilan) o‘qildi + video ko‘rildi (video bo‘lsa) + amaliy topshiriq yuborildi** (admin videoni yoki topshiriqni olib tashlasa, shart ham olinadi). Qo‘shimcha shartlar:
 
 | Qadam | Ball | Qo‘shimcha shart |
 |---|---|---|
@@ -80,7 +83,7 @@ Har bir qadamda umumiy shartlar: **barcha mavzular o‘qildi + video ko‘rildi 
 
 - **Matnlar, savollar, slaydlar:** `assets/js/data.js`
 - **Qadam testi chegarasi (70%):** `assets/js/app.js` → `PASS_PCT`
-- **Sertifikat chegarasi, platforma va kurs nomi:** Admin → Sozlamalar (kodsiz)
+- **Sertifikat shabloni, o‘tish bali, platforma va kurs nomi:** Admin → Sertifikat / Sozlamalar (kodsiz)
 - **Admin login/paroli:** `assets/js/app.js` → `ADMIN_LOGIN` va `ADMIN_PASS_HASH` (yangi parol xeshini brauzer konsolida olish: `EOK_STORE.hash('yangiParol')`)
 - **Parol talablari:** `assets/js/app.js` → `PASS_MIN`, `passProblems()`
 - **Ranglar:** `assets/css/style.css` → `:root` o‘zgaruvchilari

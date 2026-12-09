@@ -300,7 +300,7 @@
   function closeModal() { $('#modal-root').innerHTML = ''; document.body.classList.remove('modal-open'); modalCb = null; }
 
   /* ---------------- marshrutlash ---------------- */
-  const ADMIN_ROUTES = ['stats', 'members', 'sections', 'tasks', 'editor', 'grading', 'config'];
+  const ADMIN_ROUTES = ['stats', 'members', 'sections', 'tasks', 'editor', 'grading', 'certificate', 'config'];
   const STUDENT_ROUTES = ['settings'];
   const isRoute = r => r === 'dashboard' || r === 'final' || SECS.some(s => s.id === r) || isCustom(r) || ADMIN_ROUTES.includes(r) || STUDENT_ROUTES.includes(r);
   const curPath = () => ui.route + (ui.topic ? '/' + ui.topic : '');
@@ -319,6 +319,15 @@
     const idx = SECS.findIndex(s => s.id === base);
     return idx < 0 || unlocked(idx);
   }
+  /* Talaba mavzularni tartib bilan o‘qiydi: keyingi mavzu oldingisi o‘qilgandan keyin ochiladi (Admin uchun cheklov yo‘q) */
+  function topicOpen(secId, tid) {
+    if (isAdmin() && !isPreview()) return true;
+    const list = topicsOf(secId), i = list.findIndex(t => t.id === tid);
+    if (i <= 0) return true;
+    const read = readList(prog(), secId);
+    return list.slice(0, i).every(t => read.includes(t.id));
+  }
+  function firstUnread(secId) { const read = readList(prog(), secId); return topicsOf(secId).find(t => !read.includes(t.id)); }
   function markTopicRead(secId, tid) {
     const list = readList(prog(), secId);
     if (!list.includes(tid)) { list.push(tid); ST.save(); }
@@ -357,6 +366,11 @@
       lockModal(idx);
       if (location.hash !== '#' + curPath()) history.replaceState(null, '', '#' + curPath());
       return;
+    }
+    if (topic && !topicOpen(r, topic)) {
+      const fu = firstUnread(r), list = topicsOf(r);
+      toast(`Mavzular tartib bilan o‘rganiladi. Avval ${list.indexOf(fu) + 1}-mavzu: «${fu.title}»ni o‘qing.`, 'warn', 'Mavzu hali yopiq');
+      topic = fu.id;
     }
     stopVideo(true);
     exitWide();
@@ -431,35 +445,36 @@
         <div class="login-card">
           <h2>${t === 'register' ? 'Ro‘yxatdan o‘tish' : t === 'admin' ? 'Admin kirishi' : 'Tizimga kirish'}</h2>
           <p class="muted">${t === 'register' ? 'Kursni boshlash uchun talaba profilini yarating' : t === 'admin' ? 'Faqat o‘qituvchi (administrator) uchun' : 'Kursga kirish uchun login va parolingizni kiriting'}</p>
-          <div class="seg three" role="tablist">
-            <button role="tab" aria-selected="${t === 'student'}" class="${t === 'student' ? 'on' : ''}" data-action="login-tab" data-tab="student">${ic('user')}Kirish</button>
-            <button role="tab" aria-selected="${t === 'register'}" class="${t === 'register' ? 'on' : ''}" data-action="login-tab" data-tab="register">${ic('userPlus')}Ro‘yxat</button>
+          ${t === 'register' ? '' : `<div class="seg" role="tablist" aria-label="Kirish turi">
+            <button role="tab" aria-selected="${t !== 'admin'}" class="${t !== 'admin' ? 'on' : ''}" data-action="login-tab" data-tab="student">${ic('user')}Talaba</button>
             <button role="tab" aria-selected="${t === 'admin'}" class="${t === 'admin' ? 'on' : ''}" data-action="login-tab" data-tab="admin">${ic('shield')}Admin</button>
-          </div>
+          </div>`}
           ${ui.loginErr ? `<div class="form-err" role="alert">${ic('alert')}<span>${ui.loginErr.split('\n').map(esc).join('<br>')}</span></div>` : ''}
+          ${ui.loginNoUser && t === 'student' ? `<div class="no-user" role="status">${ic('userPlus')}<div><b>Hisobingiz yo‘qmi?</b><span>Kursdan foydalanish uchun avval ro‘yxatdan o‘ting — bu bir daqiqa oladi.</span></div><button class="btn primary sm" data-action="login-tab" data-tab="register" data-keep="1">Ro‘yxatdan o‘tish</button></div>` : ''}
           ${t === 'student' ? `
           <form data-form="student-login" novalidate>
-            <label class="fld"><span>Login (foydalanuvchi nomi)</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="masalan, jasur.aliyev" value="${esc(ui.loginPrefill || '')}" required></label>
+            <label class="fld"><span>Login</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="masalan, jasur.aliyev" value="${esc(ui.loginPrefill || '')}" required></label>
             ${pwField('pass', 'Parol', { ph: '••••••••' })}
             <button class="btn primary block lg" type="submit">${ic('arrowR')}Kirish</button>
           </form>
-          <p class="switch-note">Hisobingiz yo‘qmi? <button class="link" data-action="login-tab" data-tab="register">Ro‘yxatdan o‘ting</button></p>
+          <div class="or"><span>yoki</span></div>
+          <button class="btn ghost block lg ${ui.loginNoUser ? 'pulse' : ''}" data-action="login-tab" data-tab="register" data-keep="1">${ic('userPlus')}Ro‘yxatdan o‘tish</button>
           ` : t === 'register' ? `
           <form data-form="register" novalidate>
             <label class="fld"><span>F.I.Sh.</span><input name="name" autocomplete="name" placeholder="masalan, Aliyev Jasur Karimovich" required></label>
-            <label class="fld"><span>Login (foydalanuvchi nomi)</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="lotin harf, raqam, . _ - (3–24 belgi)" required></label>
+            <label class="fld"><span>Login (foydalanuvchi nomi)</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="lotin harf, raqam, . _ - (3–24 belgi)" value="${esc(ui.loginPrefill || '')}" required></label>
             <label class="fld"><span>Guruh yoki email</span><input name="group" list="groups" placeholder="masalan, 4-kurs 640-21 yoki ism@mail.uz" required>
               <datalist id="groups"><option value="4-kurs 640-21"><option value="4-kurs 641-21"><option value="3-kurs 650-22"></datalist></label>
-            ${pwField('pass', 'Boshlang‘ich parol', { ac: 'new-password', ph: `kamida ${PASS_MIN} belgi, harf va raqam`, meter: 'reg-meter' })}
+            ${pwField('pass', 'Parol', { ac: 'new-password', ph: `kamida ${PASS_MIN} belgi, harf va raqam`, meter: 'reg-meter' })}
             ${pwField('pass2', 'Parolni tasdiqlang', { ac: 'new-password', ph: 'parolni qayta kiriting' })}
             <button class="btn primary block lg" type="submit">${ic('userPlus')}Ro‘yxatdan o‘tish va kirish</button>
           </form>
-          <p class="switch-note">Hisobingiz bormi? <button class="link" data-action="login-tab" data-tab="student">Kirish</button></p>
+          <button class="btn ghost block" data-action="login-tab" data-tab="student">${ic('arrowL')}Kirish oynasiga qaytish</button>
           ` : `
           <form data-form="admin-login" novalidate>
-            <label class="fld"><span>Admin login</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+            <label class="fld"><span>Login</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
             ${pwField('pass', 'Parol', { ph: '••••••••' })}
-            <button class="btn primary block lg" type="submit">${ic('shield')}Admin sifatida kirish</button>
+            <button class="btn primary block lg" type="submit">${ic('shield')}Kirish</button>
           </form>
           `}
           <p class="fine">Ma’lumotlar shu brauzerda (localStorage) saqlanadi.</p>
@@ -485,8 +500,9 @@
     const login = fv(form, 'login').trim(), pass = fv(form, 'pass');
     if (!login || !pass) return loginFail('Login va parolni kiriting.', login);
     const u = ST.findByLogin(login);
-    if (!u) return loginFail('Bunday login topilmadi. Login to‘g‘riligini tekshiring yoki ro‘yxatdan o‘ting.', login);
-    if (!ST.checkPass(u, pass)) return loginFail('Parol noto‘g‘ri. Parolni unutgan bo‘lsangiz, o‘qituvchiga (admin) murojaat qiling.', login);
+    if (!u) { ui.loginNoUser = true; return loginFail('Kirish rad etildi: bunday login va parol bazada topilmadi.', login); }
+    if (!ST.checkPass(u, pass)) { ui.loginNoUser = false; return loginFail('Kirish rad etildi: parol noto‘g‘ri. Parolni unutgan bo‘lsangiz, o‘qituvchiga (admin) murojaat qiling.', login); }
+    ui.loginNoUser = false;
     u.lastSeen = Date.now();
     ui.loginPrefill = '';
     toast(`Qaytganingizdan xursandmiz, ${firstName(u.name)}! Progress tiklandi.`, 'success');
@@ -526,7 +542,7 @@
 
   function adminLogin(form) {
     const l = fv(form, 'login').trim(), p = fv(form, 'pass');
-    if (l !== ADMIN_LOGIN || ST.hash(p) !== ADMIN_PASS_HASH) return loginFail('Admin login yoki paroli noto‘g‘ri.');
+    if (l !== ADMIN_LOGIN || ST.hash(p) !== ADMIN_PASS_HASH) return loginFail('Kirish rad etildi: admin login yoki paroli noto‘g‘ri.');
     toast('Admin paneliga xush kelibsiz.', 'success');
     startSession({ role: 'admin', id: ADMIN_ID, preview: false });
   }
@@ -585,7 +601,8 @@
       ${navLink('tasks', 'send', 'Amaliy topshiriqlar', pendingTasks() ? pendingTasks() + ' ta tekshirilmagan' : 'javoblar')}
       ${navLink('editor', 'edit', 'Test muharriri', questions().length + ' + ' + finalQs().length + ' savol')}
       ${navLink('grading', 'rubric', 'Baholash va rubrika', '15 ball')}
-      ${navLink('config', 'settings', 'Sozlamalar', 'platforma · sertifikat · JSON')}` : '';
+      ${navLink('certificate', 'award', 'Sertifikat', 'shablon · namuna · ro‘yxat')}
+      ${navLink('config', 'settings', 'Sozlamalar', 'platforma · JSON · tiklash')}` : '';
     const settingsBtn = !isAdmin() ? `<button class="nav-item small ${ui.route === 'settings' ? 'active' : ''}" data-action="go" data-to="settings" title="Parametrlar: profil va parolni o‘zgartirish"><span class="nav-badge plain">${ic('settings')}</span><span class="nav-txt"><span class="nav-t">Parametrlar</span></span></button>` : '';
 
     el.innerHTML = `
@@ -635,7 +652,7 @@
       const t = ui.topic && topicsOf(s.id).find(x => x.id === ui.topic);
       return t ? `${s.short} · ${t.title}` : s.title;
     }
-    return { dashboard: 'Boshqaruv paneli', final: 'Yakuniy sinov va sertifikat', stats: 'Statistika', members: 'A’zolar', sections: 'Kurs mazmuni', tasks: 'Amaliy topshiriqlar', editor: 'Test muharriri', grading: 'Baholash va rubrika', config: 'Sozlamalar', settings: 'Parametrlar' }[ui.route] || '';
+    return { dashboard: 'Boshqaruv paneli', final: 'Yakuniy sinov va sertifikat', stats: 'Statistika', members: 'A’zolar', sections: 'Kurs mazmuni', tasks: 'Amaliy topshiriqlar', editor: 'Test muharriri', grading: 'Baholash va rubrika', certificate: 'Sertifikat shabloni', config: 'Sozlamalar', settings: 'Parametrlar' }[ui.route] || '';
   }
 
   function updateTopbar() {
@@ -660,7 +677,7 @@
     if (!v) return;
     const fn = ui.topic && hasTopics(ui.route) ? () => topicReader(ui.route)
       : isCustom(ui.route) ? () => viewCustom(ui.route)
-      : { dashboard: viewDashboard, final: viewFinal, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, s6: viewS6, grading: viewGrading, editor: viewEditor, members: viewMembers, stats: viewStats, sections: viewSections, tasks: viewTasks, config: viewConfig, settings: viewSettings }[ui.route] || viewDashboard;
+      : { dashboard: viewDashboard, final: viewFinal, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, s6: viewS6, grading: viewGrading, editor: viewEditor, members: viewMembers, stats: viewStats, sections: viewSections, tasks: viewTasks, certificate: viewCertAdmin, config: viewConfig, settings: viewSettings }[ui.route] || viewDashboard;
     const banner = isPreview() ? `<div class="pv-banner">${ic('eye')}<span><b>Talaba rejimida ko‘rish.</b> Qulflar va shartlar talabadagidek ishlaydi; bu sinov progressi hisobga olinmaydi.</span><button class="btn sm ghost" data-action="pv-reset">${ic('reset')}Sinovni tozalash</button><button class="btn sm amber" data-action="toggle-preview">Chiqish</button></div>` : '';
     v.innerHTML = banner + fn();
     afterRender();
@@ -776,7 +793,7 @@
       <div class="dash-hero-txt">
         <p class="eyebrow-plain">Xush kelibsiz, ${esc(greetName)}</p>
         <h1>${esc(SET().course)}</h1>
-        <p class="lead">Innovatsion elektron o‘quv kursi: 6 qadam, har birida mavzular, video va amaliy topshiriq. Har bir qadam oldingisi yakunlangach ochiladi (mastery learning), oxirida — yakuniy sinov va sertifikat.</p>
+        <p class="lead">Innovatsion elektron o‘quv kursi: 6 qadam, har birida mavzular, amaliy topshiriq va (mavjud bo‘lsa) o‘zbek tilidagi o‘quv videosi. Har bir qadam oldingisi yakunlangach ochiladi (mastery learning), oxirida — yakuniy sinov va sertifikat.</p>
         <div class="row">
           ${adminMode
             ? `<button class="btn primary lg" data-action="go" data-to="stats">${ic('pie')}Statistika</button><button class="btn ghost lg" data-action="go" data-to="members">${ic('users')}A’zolar</button><button class="btn ghost lg" data-action="toggle-preview">${ic('eye')}Talaba rejimida ko‘rish</button>`
@@ -880,13 +897,13 @@
     const p = prog(), list = topicsOf(secId), read = readList(p, secId), s = secById(secId);
     if (!list.length) return `<div class="empty sm">${ic('layers')}<b>Hali mavzu qo‘shilmagan</b><span>O‘qituvchi mavzu qo‘shgach shu yerda ko‘rinadi.</span></div>`;
     return `<div class="topic-grid">${list.map((t, i) => {
-      const seen = read.includes(t.id);
-      return `<button class="topic-card ${seen ? 'seen' : ''}" style="--c:${s.color}" data-action="go" data-to="${secId}/${t.id}" aria-label="${i + 1}-mavzu: ${esc(t.title)}">
+      const seen = read.includes(t.id), open = topicOpen(secId, t.id);
+      return `<button class="topic-card ${seen ? 'seen' : ''} ${open ? '' : 'locked'}" style="--c:${s.color}" data-action="go" data-to="${secId}/${t.id}" aria-label="${i + 1}-mavzu: ${esc(t.title)}">
         <span class="topic-ic">${ic(t.icon || 'book')}</span>
         <span class="topic-n">${i + 1}-mavzu</span>
         <b class="topic-t">${esc(t.title)}</b>
         <span class="topic-x">${esc(excerpt(t.body))}</span>
-        <span class="topic-f">${seen ? `<span class="pill ok sm">${ic('check')}o‘qildi</span>` : `<span class="pill soft sm">yangi</span>`}<span class="topic-go">O‘qish ${ic('arrowR')}</span></span>
+        <span class="topic-f">${seen ? `<span class="pill ok sm">${ic('check')}o‘qildi</span>` : open ? `<span class="pill soft sm">yangi</span>` : `<span class="pill sm lockp">${ic('lock')}yopiq</span>`}<span class="topic-go">${open ? 'O‘qish' : 'Avval oldingisini o‘qing'} ${ic(open ? 'arrowR' : 'lock')}</span></span>
       </button>`;
     }).join('')}</div>`;
   }
@@ -1668,88 +1685,193 @@
     return `<div class="page">${head}${statsRow}${body}${fin.cert && !ui.fin ? certHTML(u, fin.cert) : ''}</div>`;
   }
 
-  function certHTML(u, c) {
-    const st = SET();
-    return `<section class="cert2-wrap" id="cert">
-      <div class="cert2">
+  /* ---------------- Sertifikat shabloni (Admin → Sertifikat orqali tahrirlanadi) ---------------- */
+  const CERT_THEMES = {
+    indigo:  { l: 'Indigo',     g: ['#312e81', '#4f46e5', '#059669'], acc: '#4338ca', head: '#b45309', gold: '#d6b25e' },
+    emerald: { l: 'Zumrad',     g: ['#064e3b', '#059669', '#0891b2'], acc: '#047857', head: '#b45309', gold: '#d6b25e' },
+    classic: { l: 'Klassik',    g: ['#78350f', '#b45309', '#d97706'], acc: '#92400e', head: '#7c2d12', gold: '#c99a3c' },
+    navy:    { l: 'To‘q ko‘k',  g: ['#0f172a', '#1e3a8a', '#475569'], acc: '#1e3a8a', head: '#9a6b12', gold: '#c9a24e' }
+  };
+  const certTheme = st => CERT_THEMES[st.certTheme] || CERT_THEMES.indigo;
+  const CERT_SAMPLE = () => ({ u: { name: 'Aliyev Jasur Karimovich' }, c: { id: 'SE-' + new Date().getFullYear() + '-NAMU-NA01', pct: 87, at: Date.now() } });
+
+  function certHTML(u, c, opts) {
+    opts = opts || {};
+    const st = Object.assign({}, ST.defaultSettings(), opts.st || SET()), th = certTheme(st);
+    const stats = [];
+    if (st.showPct) stats.push(`<div><b>${c.pct}%</b><span>yakuniy sinov natijasi</span></div>`);
+    if (st.showDate) stats.push(`<div><b>${fmtDate(c.at)}</b><span>berilgan sana</span></div>`);
+    if (st.showSteps) stats.push(`<div><b>${SECS.length} / ${SECS.length}</b><span>o‘quv qadami</span></div>`);
+    const vars = `--cg1:${th.g[0]};--cg2:${th.g[1]};--cg3:${th.g[2]};--cacc:${th.acc};--chead:${th.head};--cgold:${th.gold}`;
+    return `<section class="cert2-wrap${opts.preview ? ' is-preview' : ''}" ${opts.preview || opts.noActions ? '' : 'id="cert"'}>
+      <div class="cert2" style="${vars}">
+        ${opts.preview ? '<span class="cert2-wm" aria-hidden="true">NAMUNA</span>' : ''}
         <div class="cert2-in">
           <div class="cert2-top">
             <div class="cert2-brand">${ic('grad')}<span>${esc(st.platform)}</span></div>
-            <div class="cert2-id">ID: <b>${esc(c.id)}</b></div>
+            ${st.showId ? `<div class="cert2-id">ID: <b>${esc(c.id)}</b></div>` : '<span></span>'}
           </div>
-          <p class="cert2-k">SERTIFIKAT</p>
-          <p class="cert2-s">ushbu sertifikat</p>
+          <p class="cert2-k">${esc(st.certTitle || 'SERTIFIKAT')}</p>
+          ${st.certIntro ? `<p class="cert2-s">${esc(st.certIntro)}</p>` : ''}
           <h2 class="cert2-name">${esc(u.name)}</h2>
-          <p class="cert2-s">ga quyidagi kursni muvaffaqiyatli tamomlagani uchun berildi:</p>
+          ${st.certBody ? `<p class="cert2-s">${esc(st.certBody)}</p>` : ''}
           <h3 class="cert2-course">«${esc(st.course)}»</h3>
-          <div class="cert2-stats">
-            <div><b>${c.pct}%</b><span>yakuniy sinov natijasi</span></div>
-            <div><b>${fmtDate(c.at)}</b><span>berilgan sana</span></div>
-            <div><b>6 / 6</b><span>o‘quv qadami</span></div>
-          </div>
+          ${st.certNote ? `<p class="cert2-note">${esc(st.certNote)}</p>` : ''}
+          ${stats.length ? `<div class="cert2-stats" style="--n:${stats.length}">${stats.join('')}</div>` : '<div></div>'}
           <div class="cert2-foot">
-            <div class="cert2-sign"><i></i><span>${esc(st.signer)}</span></div>
-            <div class="cert2-seal">${ic('award')}<span>${esc(st.platform)}</span></div>
-            <div class="cert2-sign"><b>${esc(st.org)}</b><span>Tekshirish ID: ${esc(c.id)}</span></div>
+            <div class="cert2-sign"><i></i><span>${esc(st.signer)}</span>${st.signerRole ? `<em>${esc(st.signerRole)}</em>` : ''}</div>
+            ${st.showSeal ? `<div class="cert2-seal">${ic('award')}<span>${esc(st.platform)}</span></div>` : '<span></span>'}
+            <div class="cert2-sign"><b>${esc(st.org)}</b>${st.showId ? `<span>Tekshirish ID: ${esc(c.id)}</span>` : ''}</div>
           </div>
         </div>
       </div>
-      <div class="row cert2-actions no-print">
+      ${opts.preview || opts.noActions ? '' : `<div class="row cert2-actions no-print">
         <button class="btn primary" data-action="print">${ic('printer')}Chop etish / PDF saqlash</button>
         <button class="btn ghost" data-action="cert-png">${ic('download')}PNG yuklab olish</button>
         <button class="btn ghost" data-action="copy-cert">${ic('copy')}ID ni nusxalash</button>
-      </div>
+      </div>`}
     </section>`;
   }
-  /* Sertifikatni rasm (PNG) sifatida chizish — tashqi kutubxonasiz, canvas orqali */
-  function certPNG() {
-    const u = cur(), c = prog().final.cert, st = SET();
+
+  /* Sertifikatni rasm (PNG) sifatida chizish — tashqi kutubxonasiz, canvas orqali. sample=true — admin namunasi */
+  function certPNG(sample) {
+    let u, c;
+    if (sample) { const s0 = CERT_SAMPLE(); u = s0.u; c = s0.c; } else { u = cur(); c = prog().final.cert; }
     if (!c) return;
+    const st = Object.assign({}, ST.defaultSettings(), SET()), th = certTheme(st);
     const W = 2000, H = 1414;
     let cv, x;
     try { cv = document.createElement('canvas'); cv.width = W; cv.height = H; x = cv.getContext('2d'); } catch (e) { x = null; }
     if (!x) { toast('Brauzer rasm yaratishni qo‘llab-quvvatlamaydi. «Chop etish / PDF» dan foydalaning.', 'warn'); return; }
     const F = (w, sz, fam) => `${w} ${sz}px ${fam === 'd' ? 'Manrope, "Segoe UI", sans-serif' : 'Inter, "Segoe UI", sans-serif'}`;
-    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#312e81'); g.addColorStop(.55, '#4f46e5'); g.addColorStop(1, '#059669');
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, th.g[0]); g.addColorStop(.55, th.g[1]); g.addColorStop(1, th.g[2]);
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     x.fillStyle = '#fffdf7'; x.fillRect(40, 40, W - 80, H - 80);
-    x.strokeStyle = '#d6b25e'; x.lineWidth = 3; x.strokeRect(70, 70, W - 140, H - 140);
+    x.strokeStyle = th.gold; x.lineWidth = 3; x.strokeRect(70, 70, W - 140, H - 140);
     x.lineWidth = 1; x.strokeRect(84, 84, W - 168, H - 168);
     const center = (t, y, font, col) => { x.font = font; x.fillStyle = col; x.textAlign = 'center'; x.fillText(t, W / 2, y); };
     const fit = (t, max, w, sz, fam) => { let s = sz; x.font = F(w, s, fam); while (x.measureText(t).width > max && s > 20) { s -= 2; x.font = F(w, s, fam); } return F(w, s, fam); };
-    x.textAlign = 'left'; x.font = F(800, 34, 'd'); x.fillStyle = '#312e81'; x.fillText(st.platform, 140, 170);
-    x.textAlign = 'right'; x.font = F(600, 26, 't'); x.fillStyle = '#6b7489'; x.fillText('ID: ' + c.id, W - 140, 170);
-    center('SERTIFIKAT', 330, F(800, 96, 'd'), '#b45309');
-    center('ushbu sertifikat', 410, F(500, 32, 't'), '#3b4560');
-    center(u.name, 520, fit(u.name, W - 400, 800, 84, 'd'), '#141a2e');
-    x.fillStyle = '#d6b25e'; x.fillRect(W / 2 - 300, 560, 600, 3);
-    center('ga quyidagi kursni muvaffaqiyatli tamomlagani uchun berildi:', 630, F(500, 32, 't'), '#3b4560');
+    x.textAlign = 'left'; x.font = F(800, 34, 'd'); x.fillStyle = th.g[0]; x.fillText(st.platform, 140, 170);
+    if (st.showId) { x.textAlign = 'right'; x.font = F(600, 26, 't'); x.fillStyle = '#6b7489'; x.fillText('ID: ' + c.id, W - 140, 170); }
+    const title = st.certTitle || 'SERTIFIKAT';
+    center(title, 320, fit(title, W - 400, 800, 96, 'd'), th.head);
+    if (st.certIntro) center(st.certIntro, 400, fit(st.certIntro, W - 400, 500, 32, 't'), '#3b4560');
+    center(u.name, 510, fit(u.name, W - 400, 800, 84, 'd'), '#141a2e');
+    x.fillStyle = th.gold; x.fillRect(W / 2 - 300, 550, 600, 3);
+    if (st.certBody) center(st.certBody, 620, fit(st.certBody, W - 360, 500, 32, 't'), '#3b4560');
     const course = '«' + st.course + '»';
-    center(course, 720, fit(course, W - 360, 800, 54, 'd'), '#4338ca');
-    const cols = [[c.pct + '%', 'yakuniy sinov natijasi'], [fmtDate(c.at), 'berilgan sana'], ['6 / 6', 'o‘quv qadami']];
+    center(course, 705, fit(course, W - 360, 800, 54, 'd'), th.acc);
+    if (st.certNote) center(st.certNote, 765, fit(st.certNote, W - 400, 500, 28, 't'), '#6b7489');
+    const cols = [];
+    if (st.showPct) cols.push([c.pct + '%', 'yakuniy sinov natijasi']);
+    if (st.showDate) cols.push([fmtDate(c.at), 'berilgan sana']);
+    if (st.showSteps) cols.push([SECS.length + ' / ' + SECS.length, 'o‘quv qadami']);
     cols.forEach((k, i) => {
-      const cx = W / 2 + (i - 1) * 420;
+      const cx = W / 2 + (i - (cols.length - 1) / 2) * 420;
       x.fillStyle = '#ffffff'; x.strokeStyle = '#e3e6ef'; x.lineWidth = 2;
-      x.beginPath(); if (x.roundRect) x.roundRect(cx - 180, 790, 360, 150, 18); else x.rect(cx - 180, 790, 360, 150); x.fill(); x.stroke();
-      x.textAlign = 'center'; x.fillStyle = '#141a2e'; x.font = F(800, 52, 'd'); x.fillText(k[0], cx, 872);
-      x.fillStyle = '#6b7489'; x.font = F(500, 26, 't'); x.fillText(k[1], cx, 916);
+      x.beginPath(); if (x.roundRect) x.roundRect(cx - 180, 810, 360, 150, 18); else x.rect(cx - 180, 810, 360, 150); x.fill(); x.stroke();
+      x.textAlign = 'center'; x.fillStyle = '#141a2e'; x.font = F(800, 52, 'd'); x.fillText(k[0], cx, 892);
+      x.fillStyle = '#6b7489'; x.font = F(500, 26, 't'); x.fillText(k[1], cx, 936);
     });
     x.strokeStyle = '#3b4560'; x.lineWidth = 2; x.beginPath(); x.moveTo(220, 1170); x.lineTo(700, 1170); x.stroke();
-    x.textAlign = 'center'; x.fillStyle = '#3b4560'; x.font = F(600, 28, 't'); x.fillText(st.signer, 460, 1212);
-    x.beginPath(); x.arc(W / 2, 1140, 92, 0, Math.PI * 2); x.fillStyle = '#d97706'; x.fill();
-    x.beginPath(); x.arc(W / 2, 1140, 76, 0, Math.PI * 2); x.strokeStyle = '#fde68a'; x.lineWidth = 3; x.stroke();
-    x.fillStyle = '#fff'; x.font = F(800, 30, 'd'); x.fillText('SMART', W / 2, 1132); x.font = F(700, 22, 't'); x.fillText(String(new Date(c.at).getFullYear()), W / 2, 1166);
+    x.textAlign = 'center'; x.fillStyle = '#3b4560'; x.font = fit(st.signer, 520, 600, 28, 't'); x.fillText(st.signer, 460, 1212);
+    if (st.signerRole) { x.fillStyle = '#6b7489'; x.font = F(500, 22, 't'); x.fillText(st.signerRole, 460, 1246); }
+    if (st.showSeal) {
+      x.beginPath(); x.arc(W / 2, 1140, 92, 0, Math.PI * 2); x.fillStyle = '#d97706'; x.fill();
+      x.beginPath(); x.arc(W / 2, 1140, 76, 0, Math.PI * 2); x.strokeStyle = '#fde68a'; x.lineWidth = 3; x.stroke();
+      x.fillStyle = '#fff'; x.font = F(800, 30, 'd'); x.fillText('SMART', W / 2, 1132); x.font = F(700, 22, 't'); x.fillText(String(new Date(c.at).getFullYear()), W / 2, 1166);
+    }
     x.textAlign = 'center'; x.fillStyle = '#141a2e'; x.font = fit(st.org, 640, 700, 26, 't'); x.fillText(st.org, W - 460, 1170);
-    x.fillStyle = '#6b7489'; x.font = F(500, 24, 't'); x.fillText('Tekshirish ID: ' + c.id, W - 460, 1212);
+    if (st.showId) { x.fillStyle = '#6b7489'; x.font = F(500, 24, 't'); x.fillText('Tekshirish ID: ' + c.id, W - 460, 1212); }
+    if (sample) { x.save(); x.translate(W / 2, H / 2); x.rotate(-Math.PI / 9); x.font = F(800, 220, 'd'); x.fillStyle = 'rgba(220,38,38,.10)'; x.textAlign = 'center'; x.fillText('NAMUNA', 0, 60); x.restore(); }
     try {
       cv.toBlob(b => {
         if (!b) { toast('Rasmni yaratib bo‘lmadi.', 'error'); return; }
         const url = URL.createObjectURL(b), a = document.createElement('a');
-        a.href = url; a.download = `Sertifikat_${c.id}.png`; document.body.appendChild(a); a.click(); a.remove();
+        a.href = url; a.download = sample ? 'Sertifikat_namuna.png' : `Sertifikat_${c.id}.png`; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
-        toast('Sertifikat PNG ko‘rinishida yuklab olindi.', 'success');
+        toast(sample ? 'Sertifikat namunasi PNG ko‘rinishida yuklab olindi.' : 'Sertifikat PNG ko‘rinishida yuklab olindi.', 'success');
       }, 'image/png');
     } catch (e) { toast('Rasmni yaratib bo‘lmadi. «Chop etish / PDF» dan foydalaning.', 'error'); }
+  }
+
+  /* ---------------- ADMIN: sertifikat shabloni ---------------- */
+  const CERT_TEXT = ['platform', 'course', 'org', 'signer', 'signerRole', 'certTitle', 'certIntro', 'certBody', 'certNote'];
+  const CERT_FLAGS = ['showPct', 'showDate', 'showSteps', 'showId', 'showSeal'];
+  function readCertForm(f) {
+    const v = {};
+    CERT_TEXT.forEach(k => { v[k] = clean(fv(f, k)); });
+    CERT_FLAGS.forEach(k => { const i = f.querySelector(`[name="${k}"]`); v[k] = !!(i && i.checked); });
+    const th = f.querySelector('[name="certTheme"]:checked'); v.certTheme = th ? th.value : 'indigo';
+    v.certPass = Number(fv(f, 'certPass'));
+    return v;
+  }
+  function certPreview(st) {
+    const s0 = CERT_SAMPLE();
+    return certHTML(s0.u, Object.assign(s0.c, { pct: Math.max(certPass(), 87) }), { preview: true, st });
+  }
+  function viewCertAdmin() {
+    const st = Object.assign({}, ST.defaultSettings(), SET()), users = students();
+    const issued = users.filter(u => u.progress.final.cert).sort((a, b) => b.progress.final.cert.at - a.progress.final.cert.at);
+    const txt = (k, l, o) => `<label class="fld"><span>${l}</span><input name="${k}" value="${esc(st[k] || '')}" maxlength="${o.max || 120}" ${o.req ? 'required' : ''} placeholder="${esc(o.ph || '')}" data-input="cert-live"></label>`;
+    const flag = (k, l) => `<label class="tgl"><input type="checkbox" name="${k}" ${st[k] ? 'checked' : ''} data-input="cert-live"><span class="tgl-ui"></span><span>${l}</span></label>`;
+    return `<div class="page">
+      <section class="page-h"><h1>Sertifikat shabloni</h1><p class="lead">Sertifikat matni, sarlavhasi, imzo va ko‘rinishini shu yerda tahrirlang. O‘ng tomonda natija darhol ko‘rinadi. Talaba yakuniy sinovdan <b>${certPass()}%</b> va undan yuqori natija olganda sertifikat aynan shu shablon asosida shakllanadi.</p></section>
+      <section class="stats">
+        ${stat('award', 'Berilgan', issued.length, 'ta sertifikat')}
+        ${stat('target', 'O‘tish bali', certPass() + '%', 'yakuniy sinov')}
+        ${stat('users', 'Talabalar', users.length, 'ro‘yxatda')}
+      </section>
+      <div class="cert-admin">
+        <section class="card cert-form-card">
+          <div class="card-h"><h2>${ic('edit')}Tahrirlash</h2><span class="muted">o‘zgarishlar namunada darhol ko‘rinadi</span></div>
+          <form data-form="cert-tpl" novalidate>
+            <p class="h4">Matn</p>
+            ${txt('certTitle', 'Sarlavha', { max: 40, req: true, ph: 'SERTIFIKAT' })}
+            <div class="two tight">
+              ${txt('certIntro', 'Ism oldidagi matn', { max: 80, ph: 'ushbu sertifikat' })}
+              ${txt('course', 'Kurs nomi', { req: true })}
+            </div>
+            ${txt('certBody', 'Ism ostidagi matn', { max: 160, ph: 'ga quyidagi kursni muvaffaqiyatli tamomlagani uchun berildi:' })}
+            ${txt('certNote', 'Qo‘shimcha izoh (ixtiyoriy)', { max: 160, ph: 'masalan, 36 akademik soat hajmida' })}
+            <p class="h4">Tashkilot va imzo</p>
+            <div class="two tight">
+              ${txt('platform', 'Platforma nomi', { max: 40, req: true })}
+              ${txt('org', 'Tashkilot / fan', {})}
+            </div>
+            <div class="two tight">
+              ${txt('signer', 'Imzo egasi (F.I.Sh.)', { max: 60, ph: 'masalan, Kurs o‘qituvchisi' })}
+              ${txt('signerRole', 'Lavozimi', { max: 60, ph: 'Mas’ul shaxs' })}
+            </div>
+            <p class="h4">Baholash</p>
+            <label class="fld"><span>O‘tish bali (%) — shu natijadan boshlab sertifikat beriladi</span><input name="certPass" type="number" min="1" max="100" value="${certPass()}" required data-input="cert-live"></label>
+            <p class="h4">Ko‘rinish</p>
+            <div class="theme-pick" role="radiogroup" aria-label="Rang mavzusi">
+              ${Object.entries(CERT_THEMES).map(([k, t]) => `<label class="theme-opt"><input type="radio" name="certTheme" value="${k}" ${st.certTheme === k || (!CERT_THEMES[st.certTheme] && k === 'indigo') ? 'checked' : ''} data-input="cert-live"><span class="sw" style="background:linear-gradient(135deg,${t.g.join(',')})"></span><span>${t.l}</span></label>`).join('')}
+            </div>
+            <div class="tgl-grid">
+              ${flag('showPct', 'Natija foizi')}${flag('showDate', 'Berilgan sana')}${flag('showSteps', 'O‘quv qadamlari')}${flag('showId', 'Sertifikat ID')}${flag('showSeal', 'Muhr')}
+            </div>
+            <div id="cert-err"></div>
+            <div class="row between sticky-actions">
+              <button type="button" class="btn ghost" data-action="cert-tpl-reset">${ic('reset')}Standart shablon</button>
+              <button type="submit" class="btn primary">${ic('save')}Shablonni saqlash</button>
+            </div>
+          </form>
+        </section>
+        <section class="card cert-prev-card">
+          <div class="card-h"><h2>${ic('eye')}Oldindan ko‘rish</h2><button class="btn ghost sm" data-action="cert-png" data-sample="1">${ic('download')}Namuna PNG</button></div>
+          <div id="cert-preview">${certPreview(st)}</div>
+          <p class="hint">${ic('info')}Namunadagi ism va ID shartli. Saqlanmagan o‘zgarishlar faqat namunada ko‘rinadi — talabalarga qo‘llash uchun «Shablonni saqlash»ni bosing.</p>
+        </section>
+      </div>
+      <section class="card">
+        <div class="card-h"><h2>${ic('award')}Berilgan sertifikatlar</h2><span class="muted">${issued.length} ta</span></div>
+        ${issued.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Talaba</th><th>Guruh</th><th>Natija</th><th>Sana</th><th>ID</th><th></th></tr></thead><tbody>
+          ${issued.map(u => { const c = u.progress.final.cert; return `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.group || '—')}</td><td><span class="pill ok">${c.pct}%</span></td><td>${fmtDate(c.at)}</td><td><code>${esc(c.id)}</code></td><td><button class="btn ghost sm" data-action="cert-view" data-id="${esc(u.id)}">${ic('eye')}Ko‘rish</button></td></tr>`; }).join('')}
+        </tbody></table></div>` : `<div class="empty">${ic('award')}<b>Hali sertifikat berilmagan</b><span>Talaba 6 ta qadamni yakunlab, yakuniy sinovdan ${certPass()}% va undan yuqori natija olganda sertifikat shu yerda paydo bo‘ladi.</span></div>`}
+      </section>
+    </div>`;
   }
 
   /* ---------------- ADMIN: baholash ---------------- */
@@ -1998,7 +2120,7 @@
     const finT = all.filter(u => u.progress.final.attempts);
     const avgFin = finT.length ? Math.round(finT.reduce((a, u) => a + u.progress.final.best, 0) / finT.length) : null;
     const subs = all.reduce((a, u) => a + Object.keys(u.progress.tasks || {}).length, 0), taskTotal = allSecs().filter(s => taskOf(s.id)).length * n;
-    const vids = all.reduce((a, u) => a + Object.keys(u.progress.videos || {}).length, 0), vidTotal = allSecs().filter(s => videoOf(s.id)).length * n;
+    const vids = all.reduce((a, u) => a + Object.keys(u.progress.videos || {}).filter(id => videoOf(id)).length, 0), vidTotal = allSecs().filter(s => videoOf(s.id)).length * n;
     const totalTime = all.reduce((a, u) => a + u.time.total, 0);
     const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
     const buckets = [['0–49%', 0, 49, '#be123c'], ['50–69%', 50, 69, '#d97706'], ['70–89%', 70, 89, '#4338ca'], ['90–100%', 90, 100, '#059669']]
@@ -2171,7 +2293,7 @@
     const v = videoOf(s.id), edited = C().videos[s.id] !== undefined;
     const pv = v ? parseVideo(v.url) : null;
     return `<section class="card">
-      <div class="card-h"><h2>${ic('play')}Video</h2>${v ? (edited ? '<span class="pill soft">tahrirlangan</span>' : '<span class="pill soft">standart</span>') : '<span class="pill warn">video yo‘q</span>'}</div>
+      <div class="card-h"><h2>${ic('play')}Video</h2>${v ? (edited ? '<span class="pill soft">tahrirlangan</span>' : '<span class="pill soft">standart</span>') : '<span class="pill warn">video yo‘q — talabaga ko‘rsatilmaydi</span>'}</div>
       ${v && pv && pv.type === 'yt' ? `<div class="va-prev"><img src="${ytThumb(pv.id)}" alt="" loading="lazy"><div><b>${esc(v.title)}</b><span>${esc(v.author || '')}${v.dur ? ' · ' + fmtLen(v.dur) : ''}</span></div></div>` : ''}
       <form data-form="video-edit" novalidate>
         <label class="fld"><span>Video havolasi yoki fayl yo‘li</span><input name="url" value="${esc(v ? v.url : '')}" placeholder="https://www.youtube.com/watch?v=… · https://vimeo.com/… · assets/videos/dars.mp4" spellcheck="false"></label>
@@ -2357,7 +2479,7 @@
     const rows = [['F.I.Sh.', 'Login', 'Guruh / email', 'Progress %', 'Yakunlangan bo‘limlar', 'O‘qilgan mavzular', 'Test eng yaxshi %', 'Urinishlar', 'Ko‘rilgan videolar', 'Yuborilgan topshiriqlar', 'Yakuniy sinov %', 'Sertifikat ID', 'Vaqt (daqiqa)', 'Oxirgi faollik', 'Baho (15)'].concat(D.rubric.map(c => c.title))];
     students().forEach(u => {
       const g = S.grades[u.id];
-      rows.push([u.name, u.login, u.group, overall(u.progress), doneCount(u.progress), userTopicsRead(u.progress), u.progress.s4.best, u.progress.s4.attempts, Object.keys(u.progress.videos || {}).length, Object.keys(u.progress.tasks || {}).length, u.progress.final.attempts ? u.progress.final.best : '', u.progress.final.cert ? u.progress.final.cert.id : '', Math.round(u.time.total / 60), fmtDateTime(u.lastSeen), g ? gradeTotal(u.id) : ''].concat(D.rubric.map(c => g ? g.scores[c.id] : '')));
+      rows.push([u.name, u.login, u.group, overall(u.progress), doneCount(u.progress), userTopicsRead(u.progress), u.progress.s4.best, u.progress.s4.attempts, Object.keys(u.progress.videos || {}).filter(id => videoOf(id)).length, Object.keys(u.progress.tasks || {}).length, u.progress.final.attempts ? u.progress.final.best : '', u.progress.final.cert ? u.progress.final.cert.id : '', Math.round(u.time.total / 60), fmtDateTime(u.lastSeen), g ? gradeTotal(u.id) : ''].concat(D.rubric.map(c => g ? g.scores[c.id] : '')));
     });
     const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
     if (download('TRICH_azolar_progressi.csv', csv, 'text/csv;charset=utf-8')) toast('CSV fayl yuklab olindi.', 'success');
@@ -2373,7 +2495,7 @@
       if (cb && cb() === false) return;
       if (seq === modalSeq) closeModal();
     },
-    'login-tab': el => { ui.loginTab = el.dataset.tab; ui.loginErr = ''; ui.loginPrefill = ''; renderLogin(); },
+    'login-tab': el => { const keep = el.dataset.keep && ui.loginNoUser ? ui.loginPrefill : ''; ui.loginTab = el.dataset.tab; ui.loginErr = ''; ui.loginNoUser = false; ui.loginPrefill = keep; renderLogin(); const i = $('.login-card form input'); if (i) i.focus(); },
     'pw-eye': el => {
       const inp = el.parentElement.querySelector('input');
       const show = inp.type === 'password';
@@ -2513,7 +2635,10 @@
     /* yakuniy sinov */
     'fin-start': () => startFinal(),
     'fin-cancel': () => modal({ icon: 'alert', tone: 'warn', title: 'Sinovni bekor qilasizmi?', body: '<p>Belgilangan javoblar saqlanmaydi va urinish hisoblanmaydi.</p>', confirmText: 'Bekor qilish', cancelText: 'Davom etish', onConfirm: () => { ui.fin = null; renderView(); } }),
-    'cert-png': () => certPNG(),
+    'cert-png': el => certPNG(!!(el && el.dataset.sample)),
+    'cert-tpl-reset': () => modal({ icon: 'reset', tone: 'warn', title: 'Standart shablonga qaytarilsinmi?', body: '<p>Sertifikat matni, imzo, rang mavzusi va ko‘rinish elementlari standart holatga qaytadi. Platforma, kurs nomi va o‘tish bali o‘zgarmaydi.</p>', confirmText: 'Qaytarish',
+      onConfirm: () => { const d = ST.defaultSettings(); ['certTitle', 'certIntro', 'certBody', 'certNote', 'signerRole', 'certTheme', 'showPct', 'showDate', 'showSteps', 'showId', 'showSeal'].forEach(k => { S.settings[k] = d[k]; }); commit({ view: true }); toast('Sertifikat shabloni standart holatga qaytarildi.', 'success'); } }),
+    'cert-view': el => { const u = S.users[el.dataset.id], c = u && u.progress.final.cert; if (!c) return; modal({ icon: 'award', wide: true, title: `${u.name} — sertifikat`, body: certHTML(u, c, { noActions: true }), cancelText: 'Yopish' }); },
     'copy-cert': () => { const c = prog().final.cert; if (c) copyText(c.id, 'Sertifikat ID nusxalandi.'); },
     'config-reset': () => modal({ icon: 'reset', tone: 'danger', title: 'Standart sozlamalarni tiklaysizmi?', body: '<p>Platforma nomi, kurs nomi, tashkilot, imzo va o‘tish foizi (60%) asl holiga qaytadi.</p>', confirmText: 'Tiklash', onConfirm: () => { S.settings = ST.defaultSettings(); commit({ view: true }); updateTopbar(); toast('Standart sozlamalar tiklandi.', 'success'); } }),
 
@@ -2678,11 +2803,27 @@
     const el = $('#grade-sum'); if (el) el.textContent = fmtPts(s);
   }
 
+  /* Huquqlar: quyidagi amallar, formalar va filtrlar faqat Admin sessiyasida bajariladi.
+     Talaba (hatto DevTools orqali tugma qo‘shsa ham) boshqa a’zolar, kontent yoki sozlamalarni o‘zgartira olmaydi. */
+  const ADMIN_ONLY = {
+    action: new Set(['m-add', 'm-edit', 'm-view', 'pass-toggle', 'pass-toggle-all', 'pass-copy', 'sec-sel', 'sec-add', 'sec-del', 'sec-restore', 'topic-add', 'topic-edit', 'topic-move', 'topic-del', 'topic-restore', 'data-export', 'data-reset', 'seed', 'grade-sel', 'grade-suggest', 'grade-clear', 'ed-sel', 'ed-add', 'ed-bank', 'ed-del', 'ed-reset', 'st-grade', 'st-reset', 'st-delete', 'st-export', 'task-review', 'task-accept', 'video-remove', 'video-restore', 'task-remove', 'task-restore', 'config-reset', 'cert-tpl-reset', 'cert-view', 'toggle-preview', 'pv-reset']),
+    form: new Set(['config', 'cert-tpl', 'video-edit', 'task-edit', 'sec-edit', 'grade', 'editor']),
+    change: new Set(['data-import', 'st-group', 'task-f-sec', 'task-f-st']),
+    input: new Set(['st-q', 'grade-num', 'cert-live'])
+  };
+  function denied(kind, name) {
+    if (!ADMIN_ONLY[kind].has(name) || isAdmin()) return false;
+    toast('Bu amal faqat Admin (o‘qituvchi) uchun ruxsat etilgan.', 'warn', 'Ruxsat yo‘q');
+    return true;
+  }
+
   document.addEventListener('click', ev => {
     const el = ev.target.closest('[data-action]');
     if (!el) return;
     const a = el.dataset.action;
     if (!actions[a]) return;
+    if (denied('action', a)) { ev.preventDefault(); return; }
+    if (a === 'cert-png' && el.dataset.sample && !isAdmin()) return;
     if (el.tagName === 'INPUT') { actions[a](el, ev); return; }
     if (el.disabled) return;
     ev.preventDefault();
@@ -2693,6 +2834,7 @@
     const el = ev.target;
     const c = el.dataset && el.dataset.change;
     if (!c) return;
+    if (denied('change', c)) return;
     const p = S.session ? prog() : null;
     if (c === 's2-ans') { p.s2.answers[el.dataset.i] = Number(el.value); ui.s2checked = false; p.s2.checked = false; p.s2.ack = p.s2.ack && false; commit({ view: true }); }
     else if (c === 's2-mod') { ui.s2f.mod = el.value; $('#plan-body').innerHTML = planRows(); }
@@ -2740,6 +2882,7 @@
     const el = ev.target, k = el.dataset && el.dataset.input;
     if (el.closest && el.closest('form[data-form="pass-change"]')) updatePwRules();
     if (!k) return;
+    if (ADMIN_ONLY.input.has(k) && !isAdmin()) return;
     if (k === 's2-q') { ui.s2f.q = el.value; $('#plan-body').innerHTML = planRows(); }
     else if (k === 'self') {
       const c = D.rubric.find(x => x.id === el.dataset.c);
@@ -2748,6 +2891,7 @@
       $('#self-total').textContent = fmtPts(s);
     } else if (k === 'grade-num') updateGradeSum();
     else if (k === 'task-len') { const id = el.closest('form').dataset.sec, m = $('#task-len-' + id), min = Number(el.dataset.min) || 0, n = el.value.trim().length; if (m) { m.textContent = `${n} / ${min} belgi (minimum)`; m.classList.toggle('ok', n >= min); } }
+    else if (k === 'cert-live') { const fm = el.closest('form'), box = $('#cert-preview'); if (fm && box) box.innerHTML = certPreview(Object.assign({}, ST.defaultSettings(), SET(), readCertForm(fm))); }
     else if (k === 'st-q') { ui.stQ = el.value; const b = $('#members-body'); if (b) b.innerHTML = memberRows(); }
     if (k === 'pw-meter') {
       const m = $('#' + el.dataset.meter);
@@ -2759,6 +2903,7 @@
     const f = ev.target, k = f.dataset.form;
     if (!k) return;
     ev.preventDefault();
+    if (denied('form', k)) return;
     if (k === 'student-login') studentLogin(f);
     else if (k === 'register') register(f);
     else if (k === 'admin-login') adminLogin(f);
@@ -2780,6 +2925,18 @@
       S.settings = Object.assign({}, S.settings, v);
       commit({ view: true }); updateTopbar();
       toast('Sozlamalar saqlandi.', 'success');
+    }
+    else if (k === 'cert-tpl') {
+      const v = readCertForm(f), e = [];
+      if (v.platform.length < 2) e.push('Platforma nomini kiriting.');
+      if (v.course.length < 5) e.push('Kurs nomi kamida 5 belgi bo‘lsin.');
+      if (v.certTitle.length < 2) e.push('Sertifikat sarlavhasini kiriting.');
+      if (!Number.isInteger(v.certPass) || v.certPass < 1 || v.certPass > 100) e.push('O‘tish bali 1 dan 100 gacha butun son bo‘lsin.');
+      if (e.length) { $('#cert-err').innerHTML = `<div class="form-err" role="alert">${ic('alert')}<span>${e.map(esc).join('<br>')}</span></div>`; return; }
+      if (!v.signer) v.signer = ST.defaultSettings().signer;
+      S.settings = Object.assign({}, S.settings, v);
+      commit({ view: true }); updateTopbar();
+      toast('Sertifikat shabloni saqlandi — yangi va mavjud sertifikatlar shu ko‘rinishda chiqadi.', 'success');
     }
     else if (k === 'video-edit') {
       const url = fv(f, 'url').trim(), pv = parseVideo(url), e = [];
@@ -2900,7 +3057,7 @@
     if (S.session && S.session.role === 'student' && !S.users[S.session.id]) S.session = null;
     if (S.session) {
       const { base, topic } = parseRoute(location.hash);
-      if (routeAllowed(base)) { ui.route = base; ui.topic = topic; if (topic) markTopicRead(base, topic); }
+      if (routeAllowed(base)) { ui.route = base; ui.topic = topic && topicOpen(base, topic) ? topic : null; if (ui.topic) markTopicRead(base, ui.topic); }
       history.replaceState(null, '', '#' + curPath());
     } else if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     render();

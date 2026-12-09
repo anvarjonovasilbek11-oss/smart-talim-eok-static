@@ -484,20 +484,18 @@ window.EOK_DATA = (function () {
     ]
   };
 
-  /* ---------- Har bir yo‘nalish uchun o‘quv videosi (Admin panelda o‘zgartiriladi) ---------- */
+  /* ---------- O‘quv videolari: faqat tekshirilgan, ochiladigan, o‘zbek tilidagi videolar ----------
+     Mos o‘zbekcha video topilmagan yo‘nalishda (s1, s3) video bloki ko‘rsatilmaydi va «video ko‘rildi» sharti qo‘yilmaydi.
+     Admin panel → Kurs mazmuni orqali video qo‘shish/almashtirish mumkin. */
   const videos = {
-    s1: { url: 'https://www.youtube.com/watch?v=zDZFcDGpL4U', title: 'Ta’lim paradigmalarini o‘zgartirish', author: 'Ken Robinson · RSA Animate', dur: 700,
-      note: 'Nega an’anaviy ta’lim modeli o‘zgarishi kerak: sanoat davri maktabidan individual, ijodkorlikka yo‘naltirilgan ta’limga. (Ingliz tilida, subtitrlar mavjud.)' },
-    s2: { url: 'https://www.youtube.com/watch?v=Kozg3QAinME', title: 'ADDIE: o‘quv kursini loyihalash modeli', author: 'The L&D Academy', dur: 371,
-      note: 'Tahlil, loyihalash, ishlab chiqish, joriy etish va baholash — kurs dizaynining 5 bosqichi. (Ingliz tilida.)' },
-    s3: { url: 'https://www.youtube.com/watch?v=nTFEUsudhfs', title: 'Videodan foydalanib ta’limni qayta ixtiro qilish', author: 'Salman Khan · TED', dur: 1227,
-      note: 'Khan Academy tajribasi: o‘z sur’atida o‘qish, to‘liq o‘zlashtirish va sinfni interaktiv qilish — adaptivlik tamoyilining amaliy namunasi.' },
-    s4: { url: 'https://www.youtube.com/watch?v=sYdVe5O7KBE', title: 'Formativ baholash nima?', author: 'Dylan Wiliam · Education Scotland', dur: 138,
-      note: 'Formativ baholashning mohiyati: o‘qituvchi talaba qayerdaligini bilib, keyingi qadamni shunga moslashtiradi. (Ingliz tilida.)' },
-    s5: { url: 'https://www.youtube.com/watch?v=U6FvJ6jMGHU', title: 'Onlayn ta’limdan nimalarni o‘rganyapmiz', author: 'Daphne Koller · TED', dur: 1241,
-      note: 'Coursera tajribasi: qisqa video segmentlar, interaktiv mashqlar, o‘zaro baholash va o‘quv analitikasi. (Ingliz tilida, subtitrlar mavjud.)' },
-    s6: { url: 'https://www.youtube.com/watch?v=-FOCpMAww28', title: 'Ommaviy nutqning siri', author: 'Chris Anderson · TED', dur: 477,
-      note: 'Himoya nutqini qanday tuzish: bitta asosiy g‘oya, tushunarli dalillar va tinglovchiga yaqin til. (Ingliz tilida, subtitrlar mavjud.)' }
+    s2: { url: 'https://www.youtube.com/watch?v=-Y6nCnUz204', title: 'Ta’lim jarayonida pedagogik texnologiyalar', author: 'Andijon davlat texnika instituti · Jo‘rabekova X.M.', dur: 461,
+      note: 'Pedagogika fanidan ma’ruza: pedagogik texnologiya tushunchasi, o‘quv jarayonini loyihalash va maqsaddan natijaga yo‘naltirilgan dars.' },
+    s4: { url: 'https://www.youtube.com/watch?v=80Jej03gpWA', title: 'Formativ va summativ baholash tizimi va uning mohiyati', author: 'A. Avloniy nomidagi PMMI', dur: 293,
+      note: 'Formativ (jarayon davomidagi) va summativ (yakuniy) baholashning farqi, maqsadi va o‘quv jarayonidagi o‘rni.' },
+    s5: { url: 'https://www.youtube.com/watch?v=hRG8HHYW6Aw', title: 'Moodle tizimida kurs yaratish', author: 'Odiljon Atabaev', dur: 285,
+      note: 'Moodle elektron ta’lim platformasida o‘quv kursini yaratish va tuzish bo‘yicha amaliy ko‘rsatma — LMS bilan ishlashning birinchi qadami.' },
+    s6: { url: 'https://www.youtube.com/watch?v=qyO_7nFKqRA', title: 'Zo‘r gapirish sirlari: ishonchli va aniq nutq', author: 'Bayoni Meros', dur: 553,
+      note: 'Nutqda ishonch, aniqlik va ta’sirni oshirish bo‘yicha amaliy maslahatlar — himoya nutqiga tayyorgarlik uchun.' }
   };
 
   /* ---------- Har bir yo‘nalish uchun amaliy topshiriq ---------- */

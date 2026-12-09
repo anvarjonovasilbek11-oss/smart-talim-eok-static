@@ -1218,6 +1218,94 @@ code { font-size: .92em; background: var(--line-2); padding: 1px 6px; border-rad
   .guide-steps { grid-template-columns: 1fr; }
 }
 
+/* ==========================================================
+   v4 — kirish oynasi, sertifikat shabloni, mavzu qulfi, sayqal
+   ========================================================== */
+/* kirish oynasi */
+.login-card form + .or { margin: 18px 0 14px; }
+.login-card .btn.block + .btn.block { margin-top: 10px; }
+.login-card .btn.lg { min-height: 48px; font-size: 15.5px; border-radius: 12px; }
+.no-user { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: start; padding: 14px; margin: -4px 0 16px; border-radius: 14px; background: linear-gradient(135deg, var(--indigo-soft), #f5f3ff); border: 1px solid var(--indigo-mid); animation: fadeUp .35s var(--ease); }
+.no-user > .ic { width: 38px; height: 38px; padding: 9px; border-radius: 11px; background: var(--indigo); color: #fff; }
+.no-user > div { display: grid; gap: 2px; font-size: 13.5px; color: var(--ink-2); }
+.no-user b { font-size: 14.5px; color: var(--ink); }
+.no-user .btn { grid-column: 1 / -1; justify-self: stretch; }
+.btn.pulse { border-color: var(--indigo); color: var(--indigo); animation: pulseRing 1.6s var(--ease) 2; }
+@keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(67,56,202,.35); } 100% { box-shadow: 0 0 0 12px rgba(67,56,202,0); } }
+.login-card .seg button { transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease); }
+.login-card .fld input { transition: border-color .18s var(--ease), box-shadow .18s var(--ease); }
+
+/* mavzu qulfi */
+.topic-card.locked { background: var(--surface-2); border-style: dashed; }
+.topic-card.locked::before { background: var(--line); }
+.topic-card.locked .topic-ic, .topic-card.locked .topic-t, .topic-card.locked .topic-x { opacity: .55; }
+.topic-card.locked:hover { transform: none; box-shadow: none; border-color: var(--line); }
+.topic-card.locked .topic-go { color: var(--muted); }
+.pill.lockp { background: var(--line-2); color: var(--muted); }
+
+/* sertifikat: rang mavzulari va qo‘shimcha elementlar */
+.cert2 { --cg1: #312e81; --cg2: #4f46e5; --cg3: #059669; --cacc: #4338ca; --chead: #b45309; --cgold: #d6b25e; position: relative; background: linear-gradient(135deg, var(--cg1), var(--cg2) 55%, var(--cg3)); }
+.cert2-in { outline-color: var(--cgold); }
+.cert2-k { color: var(--chead); }
+.cert2-brand { color: var(--cg1); }
+.cert2-brand .ic { background: var(--cacc); }
+.cert2-name { border-bottom-color: var(--cgold); }
+.cert2-course { color: var(--cacc); }
+.cert2-note { margin: .8cqw 0 0; font-size: 1.6cqw; color: var(--muted); font-style: italic; max-width: 80%; }
+.cert2-stats { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); width: calc(var(--n, 3) * 23%); }
+.cert2-sign em { font-style: normal; font-size: 1.25cqw; color: var(--muted); }
+.cert2-wm { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; pointer-events: none; font: 800 13cqw var(--display); letter-spacing: .1em; color: rgba(220, 38, 38, .09); transform: rotate(-18deg); }
+.cert2-wrap.is-preview .cert2 { animation: none; }
+.modal .cert2-wrap { margin-top: 4px; }
+
+/* admin: sertifikat shabloni */
+.cert-admin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+.cert-prev-card { position: sticky; top: 84px; display: grid; gap: 12px; }
+.cert-prev-card .cert2 { box-shadow: 0 6px 24px rgba(20,26,46,.14); }
+.cert-form-card .h4 { margin: 18px 0 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.cert-form-card .h4:first-of-type { margin-top: 4px; }
+.theme-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.theme-opt { display: grid; justify-items: center; gap: 6px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2); transition: border-color .18s var(--ease), background .18s var(--ease), transform .18s var(--ease); }
+.theme-opt:hover { transform: translateY(-1px); border-color: var(--indigo-mid); }
+.theme-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.theme-opt .sw { width: 100%; height: 26px; border-radius: 8px; }
+.theme-opt:has(input:checked) { border-color: var(--indigo); background: var(--indigo-soft); color: var(--indigo-2); box-shadow: 0 0 0 3px rgba(67,56,202,.12); }
+.theme-opt:has(input:focus-visible) { outline: 3px solid var(--indigo-mid); outline-offset: 2px; }
+.tgl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 12px; }
+.tgl { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 14px; transition: border-color .18s var(--ease), background .18s var(--ease); }
+.tgl:hover { border-color: var(--indigo-mid); }
+.tgl input { position: absolute; opacity: 0; pointer-events: none; }
+.tgl-ui { flex: none; position: relative; width: 34px; height: 20px; border-radius: 999px; background: #cfd4e2; transition: background .2s var(--ease); }
+.tgl-ui::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s var(--ease); }
+.tgl input:checked + .tgl-ui { background: var(--indigo); }
+.tgl input:checked + .tgl-ui::after { transform: translateX(14px); }
+.tgl:has(input:checked) { background: var(--indigo-soft); border-color: var(--indigo-mid); }
+.tgl:has(input:focus-visible) { outline: 3px solid var(--indigo-mid); outline-offset: 2px; }
+.sticky-actions { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+
+/* sayqal: silliq o‘tishlar va mikro-animatsiyalar */
+.btn { transition: background .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease), box-shadow .18s var(--ease), transform .12s var(--ease); }
+.btn.primary:hover:not(:disabled) { box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 6px 18px rgba(67,56,202,.32); }
+.card { transition: box-shadow .25s var(--ease), border-color .25s var(--ease); }
+.stat:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(20,26,46,.08); }
+.nav-item { transition: background .18s var(--ease), color .18s var(--ease); }
+#view > .page { animation: fadeUp .32s var(--ease); }
+.toast { backdrop-filter: blur(6px); border-left: 4px solid #a5b4fc; }
+.toast b { letter-spacing: -.005em; }
+.modal { border-radius: 18px; }
+
+@media (max-width: 1100px) {
+  .cert-admin { grid-template-columns: 1fr; }
+  .cert-prev-card { position: static; order: -1; }
+}
+@media (max-width: 560px) {
+  .theme-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tgl-grid { grid-template-columns: 1fr 1fr; }
+  .no-user { grid-template-columns: 1fr; }
+  .no-user > .ic { display: none; }
+  .toasts { left: 12px; right: 12px; width: auto; bottom: max(12px, env(safe-area-inset-bottom)); }
+}
+
 @media print {
   body { background: #fff; }
   body * { visibility: hidden; }
