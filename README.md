@@ -12,10 +12,27 @@ Toza **HTML + CSS + JavaScript** — hech qanday o‘rnatish, `npm install` yoki
 
 ## Kirish ma’lumotlari
 
-| Rol | Qanday kirish |
+Saytning birinchi sahifasi — kirish oynasi. Uch rejim:
+
+| Rejim | Qanday ishlaydi |
 |---|---|
-| Talaba | Ism-familiya, guruh va parol (birinchi kirishda profil yaratiladi) yoki **«Demo talaba»** tugmasi |
-| Admin | Login `admin`, parol `admin123` yoki **«Tezkor Admin kirish»** |
+| **Kirish** | Talaba login va parol bilan kiradi |
+| **Ro‘yxatdan o‘tish** | F.I.Sh., login, guruh yoki email, boshlang‘ich parol (+ tasdiqlash). Parol: kamida 6 belgi, harf va raqam |
+| **Admin** | Faqat aniq admin login va paroli bilan (ma’lumotlar o‘qituvchida; kodda parol ochiq yozilmagan) |
+
+## Imkoniyatlar
+
+**Talaba**
+- 1-bo‘limdagi 4 ta mavzu — alohida kartochkalar. Bosilganda mavzuning to‘liq matni ochiladi (`#s1/b2` kabi havola), «Oldingi / Keyingi mavzu» va «Bo‘limga qaytish» tugmalari bilan.
+- **Parametrlar** (menyu pastida): profil va parolni o‘zgartirish — joriy parol tasdig‘i, yangi parol + tasdiqlash, kuchlilik ko‘rsatkichi. Yangi parol darhol kuchga kiradi.
+
+**Admin panel**
+- **Statistika** — jami/faol talabalar, o‘zlashtirilgan mavzu va bo‘limlar, o‘rtacha test natijasi, taqsimot grafigi, eng faol talabalar.
+- **A’zolar** — qo‘shish, tahrirlash, faoliyatni ko‘rish, o‘chirish; har bir talabaning **amaldagi** paroli (ko‘rsatish/yashirish, nusxalash, «talaba almashtirgan» belgisi).
+- **Bo‘limlar va mavzular** — yangi bo‘lim qo‘shish/tahrirlash/o‘chirish; bo‘lim ichidagi mavzularni qo‘shish, tahrirlash, tartiblash va o‘chirish. 6 ta asosiy bo‘lim 15 ballik baholashga bog‘langani uchun o‘chirilmaydi — faqat nomi va tavsifi tahrirlanadi.
+- **Test muharriri** — savol, variantlar va to‘g‘ri javobni tahrirlash, yangi savol qo‘shish, o‘chirish.
+- **Baholash va rubrika** — 15 ballik baholash.
+- **Ma’lumotlar** — JSON eksport/import, kontentni yoki hammasini standart holatga qaytarish.
 
 ## Arxitektura
 
@@ -27,7 +44,7 @@ smart-talim-eok/
 │   └── js/
 │       ├── icons.js        Ichki SVG ikonkalar (tashqi kutubxonasiz)
 │       ├── data.js         KURS MAZMUNI: bo‘limlar, O‘UR, ma’ruza, 12 slayd, 12 test, video boblari, rubrika
-│       ├── store.js        localStorage ombori: sessiya, foydalanuvchilar, progress, baholar
+│       ├── store.js        localStorage ombori (v2): sessiya, a’zolar, progress, baholar, kontent; v1→v2 migratsiya, JSON import/eksport
 │       └── app.js          Marshrutlash, qulflash mantiqi, barcha sahifalar, admin paneli
 └── README.md
 ```
@@ -38,7 +55,7 @@ smart-talim-eok/
 
 | Bo‘lim | Ball | Yakunlash sharti |
 |---|---|---|
-| 1. Konseptual asos | 2 | 4 ta blok ochildi + tasdiq |
+| 1. Konseptual asos | 2 | Barcha mavzular o‘qildi + tasdiq |
 | 2. O‘UR | 2 | 3 savollik mini-tekshiruv + tasdiq |
 | 3. Nazariy material | 3 | 6 qism ma’ruza + 12 slayd |
 | 4. Test banki | 3 | Test ≥ 70% + moslashtirish mashqi |
@@ -49,11 +66,12 @@ smart-talim-eok/
 
 - **Matnlar, savollar, slaydlar:** `assets/js/data.js`
 - **O‘tish chegarasi (70%):** `assets/js/app.js` → `PASS_PCT`
-- **Admin paroli:** `assets/js/app.js` → `ADMIN_LOGIN`, `ADMIN_PASS`
+- **Admin login/paroli:** `assets/js/app.js` → `ADMIN_LOGIN` va `ADMIN_PASS_HASH` (yangi parol xeshini brauzer konsolida olish: `EOK_STORE.hash('yangiParol')`)
+- **Parol talablari:** `assets/js/app.js` → `PASS_MIN`, `passProblems()`
 - **Ranglar:** `assets/css/style.css` → `:root` o‘zgaruvchilari
 
 ## Eslatma
 
-Ma’lumotlar faqat brauzerning localStorage’ida saqlanadi (prototip). Boshqa kompyuter yoki brauzerda progress ko‘rinmaydi. Barcha ma’lumotni tozalash: brauzer konsolida `localStorage.removeItem('smart-eok-trich:v1')`.
+Ma’lumotlar faqat brauzerning localStorage’ida saqlanadi (prototip, serversiz). Boshqa kompyuter yoki brauzerda a’zolar va progress ko‘rinmaydi — ko‘chirish uchun: Admin → Ma’lumotlar → JSON eksport/import. Kirish tizimi ham brauzer ichida ishlaydi: bu o‘quv prototipi, haqiqiy himoyalangan tizim emas (parollar ochiq saqlanadi, chunki admin ularni ko‘rishi talab qilingan). Barcha ma’lumotni tozalash: brauzer konsolida `localStorage.removeItem('smart-eok-trich:v1')`.
 
 Hisobot fayli nomi formati: `TRICH_Mustaqil_Familiya_Guruh.pdf`
