@@ -26,10 +26,10 @@ window.EOK_DATA = (function () {
     passport: [
       ['Kurs nomi', '«Smart ta’lim va o‘qitish tamoyillari»'],
       ['Fan', 'Ta’limiy resurslarni ishlab chiqish (TRICH)'],
-      ['Hajmi', '60 soat: 16 ma’ruza, 20 amaliy, 24 mustaqil'],
+      ['Hajmi', '100 soat: 30 ma’ruza, 30 amaliy, 40 mustaqil ta’lim'],
       ['Shakli', 'Aralash ta’lim (blended), 6 hafta'],
       ['Til', 'O‘zbek tili (lotin yozuvi)'],
-      ['Baholash', '15 ballik rubrika, o‘tish chegarasi 70%']
+      ['Baholash', '15 ballik rubrika, o‘tish chegarasi 60%']
     ],
     blocks: [
       { title: 'Smart ta’lim konsepsiyasi va kurs maqsadi', icon: 'compass', html: `
@@ -97,38 +97,44 @@ window.EOK_DATA = (function () {
   };
 
   /* ---------- 2-bo‘lim: O‘UR ---------- */
+  /* 6 modul = kursning 6 qadami; ball — 15 ballik rubrika (TRICH mustaqil ta’lim topshirig‘i) bo‘yicha */
   const modules = [
-    { id: 'M1', title: 'Smart ta’lim asoslari' },
-    { id: 'M2', title: 'O‘qitish tamoyillari' },
-    { id: 'M3', title: 'Raqamli kontent va muhit' },
-    { id: 'M4', title: 'Baholash va analitika' }
+    { id: 'M1', sec: 's1', title: 'Kirish: Smart ta’lim va tamoyillar', ball: 2, tn: ['TN1', 'TN2'] },
+    { id: 'M2', sec: 's2', title: 'Kurs dizayni va o‘quv-metodik reja', ball: 2, tn: ['TN3'] },
+    { id: 'M3', sec: 's3', title: 'Nazariy material va taqdimot', ball: 3, tn: ['TN2', 'TN4'] },
+    { id: 'M4', sec: 's4', title: 'Interaktiv modul va baholash', ball: 3, tn: ['TN5', 'TN6'] },
+    { id: 'M5', sec: 's5', title: 'Multimedia va raqamli platforma', ball: 2, tn: ['TN7'] },
+    { id: 'M6', sec: 's6', title: 'EO‘K prototipi, hisobot va himoya', ball: 3, tn: ['TN8'] }
   ];
+  /* Jami 100 soat: 30 ma’ruza + 30 amaliy + 40 mustaqil ta’lim */
   const plan = [
     { n: 1, m: 'M1', topic: 'Smart ta’lim konsepsiyasi va rivojlanish tarixi', lec: 2, pr: 2, ind: 2, ctrl: 'Joriy', form: 'Og‘zaki so‘rov' },
-    { n: 2, m: 'M1', topic: 'SMART modeli: o‘zini boshqarish, motivatsiya, adaptivlik', lec: 2, pr: 2, ind: 2, ctrl: 'Joriy', form: 'Keys tahlili' },
-    { n: 3, m: 'M1', topic: 'Raqamli pedagogika va TPACK modeli', lec: 2, pr: 2, ind: 2, ctrl: 'Joriy', form: 'Test (10 savol)' },
-    { n: 4, m: 'M2', topic: 'Adaptivlik va shaxsiy o‘quv trayektoriyalari', lec: 2, pr: 2, ind: 2, ctrl: 'Joriy', form: 'Amaliy topshiriq' },
-    { n: 5, m: 'M2', topic: 'Kontekstuallik va vaziyatli ta’lim', lec: 1, pr: 2, ind: 2, ctrl: 'Joriy', form: 'Keys tahlili' },
-    { n: 6, m: 'M2', topic: 'Interaktivlik va faol o‘qitish metodlari (ICAP)', lec: 1, pr: 2, ind: 2, ctrl: 'Oraliq', form: 'Mini-loyiha' },
-    { n: 7, m: 'M3', topic: 'Mikrota’lim va kognitiv yuklama nazariyasi', lec: 1, pr: 2, ind: 2, ctrl: 'Joriy', form: 'Mikromodul yaratish' },
-    { n: 8, m: 'M3', topic: 'Multimedia o‘qitish tamoyillari (R. Mayer)', lec: 1, pr: 2, ind: 2, ctrl: 'Joriy', form: 'Video-dars ssenariysi' },
-    { n: 9, m: 'M3', topic: 'LMS platformalari va EO‘K arxitekturasi', lec: 1, pr: 2, ind: 2, ctrl: 'Oraliq', form: 'Platforma tahlili' },
-    { n: 10, m: 'M4', topic: 'Formativ baholash va tezkor qayta aloqa', lec: 1, pr: 1, ind: 2, ctrl: 'Joriy', form: 'Test banki tuzish' },
-    { n: 11, m: 'M4', topic: 'O‘quv analitikasi va uzluksiz ta’lim', lec: 1, pr: 1, ind: 2, ctrl: 'Joriy', form: 'Analitika hisoboti' },
-    { n: 12, m: 'M4', topic: 'EO‘K prototipini taqdim etish va himoya qilish', lec: 1, pr: 0, ind: 2, ctrl: 'Yakuniy', form: 'Taqdimot + hisobot' }
+    { n: 2, m: 'M1', topic: 'SMART modeli va to‘rt o‘qitish tamoyili', lec: 2, pr: 2, ind: 3, ctrl: 'Joriy', form: 'Keys tahlili' },
+    { n: 3, m: 'M2', topic: 'O‘quv natijalarini loyihalash (Blum taksonomiyasi, TN)', lec: 2, pr: 2, ind: 3, ctrl: 'Joriy', form: 'Amaliy topshiriq' },
+    { n: 4, m: 'M2', topic: 'Modulli tuzilma, soatlar taqsimoti va O‘UR', lec: 2, pr: 2, ind: 3, ctrl: 'Joriy', form: 'O‘UR jadvali' },
+    { n: 5, m: 'M3', topic: 'Adaptivlik va shaxsiy o‘quv trayektoriyalari', lec: 2, pr: 2, ind: 3, ctrl: 'Joriy', form: 'Test (10 savol)' },
+    { n: 6, m: 'M3', topic: 'Kontekstuallik va vaziyatli ta’lim', lec: 2, pr: 2, ind: 3, ctrl: 'Joriy', form: 'Keys tahlili' },
+    { n: 7, m: 'M3', topic: 'Interaktivlik va faol o‘qitish (ICAP modeli)', lec: 2, pr: 2, ind: 3, ctrl: 'Oraliq', form: 'Mini-loyiha' },
+    { n: 8, m: 'M3', topic: 'Uzluksizlik, mikrota’lim va taqdimot dizayni', lec: 3, pr: 2, ind: 3, ctrl: 'Joriy', form: '12 slaydli taqdimot' },
+    { n: 9, m: 'M4', topic: 'Formativ baholash va tezkor qayta aloqa', lec: 2, pr: 2, ind: 3, ctrl: 'Joriy', form: 'Test banki tuzish' },
+    { n: 10, m: 'M4', topic: 'Test topshiriqlari va interaktiv mashqlar', lec: 2, pr: 3, ind: 3, ctrl: 'Joriy', form: 'Interaktiv modul' },
+    { n: 11, m: 'M5', topic: 'Multimedia tamoyillari (R. Mayer) va video-dars', lec: 2, pr: 2, ind: 3, ctrl: 'Joriy', form: 'Video-dars ssenariysi' },
+    { n: 12, m: 'M5', topic: 'LMS va web-platformani tanlash asoslari', lec: 2, pr: 2, ind: 3, ctrl: 'Oraliq', form: 'Platforma tahlili' },
+    { n: 13, m: 'M6', topic: 'EO‘K prototipini ishlab chiqish va sinash', lec: 2, pr: 3, ind: 3, ctrl: 'Joriy', form: 'Ishlaydigan prototip' },
+    { n: 14, m: 'M6', topic: 'Hisobot rasmiylashtirish va himoya', lec: 3, pr: 2, ind: 2, ctrl: 'Yakuniy', form: 'Taqdimot + PDF hisobot' }
   ];
   const control = [
     { type: 'Joriy', weight: 40, color: '#4338ca', text: 'Har mavzu oxirida: so‘rov, keys, test va amaliy topshiriqlar. Formativ xarakterda — xatolar izoh bilan qaytariladi.' },
-    { type: 'Oraliq', weight: 30, color: '#0e7490', text: '6- va 9-mavzulardan so‘ng: interaktiv mini-loyiha hamda LMS platformalari tahlili.' },
-    { type: 'Yakuniy', weight: 30, color: '#d97706', text: '12-mavzu: EO‘K prototipi taqdimoti (8–10 daqiqa) va PDF hisobot, 15 ballik rubrika bo‘yicha.' }
+    { type: 'Oraliq', weight: 30, color: '#0e7490', text: '7- va 12-mavzulardan so‘ng: interaktiv mini-loyiha hamda LMS / web-platformalar tahlili.' },
+    { type: 'Yakuniy', weight: 30, color: '#d97706', text: '14-mavzu: EO‘K prototipi taqdimoti (8–10 daqiqa) va PDF hisobot, 15 ballik rubrika bo‘yicha.' }
   ];
   const s2check = [
-    { q: 'Kursning umumiy hajmi necha soat?', opts: ['48 soat', '60 soat', '72 soat'], a: 1,
-      ok: 'To‘g‘ri: 16 ma’ruza + 20 amaliy + 24 mustaqil = 60 soat.', no: 'Jadval pastidagi «Jami» qatoriga qarang: 16 + 20 + 24.' },
-    { q: 'Oraliq nazorat qaysi mavzulardan keyin o‘tkaziladi?', opts: ['3 va 6', '6 va 9', '9 va 12'], a: 1,
-      ok: 'To‘g‘ri: 6-mavzu (mini-loyiha) va 9-mavzu (platforma tahlili).', no: 'Jadvalni «Oraliq» nazorat turi bo‘yicha filtrlang.' },
-    { q: 'Yakuniy nazorat shakli qanday?', opts: ['Yozma imtihon', 'Taqdimot + hisobot', 'Og‘zaki so‘rov'], a: 1,
-      ok: 'To‘g‘ri: prototip himoyasi va PDF hisobot.', no: '12-mavzu qatoridagi «Nazorat shakli» ustunini ko‘ring.' }
+    { q: 'Kursning umumiy hajmi necha soat?', opts: ['60 soat', '80 soat', '100 soat'], a: 2,
+      ok: 'To‘g‘ri: 30 ma’ruza + 30 amaliy + 40 mustaqil = 100 soat.', no: 'Jadval pastidagi «Jami» qatoriga qarang: 30 + 30 + 40.' },
+    { q: 'Oraliq nazorat qaysi mavzulardan keyin o‘tkaziladi?', opts: ['3 va 6', '7 va 12', '10 va 14'], a: 1,
+      ok: 'To‘g‘ri: 7-mavzu (mini-loyiha) va 12-mavzu (platforma tahlili).', no: 'Jadvalni «Oraliq» nazorat turi bo‘yicha filtrlang.' },
+    { q: 'Yakuniy nazorat shakli qanday?', opts: ['Yozma imtihon', 'Taqdimot + PDF hisobot', 'Og‘zaki so‘rov'], a: 1,
+      ok: 'To‘g‘ri: prototip himoyasi va PDF hisobot.', no: '14-mavzu qatoridagi «Nazorat shakli» ustunini ko‘ring.' }
   ];
 
   /* ---------- 3-bo‘lim: ma’ruza ---------- */
@@ -151,7 +157,19 @@ window.EOK_DATA = (function () {
           <li><b>Shartli kirish:</b> keyingi modul oldingi modul o‘zlashtirilgandan so‘ng ochiladi;</li>
           <li><b>Sur’at erkinligi:</b> talaba materialga o‘ziga qulay tezlikda qaytadi.</li>
         </ul>
-        <div class="callout emerald"><b>Amaliyotda.</b> Bu kursda 4-bo‘lim testidan 70% dan kam natija olgan talaba izohlarni o‘qib qayta urinadi, 5-bo‘lim esa test o‘tilmaguncha ochilmaydi.</div>` },
+        <div class="callout emerald"><b>Amaliyotda.</b> Bu kursda 4-bo‘lim testidan 60% dan kam natija olgan talaba izohlarni o‘qib qayta urinadi, 5-bo‘lim esa test o‘tilmaguncha ochilmaydi.</div>
+        <h4>Kalit tushunchalar</h4>
+        <dl class="kdl">
+          <div><dt>Adaptiv trayektoriya</dt><dd>talaba natijasiga qarab tuziladigan individual o‘quv yo‘li.</dd></div>
+          <div><dt>Mastery learning</dt><dd>keyingi mavzuga faqat oldingisi o‘zlashtirilgach o‘tish.</dd></div>
+          <div><dt>Yaqin rivojlanish zonasi</dt><dd>talaba yordam bilan bajara oladigan, lekin hali mustaqil bajara olmaydigan vazifalar sohasi.</dd></div>
+          <div><dt>Shartli kirish</dt><dd>LMS’da resursni shart bajarilgandan keyin ochish mexanizmi.</dd></div>
+        </dl>
+        <h4>Sxema: adaptiv sikl</h4>
+        <div class="lscheme"><span>Diagnostika</span><i>→</i><span>Individual yo‘l</span><i>→</i><span>Mashq</span><i>→</i><span>Qayta aloqa</span><i>→</i><span>Keyingi daraja</span></div>
+        <div class="callout indigo"><b>Xulosa.</b> Adaptivlik — «hammaga bir xil» emas, «har kimga o‘z vaqtida, o‘z darajasida» tamoyili; EO‘K’da u diagnostika, shartli kirish va qayta urinish orqali amalga oshadi.</div>
+        <h4>Nazorat savollari</h4>
+        <ol class="qlist"><li>Adaptivlik va differensial o‘qitish qanday farqlanadi?</li><li>Mastery learning g‘oyasini EO‘K’da qaysi mexanizm amalga oshiradi?</li><li>Adaptiv siklning qaysi bosqichi qayta aloqaga javob beradi?</li></ol>` },
       { title: 'Kontekstuallik', time: 5, html: `
         <p><b>Kontekstuallik</b> — o‘quv materialini o‘quvchining real hayoti, kasbiy faoliyati va madaniy muhiti bilan bog‘lash. Bilim aniq vaziyatda qo‘llanganda chuqurroq va uzoqroq saqlanadi.</p>
         <h4>Nazariy asos</h4>
@@ -163,7 +181,21 @@ window.EOK_DATA = (function () {
           <li>joylashuv, qurilma va vaqtni hisobga oluvchi kontent (masalan, mobil formatdagi qisqa mashqlar);</li>
           <li>mahalliy misollar: o‘zbek maktablari, OTM va korxonalari tajribasi.</li>
         </ul>
-        <div class="callout emerald"><b>Amaliyotda.</b> Moslashtirish mashqida talaba abstrakt ta’rifni emas, balki real dars vaziyatini tahlil qilib, unda qaysi tamoyil ishlayotganini aniqlaydi.</div>` },
+        <div class="callout emerald"><b>Amaliyotda.</b> Moslashtirish mashqida talaba abstrakt ta’rifni emas, balki real dars vaziyatini tahlil qilib, unda qaysi tamoyil ishlayotganini aniqlaydi.</div>
+        <h4>Kalit tushunchalar</h4>
+        <dl class="kdl">
+          <div><dt>Vaziyatli ta’lim</dt><dd>bilim u qo‘llaniladigan real faoliyat ichida shakllanishi (Lave, Venger).</dd></div>
+          <div><dt>Keys-stadi</dt><dd>real muammoli vaziyat tavsifi asosida tahlil va qaror qabul qilish.</dd></div>
+          <div><dt>Kasbiy simulyatsiya</dt><dd>bo‘lajak kasbiy vazifani xavfsiz muhitda mashq qilish.</dd></div>
+        </dl>
+        <h4>Jadval: an’anaviy va kontekstual yondashuv</h4>
+        <table class="tbl compact ltbl"><thead><tr><th>Mezon</th><th>An’anaviy</th><th>Kontekstual</th></tr></thead><tbody>
+          <tr><td>Material</td><td>Abstrakt ta’riflar</td><td>Real vaziyat va keyslar</td></tr>
+          <tr><td>Talaba roli</td><td>Tinglovchi</td><td>Muammoni hal qiluvchi</td></tr>
+          <tr><td>Natija</td><td>Yodlash</td><td>Ko‘chirish (transfer) va qo‘llash</td></tr></tbody></table>
+        <div class="callout indigo"><b>Xulosa.</b> Kontent talabaning kasbiy kelajagi bilan bog‘langanda motivatsiya va bilimni qo‘llash ko‘nikmasi oshadi.</div>
+        <h4>Nazorat savollari</h4>
+        <ol class="qlist"><li>Vaziyatli ta’lim nazariyasining asosiy g‘oyasi nima?</li><li>O‘z fanigizdan kontekstual keysga misol keltiring.</li><li>Kontekstuallikni EO‘K’da qaysi topshiriq turlari ta’minlaydi?</li></ol>` },
       { title: 'Interaktivlik', time: 6, html: `
         <p><b>Interaktivlik</b> — o‘quvchining material, o‘qituvchi va boshqa o‘quvchilar bilan faol o‘zaro ta’siri. Passiv tinglash o‘rnini harakat, qaror qabul qilish va hamkorlik egallaydi.</p>
         <h4>Nazariy asos: ICAP modeli</h4>
@@ -180,7 +212,16 @@ window.EOK_DATA = (function () {
           <li>sudrab-tashlash, moslashtirish, stsenariy tanlash mashqlari;</li>
           <li>boblarga bo‘lingan, savollar bilan to‘xtaydigan video;</li>
           <li>forum, onlayn doska va o‘zaro baholash (peer review).</li>
-        </ul>` },
+        </ul>
+        <h4>Kalit tushunchalar</h4>
+        <dl class="kdl">
+          <div><dt>ICAP</dt><dd>Passive → Active → Constructive → Interactive: faollik darajalari ierarxiyasi.</dd></div>
+          <div><dt>Formativ qayta aloqa</dt><dd>javobdan so‘ng darhol beriladigan «nima uchun» izohi.</dd></div>
+          <div><dt>Peer review</dt><dd>talabalarning bir-birining ishini mezon asosida baholashi.</dd></div>
+        </dl>
+        <div class="callout indigo"><b>Xulosa.</b> Interaktivlik — tugma bosish emas, balki talabaning fikrlashini faollashtiradigan topshiriq; har bir interaktiv element ICAP darajasini oshirishga xizmat qilishi kerak.</div>
+        <h4>Nazorat savollari</h4>
+        <ol class="qlist"><li>ICAP modelining to‘rt darajasini misollar bilan tushuntiring.</li><li>Izohli test ICAP’ning qaysi darajasini ta’minlaydi?</li><li>Video-darsni qanday qilib interaktiv qilish mumkin?</li></ol>` },
       { title: 'Uzluksizlik', time: 5, html: `
         <p><b>Uzluksizlik</b> — ta’lim jarayonining vaqt, joy va qurilmadan qat’i nazar davom etishi hamda inson hayoti davomida (lifelong learning) uzilmasligi.</p>
         <h4>Ikki o‘lchov</h4>
@@ -190,7 +231,22 @@ window.EOK_DATA = (function () {
         </ul>
         <h4>Vositalar</h4>
         <p>Bulutli LMS, mobil ilovalar, xAPI va LRS (o‘quv tajribasini yozib boruvchi standart va ombor), mikrosertifikatlar hamda raqamli portfoliolar uzluksizlikni ta’minlaydi.</p>
-        <div class="callout emerald"><b>Amaliyotda.</b> Ushbu prototip progress, javoblar va sarflangan vaqtni brauzer xotirasida saqlaydi: sahifa yangilansa ham ish yo‘qolmaydi.</div>` },
+        <div class="callout emerald"><b>Amaliyotda.</b> Ushbu prototip progress, javoblar va sarflangan vaqtni brauzer xotirasida saqlaydi: sahifa yangilansa ham ish yo‘qolmaydi.</div>
+        <h4>Kalit tushunchalar</h4>
+        <dl class="kdl">
+          <div><dt>Lifelong learning</dt><dd>inson hayoti davomida uzluksiz o‘qish.</dd></div>
+          <div><dt>Mikrota’lim</dt><dd>5–10 daqiqalik, bitta maqsadga qaratilgan o‘quv bo‘lagi.</dd></div>
+          <div><dt>xAPI / LRS</dt><dd>o‘quv tajribasini qayd etish standarti va uning ma’lumotlar ombori.</dd></div>
+          <div><dt>Mikrosertifikat</dt><dd>kichik, aniq kompetensiyani tasdiqlovchi raqamli hujjat.</dd></div>
+        </dl>
+        <h4>Jadval: uzluksizlik vositalari</h4>
+        <table class="tbl compact ltbl"><thead><tr><th>Vosita</th><th>Uzluksizlikka hissasi</th></tr></thead><tbody>
+          <tr><td>Bulutli LMS</td><td>istalgan qurilmadan kirish, progress saqlanishi</td></tr>
+          <tr><td>Mobil ilova</td><td>yo‘lda, oflayn rejimda o‘qish</td></tr>
+          <tr><td>Mikrosertifikat va portfolio</td><td>kurs tugagach ham natijalarni namoyish etish</td></tr></tbody></table>
+        <div class="callout indigo"><b>Xulosa.</b> Uzluksizlik texnik (qurilma, vaqt) va pedagogik (mavzular bog‘liqligi, umrbod ta’lim) o‘lchovlarda ta’minlanadi.</div>
+        <h4>Nazorat savollari</h4>
+        <ol class="qlist"><li>Texnik va pedagogik uzluksizlikka bittadan misol keltiring.</li><li>Mikrota’lim nima uchun uzluksizlikni qo‘llab-quvvatlaydi?</li><li>xAPI an’anaviy baholar jurnalidan nimasi bilan farq qiladi?</li></ol>` },
       { title: 'Xulosa va savollar', time: 4, html: `
         <p>To‘rt tamoyil alohida emas, tizim sifatida ishlaydi: <b>adaptivlik</b> «kimga, qancha» savoliga, <b>kontekstuallik</b> «nima uchun, qayerda» savoliga, <b>interaktivlik</b> «qanday» savoliga, <b>uzluksizlik</b> esa «qachon va qancha davom etadi» savoliga javob beradi.</p>
         <div class="sumgrid">
@@ -225,7 +281,7 @@ window.EOK_DATA = (function () {
     { layout: 'grid', kicker: 'Model', title: 'SMART: besh tarkibiy qism', items: [['S', 'O‘zini boshqarish'], ['M', 'Motivatsiya'], ['A', 'Adaptivlik'], ['R', 'Resurslarga boylik'], ['T', 'Texnologiya']] },
     { layout: 'grid', kicker: 'Umumiy ko‘rinish', title: 'To‘rt asosiy tamoyil', items: [['1', 'Adaptivlik — kimga, qancha'], ['2', 'Kontekstuallik — nima uchun'], ['3', 'Interaktivlik — qanday'], ['4', 'Uzluksizlik — qachon']] },
     { layout: 'flow', kicker: '1-tamoyil', title: 'Adaptivlik qanday ishlaydi', steps: ['Diagnostika', 'Shaxsiy trayektoriya', 'Mashq', 'Qayta aloqa', 'Keyingi daraja'] },
-    { layout: 'bullets', kicker: '1-tamoyil', title: 'Adaptivlik amaliyotda', bullets: ['Kirish testi bo‘yicha boshlang‘ich modul tanlanadi', 'Shartli kirish: 70% dan keyin keyingi bo‘lim', 'Qiynalganga qo‘shimcha resurs, kuchliga murakkab topshiriq', 'Nazariy asos: Blum, Vigotskiy (scaffolding)'] },
+    { layout: 'bullets', kicker: '1-tamoyil', title: 'Adaptivlik amaliyotda', bullets: ['Kirish testi bo‘yicha boshlang‘ich modul tanlanadi', 'Shartli kirish: 60% dan keyin keyingi bo‘lim', 'Qiynalganga qo‘shimcha resurs, kuchliga murakkab topshiriq', 'Nazariy asos: Blum, Vigotskiy (scaffolding)'] },
     { layout: 'bullets', kicker: '2-tamoyil', title: 'Kontekstuallik', bullets: ['Bilim real vaziyatda qo‘llanganda mustahkamlanadi', 'Keyslar, simulyatsiyalar, kasbiy stsenariylar', 'Mahalliy misollar va madaniy kontekst', 'Nazariy asos: Lave va Venger, vaziyatli ta’lim'] },
     { layout: 'flow', kicker: '3-tamoyil', title: 'Interaktivlik: ICAP modeli', steps: ['Passive', 'Active', 'Constructive', 'Interactive'] },
     { layout: 'bullets', kicker: '4-tamoyil', title: 'Uzluksizlik', bullets: ['Istalgan vaqt, joy va qurilmada', 'Progress saqlanadi, to‘xtagan joydan davom', 'Umrbod ta’lim: mikrosertifikat, portfolio', 'Vositalar: bulutli LMS, mobil ilova, xAPI va LRS'] },
@@ -323,9 +379,9 @@ window.EOK_DATA = (function () {
     { t: 30, title: 'Titul: mavzu, muallif, guruh', thesis: 'Kurs nomi, fan (TRICH), muallif F.I.Sh., guruh, ilmiy rahbar. Bir jumlada: kurs nimani hal qiladi.' },
     { t: 60, title: 'Muammo va dolzarblik', thesis: 'An’anaviy modelning kamchiliklari: bir xil sur’at, passiv talaba, kech qayta aloqa. Smart ta’lim bunga qanday javob beradi.' },
     { t: 60, title: 'Konseptual asos', thesis: 'Maqsad, vazifalar, maqsadli auditoriya va bilim/ko‘nikma/malaka darajasidagi natijalar.' },
-    { t: 60, title: 'O‘quv-metodik reja', thesis: '4 modul, 12 mavzu, 60 soat; joriy, oraliq va yakuniy nazorat taqsimoti.' },
+    { t: 60, title: 'O‘quv-metodik reja', thesis: '6 modul, 14 mavzu, 100 soat (30 ma’ruza, 30 amaliy, 40 mustaqil); joriy, oraliq va yakuniy nazorat hamda 15 ballik taqsimot.' },
     { t: 60, title: 'Nazariy material va taqdimot', thesis: 'Ma’ruza tuzilmasi va 12 slaydli taqdimot; mikrota’lim va signalizatsiya tamoyillari qanday qo‘llangan.' },
-    { t: 90, title: 'Interaktiv modul va test banki', thesis: '12 ta izohli savol, 70% o‘tish chegarasi, qayta urinish, moslashtirish mashqi. Bir savolni jonli ko‘rsatish.' },
+    { t: 90, title: 'Interaktiv modul va test banki', thesis: '12 ta izohli savol, 60% o‘tish chegarasi, qayta urinish, moslashtirish mashqi. Bir savolni jonli ko‘rsatish.' },
     { t: 60, title: 'Multimedia va platforma', thesis: 'Boblarga bo‘lingan video-dars va Moodle tanlovining texnik-pedagogik asoslari.' },
     { t: 90, title: 'Prototip demonstratsiyasi', thesis: 'Login → qulflangan bo‘lim ogohlantirishi → test → progress paneli → Admin baholash. Jonli namoyish.' },
     { t: 30, title: 'O‘z-o‘zini baholash', thesis: '15 ballik rubrika bo‘yicha o‘z bahoingiz va eng kuchli/kuchsiz jihat.' },
@@ -381,7 +437,7 @@ window.EOK_DATA = (function () {
         <p>Yaxshi natija o‘lchanadigan bo‘ladi: «Smart ta’limni biladi» emas, balki «To‘rt tamoyilning har biriga EO‘K dan bittadan misol keltira oladi».</p>
         <div class="callout indigo"><b>Konstruktiv moslik (Biggs).</b> Natija, o‘quv faoliyati va baholash bir-biriga mos bo‘lishi shart: «loyihalay oladi» natijasini faqat test bilan tekshirib bo‘lmaydi — loyiha topshirig‘i kerak.</div>` },
       { id: 'd2', title: 'Modulli tuzilma va soatlar taqsimoti', icon: 'layers', body: `
-        <p>Kurs 4 ta modul va 12 ta mavzuga bo‘lingan. Har bir modul mantiqiy yakunlangan birlik: kirish nazorati, mazmun, amaliy mashq va modul nazoratidan iborat.</p>
+        <p>Kurs 6 ta modul (qadam) va 14 ta mavzuga bo‘lingan, jami 100 soat (30 ma’ruza, 30 amaliy, 40 mustaqil ta’lim). Har bir modul mantiqiy yakunlangan birlik: kirish nazorati, mazmun, amaliy mashq va modul nazoratidan iborat.</p>
         <ul>
           <li><b>Ma’ruza (16 soat)</b> — nazariy asos va namunalar;</li>
           <li><b>Amaliy mashg‘ulot (20 soat)</b> — EO‘K elementlarini yaratish;</li>

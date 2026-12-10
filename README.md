@@ -22,6 +22,22 @@ Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin
 
 **Huquqlar.** Admin — to‘liq boshqaruv (alohida «talaba rejimi» yo‘q, admin doim o‘z muhitida ishlaydi): yo‘nalishlar va mavzular, videolar, testlar, amaliy topshiriqlar, a’zolar va natijalar, sertifikat shabloni, tizim sozlamalari. Talaba — faqat o‘z kursi: qadamlar va har bir qadam ichidagi mavzular **qat’iy tartib bilan** ochiladi (hash orqali ham sakrab bo‘lmaydi), admin sahifalari va admin amallari (hatto DevTools orqali qo‘shilgan tugma bilan ham) bloklanadi, boshqa foydalanuvchilar ma’lumotlari ko‘rinmaydi.
 
+## TRICH mustaqil ta’lim topshirig‘i: 6 talab → platformada
+
+«Ta’limiy resurslarni ishlab chiqish» fani, 15 ballik topshiriq «Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish». Menyudagi **«TRICH loyiha hujjatlari»** guruhi har ikki rol uchun ochiq (qulflanmaydi):
+
+| № | Talab (ball) | Sahifa | Mazmuni |
+|---|---|---|---|
+| — | Talablar xaritasi | `#trich` | 6 talab, har biri qayerda bajarilgani, himoyani shu yerdan boshlash |
+| 1 | Konseptual asos (2) | `#about` | Fan va mavzu, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, TN1–TN8 (Blum darajasi, EO‘K elementi, baholash mezoni), manbalar: Arshavskiy, Pozilova, Horton & Horton, Solnishkova va boshqalar |
+| 2 | O‘UR (2) | `#our` | 6 modul, 14 mavzu, 100 soat (30 ma’ruza / 30 amaliy / 40 mustaqil), 15 ballik taqsimot (2/2/3/3/2/3), nazorat turlari; chop etish / PDF |
+| 3 | Nazariy material va taqdimot (3) | `#present` | 6 mavzuli mualliflik ma’ruzasi (kalit tushunchalar, sxema / jadval, xulosa, nazorat savollari) + 12 slaydli pleyer (← →, to‘liq ekran, chop etish) |
+| 4 | Interaktiv modul va test banki (3) | `#practice` | 12 + 18 = 30 izohli savol; mashq testi: tasodifiy 10 savol, o‘tish bali 60%, natija va xatolar tahlili; amaliy topshiriqlar admin tomonidan 0–5 ball + izoh bilan baholanadi |
+| 5 | Multimedia va platforma (2) | `#media` | O‘zbek tilidagi o‘quv videolari, web-platforma (SPA) tanlovining asoslanishi, arxitektura, LMS taqqoslash |
+| 6 | Hisobot va himoya (3) | `#report` | TATU titul varag‘i (Mavzu, Bajardi, Guruh, Tekshirdi, Toshkent – 2026), to‘liq hisobot «Print / PDF» — fayl nomi `TRICH_Mustaqil_Familiya_Guruh.pdf`, 8–10 daqiqalik himoya rejasi, 15 ballik mezonlar |
+
+Loyiha hujjatlari ma’lumotlari: `assets/js/trich.js`; O‘UR, ma’ruza va testlar: `assets/js/data.js`.
+
 ## Imkoniyatlar
 
 **Ko‘rinish va maxsus imkoniyatlar (admin va talaba uchun; panel faqat tizimga kirgandan keyin ko‘rinadi, chiqishda yashiriladi):**
@@ -74,7 +90,8 @@ smart-talim-eok/
 │   ├── css/style.css       Butun dizayn: light mode, sidebar, slayd/video pleyer, mobil moslashuv
 │   └── js/
 │       ├── icons.js        Ichki SVG ikonkalar (tashqi kutubxonasiz)
-│       ├── data.js         KURS MAZMUNI: yo‘nalishlar, mavzular, videolar, amaliy topshiriqlar, O‘UR, ma’ruza, 12 slayd, 12 + 18 test, rubrika
+│       ├── data.js         KURS MAZMUNI: yo‘nalishlar, mavzular, videolar, amaliy topshiriqlar, O‘UR (6 modul, 100 soat), ma’ruza, 12 slayd, 12 + 18 test, rubrika
+│       ├── trich.js        TRICH loyiha hujjatlari: pasport, TN1–TN8, manbalar, platforma asoslanishi, titul varaq
 │       ├── store.js        localStorage ombori (v2): sessiya, sozlamalar, a’zolar, progress (mavzu, video, topshiriq, yakuniy sinov), baholar, kontent; migratsiya, JSON import/eksport
 │       └── app.js          Marshrutlash, qulflash mantiqi, barcha sahifalar, admin paneli
 └── README.md
@@ -91,7 +108,7 @@ Har bir qadamda umumiy shartlar: **barcha mavzular (tartib bilan) o‘qildi + vi
 | 1. Kirish va tamoyillar | 2 | O‘zlashtirish tasdig‘i |
 | 2. Kurs dizayni va reja | 2 | 3 savollik mini-tekshiruv + tasdiq |
 | 3. Nazariya va taqdimot | 3 | 12 slayd ko‘rildi |
-| 4. Interaktiv baholash | 3 | Test ≥ 70% + moslashtirish mashqi |
+| 4. Interaktiv baholash | 3 | Test ≥ 60% + moslashtirish mashqi |
 | 5. Raqamli muhit va media | 2 | Video-dars ≥ 90% + platforma tasdig‘i |
 | 6. Loyiha va himoya | 3 | 10 slayd ssenariysi + o‘z-o‘zini baholash + 5 bandli ro‘yxat |
 | Yakuniy sinov | — | 6 qadam yakunlangan; sertifikat ≥ o‘tish foizi (standart 60%) |
@@ -99,7 +116,7 @@ Har bir qadamda umumiy shartlar: **barcha mavzular (tartib bilan) o‘qildi + vi
 ## Tez-tez o‘zgartiriladigan joylar
 
 - **Matnlar, savollar, slaydlar:** `assets/js/data.js`
-- **Qadam testi chegarasi (70%):** `assets/js/app.js` → `PASS_PCT`
+- **Qadam testi chegarasi (60%):** `assets/js/app.js` → `PASS_PCT`
 - **Sertifikat shabloni, o‘tish bali, platforma va kurs nomi:** Admin → Sertifikat / Sozlamalar (kodsiz)
 - **Admin login/paroli:** `assets/js/app.js` → `ADMIN_LOGIN` va `ADMIN_PASS_HASH` (yangi parol xeshini brauzer konsolida olish: `EOK_STORE.hash('yangiParol')`)
 - **Parol talablari:** `assets/js/app.js` → `PASS_MIN`, `passProblems()`
