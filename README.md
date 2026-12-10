@@ -107,18 +107,25 @@ smart-talim-eok/
 │       ├── icons.js        Ichki SVG ikonkalar (tashqi kutubxonasiz)
 │       ├── data.js         KURS MAZMUNI: yo‘nalishlar, mavzular, videolar, amaliy topshiriqlar, O‘UR (6 modul, 100 soat), ma’ruza, 12 slayd, 12 + 18 test, rubrika
 │       ├── trich.js        loyiha hujjatlari: pasport, TN1–TN8, manbalar, platforma asoslanishi, titul varaq
-│       ├── store.js        localStorage ombori (v2): sessiya, sozlamalar, a’zolar, progress (mavzu, video, topshiriq, yakuniy sinov), baholar, kontent; migratsiya, JSON import/eksport
+│       ├── secwork.js      Bo‘lim yakunidagi ishlar: har bo‘lim uchun 5 savollik bo‘lim testi va 10 ta amaliy topshiriq
+│       ├── store.js        localStorage ombori (v2): sessiya, sozlamalar, a’zolar, progress (mavzu, video, topshiriq, bo‘lim testi, 10 ta amaliy topshiriq, yakuniy sinov), baholar, kontent; migratsiya, JSON import/eksport
 │       └── app.js          Marshrutlash, qulflash mantiqi, barcha sahifalar, admin paneli
 └── README.md
 ```
 
 **Ma’lumot oqimi:** `data.js` (statik mazmun) → `app.js` (holat + ko‘rinish) ↔ `store.js` (localStorage). Admin test muharriridagi o‘zgarishlar localStorage’da saqlanadi; `data.js` asl nusxa bo‘lib qoladi.
 
-**Qulflash mantiqi:** har bo‘limning shartlari `app.js` dagi `reqs()` funksiyasida. N-bo‘lim faqat (N−1)-bo‘lim «Bo‘limni yakunlash» tugmasi bilan yakunlangach ochiladi. Admin uchun hammasi ochiq; «Talaba rejimida ko‘rish» qulflarni yoqadi.
+**Qulflash mantiqi:** shartlar `app.js` dagi `reqs()` funksiyasida. Har bir bo‘lim (1–6) quyidagilar bajarilgach **avtomatik yakunlanadi** va keyingi bo‘lim ochiladi:
 
-Har bir qadamda umumiy shartlar: **barcha mavzular (tartib bilan) o‘qildi + video ko‘rildi (video bo‘lsa) + amaliy topshiriq yuborildi** (admin videoni yoki topshiriqni olib tashlasa, shart ham olinadi). Qo‘shimcha shartlar:
+1. bo‘limning barcha mavzulari (tartib bilan) o‘qilgan;
+2. **bo‘lim testi** topshirilgan — 5 ta izohli savol, kamida 60% to‘g‘ri javob (test mavzular o‘qilgach ochiladi, natija saqlanadi, qayta ishlash mumkin);
+3. **10 ta amaliy topshiriq** bajarilgan (10/10) — yozma javob, to‘g‘ri variantni tanlash yoki qadamlarni bosqichma-bosqich belgilash; javoblar saqlanadi, kartada `0 / 10` → `10 / 10` hisoblagich.
 
-| Qadam | Qo‘shimcha shart |
+Shartlar bajarilmaguncha keyingi bo‘lim qulflangan va «Keyingi bosqichga o‘tish uchun bo‘lim testini yakunlang va 10 ta amaliy topshiriqni to‘liq bajaring — hozir X/10 bajarilgan» xabari ko‘rsatiladi. Admin uchun hammasi ochiq; «Talaba rejimida ko‘rish» qulflarni yoqadi.
+
+Qo‘shimcha (tavsiya etiladi, qulflamaydi): video, o‘qituvchiga yuboriladigan amaliy topshiriq va bo‘limga xos mashqlar:
+
+| Qadam | Qo‘shimcha (tavsiya) |
 |---|---|
 | 1. Smart ta’lim konsepsiyasi | O‘zlashtirish tasdig‘i |
 | 2. Smart kurs loyihalash | 3 savollik mini-tekshiruv + tasdiq |
@@ -126,7 +133,7 @@ Har bir qadamda umumiy shartlar: **barcha mavzular (tartib bilan) o‘qildi + vi
 | 4. Smart baholash | Test ≥ 60% + moslashtirish mashqi |
 | 5. Smart raqamli muhit | Video-dars ≥ 90% + platforma tasdig‘i |
 | 6. Smart loyiha va himoya | 10 slayd ssenariysi + o‘z-o‘zini baholash + 5 bandli ro‘yxat |
-| Yakuniy sinov | 6 qadam yakunlangan; sertifikat ≥ o‘tish foizi (standart 60%) |
+| Yakuniy sinov | 6 bo‘lim yakunlangan; sertifikat ≥ o‘tish foizi (standart 60%) |
 
 ## Tez-tez o‘zgartiriladigan joylar
 

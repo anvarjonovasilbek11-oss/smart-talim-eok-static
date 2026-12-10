@@ -134,9 +134,9 @@ window.EOK_DATA = (function () {
     { n: 24, m: 'M6', topic: 'Loyihani baholash va sertifikatlash', lec: 2, pr: 1, ind: 1, ctrl: 'Yakuniy', form: 'Yakuniy sinov' }
   ];
   const control = [
-    { type: 'Joriy', weight: 40, color: '#4338ca', text: 'Har mavzu oxirida: so‘rov, keys, test va amaliy topshiriqlar. Formativ xarakterda — xatolar izoh bilan qaytariladi.' },
-    { type: 'Oraliq', weight: 30, color: '#0e7490', text: '7- va 12-mavzulardan so‘ng: interaktiv mini-loyiha hamda LMS / web-platformalar tahlili.' },
-    { type: 'Yakuniy', weight: 30, color: '#d97706', text: '14-mavzu: EO‘K prototipi taqdimoti (8–10 daqiqa) va PDF hisobot, rubrika mezonlari bo‘yicha.' }
+    { type: 'Joriy', weight: 40, color: '#4338ca', text: 'Har mavzu va bo‘lim oxirida: bo‘lim testi va 10 ta amaliy topshiriq. Formativ xarakterda — xatolar izoh bilan qaytariladi.' },
+    { type: 'Oraliq', weight: 30, color: '#0e7490', text: '12- va 18-mavzulardan so‘ng: interaktiv mini-loyiha hamda LMS / web-platformalar tahlili.' },
+    { type: 'Yakuniy', weight: 30, color: '#d97706', text: '24-mavzu: EO‘K prototipi taqdimoti (8–10 daqiqa) va PDF hisobot, rubrika mezonlari bo‘yicha.' }
   ];
   const s2check = [
     { q: 'Kursning umumiy hajmi necha soat?', opts: ['60 soat', '80 soat', '100 soat'], a: 2,

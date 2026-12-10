@@ -48,6 +48,8 @@ window.EOK_STORE = (function () {
       topics: {},   // { secId: [o‘qilgan mavzu id’lari] }
       videos: {},   // { secId: ko‘rilgan vaqt }
       tasks: {},    // { secId: { text, at, status, comment, reviewedAt } }
+      prac: {},     // { secId: { t1: { done, ans, at } } } — 10 ta amaliy topshiriq
+      stest: {},    // { secId: { best, attempts, last, at } } — bo‘lim testi
       final: { best: 0, attempts: 0, history: [], cert: null, request: null }   // request: { at, pct, status: 'pending' | 'approved' }
     };
   }
