@@ -886,6 +886,8 @@
     ['Muassasa', 'Institution', 'Учреждение'],
     ['Innovatsion EO‘K prototipi', 'Innovative e-course prototype', 'Прототип инновационного ЭУК'],
     ['Kurs nomi, muallif F.I.Sh., guruh, ilmiy rahbar. Bir jumlada: kurs nimani hal qiladi.', 'Course title, author’s full name, group, supervisor. In one sentence: what the course solves.', 'Название курса, ФИО автора, группа, научный руководитель. Одним предложением: какую задачу решает курс.'],
+    ['Tizimda hali hisobingiz yo‘qmi? Iltimos,', 'Don’t have an account yet? Please', 'Ещё нет учётной записи? Пожалуйста,'],
+    ['ro‘yxatdan o‘ting', 'sign up', 'зарегистрируйтесь'],
   ];
   const en = {}, ru = {};
   T.forEach(r => { en[r[0]] = r[1]; ru[r[0]] = r[2]; });

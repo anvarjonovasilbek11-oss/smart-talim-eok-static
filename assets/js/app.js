@@ -895,8 +895,7 @@
         ${pwField('pass', 'Parol', { ph: '••••••••' })}
         <button class="btn primary block lg" type="submit">${ic('arrowR')}Kirish</button>
       </form>
-      <div class="or"><span>yoki</span></div>
-      <button class="btn ghost block lg ${ui.loginNoUser ? 'pulse' : ''}" data-action="login-tab" data-tab="register" data-keep="1">${ic('userPlus')}Ro‘yxatdan o‘tish</button>
+      <p class="auth-switch ${ui.loginNoUser ? 'hl' : ''}"><span>Tizimda hali hisobingiz yo‘qmi? Iltimos,</span> <button type="button" class="link-btn" data-action="login-tab" data-tab="register" data-keep="1">ro‘yxatdan o‘ting</button></p>
       ` : t === 'register' ? `
       <form data-form="register" novalidate>
         <label class="fld"><span>Ism-familiya (F.I.Sh.)</span><input name="name" autocomplete="name" placeholder="masalan, Aliyev Jasur Karimovich" value="${esc(ui.regName || '')}" required aria-describedby="reg-note"></label>

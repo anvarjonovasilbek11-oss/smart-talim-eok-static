@@ -2177,3 +2177,14 @@ html.hc .nav-topic.active { outline: 2px solid #ffe600; }
 .lf-contact .lf-mail:hover, .lf-contact .lf-mail:focus-visible { color: var(--indigo); text-decoration-thickness: 2px; }
 html[data-theme="dark"] .lf-contact .lf-mail { color: #a5b4fc; }
 html[data-theme="dark"] .lf-contact .lf-mail:hover { color: #c7d2fe; }
+
+/* v15: kirish oynasi — ro‘yxatdan o‘tishga matnli havola */
+.auth-switch { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line); text-align: center; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.auth-switch .link-btn { display: inline; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--indigo-2); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; border-radius: 4px; }
+.auth-switch .link-btn:hover { color: var(--indigo); text-decoration-thickness: 2px; }
+.auth-switch .link-btn:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.auth-switch.hl { border-top-color: transparent; padding: 12px 14px; border-radius: 12px; background: var(--indigo-soft); }
+html[data-theme="dark"] .auth-switch { color: #cbd5e1; }
+html[data-theme="dark"] .auth-switch .link-btn { color: #a5b4fc; }
+html[data-theme="dark"] .auth-switch .link-btn:hover { color: #c7d2fe; }
+html[data-theme="dark"] .auth-switch.hl { background: rgba(99,102,241,.16); }
