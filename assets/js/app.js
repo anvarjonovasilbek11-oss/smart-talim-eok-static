@@ -1000,6 +1000,8 @@
     S.session = sess;
     ui.loginErr = '';
     ui.route = 'dashboard'; ui.topic = null;
+    /* oldingi foydalanuvchining vaqtinchalik holati (test natijasi, topshiriq xabarlari) yangi sessiyaga o‘tmasin */
+    ui.stest = null; ui.stestDraft = null; ui.ptMsg = null; ui.ptOpen = null; ui.prac = null; ui.navExp = {};
     ST.save();
     if ($('#modal-root').innerHTML) { $('#modal-root').innerHTML = ''; document.body.classList.remove('modal-open'); modalCb = null; modalReturn = null; }
     history.replaceState(null, '', '#dashboard');
