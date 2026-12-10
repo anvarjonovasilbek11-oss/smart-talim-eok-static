@@ -28,6 +28,7 @@ window.EOK_STORE = (function () {
       /* sertifikat shabloni (Admin → Sertifikat) */
       certTitle: 'SERTIFIKAT', certIntro: 'ushbu sertifikat', certBody: 'ga quyidagi kursni muvaffaqiyatli tamomlagani uchun berildi:', certNote: '',
       signerRole: 'Mas’ul shaxs', certTheme: 'indigo',
+      certValidMonths: 12,   // amal qilish muddati (oy); 0 — muddatsiz
       showPct: true, showDate: true, showSteps: true, showId: true, showSeal: true
     };
   }
@@ -47,7 +48,7 @@ window.EOK_STORE = (function () {
       topics: {},   // { secId: [o‘qilgan mavzu id’lari] }
       videos: {},   // { secId: ko‘rilgan vaqt }
       tasks: {},    // { secId: { text, at, status, comment, reviewedAt } }
-      final: { best: 0, attempts: 0, history: [], cert: null }
+      final: { best: 0, attempts: 0, history: [], cert: null, request: null }   // request: { at, pct, status: 'pending' | 'approved' }
     };
   }
 
@@ -94,7 +95,7 @@ window.EOK_STORE = (function () {
       merge('s1', u.progress.s1.opened);
       merge('s3', (u.progress.s3.parts || []).map(x => typeof x === 'number' ? 'l' + (x + 1) : x));
       Object.keys(u.progress.custom || {}).forEach(k => merge(k, u.progress.custom[k].read));
-      u.progress.final = Object.assign({ best: 0, attempts: 0, history: [], cert: null }, u.progress.final || {});
+      u.progress.final = Object.assign({ best: 0, attempts: 0, history: [], cert: null, request: null }, u.progress.final || {});
       u.time = u.time || { total: 0, sec: {} };
       u.time.sec = u.time.sec || {};
       if (u.kind === 'system') return;
@@ -126,14 +127,47 @@ window.EOK_STORE = (function () {
     }
   }
 
+  /* ---------- Sessiya: faqat shu tab (oyna) uchun ----------
+     Sessiya localStorage’ga YOZILMAYDI — u sessionStorage’da saqlanadi va tab/oyna yopilganda brauzer uni o‘chiradi.
+     Qo‘shimcha himoya: sahifa «qayta yuklash» (F5) bilan emas, boshqa yo‘l bilan ochilsa
+     (yopilgan tabni tiklash, brauzerni qayta ochish, manzilni qayta kiritish, tashqi saytdan qaytish) —
+     sessiya bekor qilinadi va kirish oynasi ko‘rsatiladi. Qoida talaba, admin va boshqa barcha rollar uchun bir xil. */
+  const SKEY = KEY + ':session';
+  function navType() {
+    try {
+      const e = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      if (e && e.type) return e.type;            // 'navigate' | 'reload' | 'back_forward' | 'prerender'
+      if (performance.navigation) return performance.navigation.type === 1 ? 'reload' : performance.navigation.type === 2 ? 'back_forward' : 'navigate';
+    } catch (e) { /* */ }
+    return 'navigate';
+  }
+  const validSession = x => !!(x && typeof x === 'object' && (x.role === 'admin' || (x.role === 'student' && typeof x.id === 'string')));
+  function readSession() {
+    try {
+      const raw = sessionStorage.getItem(SKEY);
+      if (!raw) return null;
+      if (navType() !== 'reload') { sessionStorage.removeItem(SKEY); return null; }
+      const x = JSON.parse(raw);
+      return validSession(x) ? x : null;
+    } catch (e) { return null; }
+  }
+  function writeSession(x) {
+    try { if (x) sessionStorage.setItem(SKEY, JSON.stringify(x)); else sessionStorage.removeItem(SKEY); } catch (e) { /* */ }
+  }
+
   const state = load();
+  /* eski versiyalar sessiyani localStorage’da saqlagan — u endi hisobga olinmaydi */
+  state.session = readSession();
   let saveOK = true;
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); saveOK = true; }
+    writeSession(state.session);
+    try { localStorage.setItem(KEY, JSON.stringify(Object.assign({}, state, { session: null }))); saveOK = true; }
     catch (e) { saveOK = false; }
     return saveOK;
   }
+  /* Sessiyani darhol tugatish (sahifadan chiqib, bfcache orqali qaytilganda) */
+  function endSession() { state.session = null; writeSession(null); }
 
   function createUser(id, f) {
     f = f || {};
@@ -195,5 +229,5 @@ window.EOK_STORE = (function () {
     Object.assign(state, d, keep);
   }
 
-  return { state, save, defaultSettings, newProgress, hash, newId, normLogin, createUser, findByLogin, checkPass, resetProgress, exportData, importData, resetAll, isSaveOK: () => saveOK, KEY };
+  return { state, save, endSession, defaultSettings, newProgress, hash, newId, normLogin, createUser, findByLogin, checkPass, resetProgress, exportData, importData, resetAll, isSaveOK: () => saveOK, KEY };
 })();

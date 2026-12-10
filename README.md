@@ -32,6 +32,8 @@ Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin
 - Klaviatura: «Asosiy mazmunga o‘tish» havolasi, ko‘rinadigan fokus ramkalari, modal oynalarda fokus tuzog‘i va fokusni qaytarish, Esc; ARIA: aria-current, aria-pressed/checked, role=progressbar, semantik main/nav/header/aside.
 - Kutilmagan xatolikda tushunarli yo‘riqnoma; progress har o‘zgarishda va sahifadan chiqishda saqlanadi.
 
+**Sessiya xavfsizligi:** sessiya faqat joriy tab uchun (`sessionStorage`) saqlanadi va localStorage’ga yozilmaydi. Tab yoki brauzer oynasi yopilsa, yopilgan tab tiklansa, manzil qayta kiritilsa yoki boshqa saytdan «Orqaga» bilan qaytilsa — sessiya darhol tugaydi va kirish oynasi ochiladi (talaba, admin va barcha rollar uchun bir xil). Faqat F5 (sahifani yangilash) sessiyani saqlaydi. O‘quv progressi va profillar localStorage’da saqlanib qoladi.
+
 **EO‘K standartlari:** har bir qadamda o‘quv maqsadlari va kutiladigan natijalar (Bloom fe’llari bilan), o‘quv sikli (nazariya → video → amaliy topshiriq → nazorat → qayta aloqa) va qadam o‘zlashtirilishi progress-bari.
 
 
@@ -43,7 +45,7 @@ Menyuda: *Kirish va tamoyillar · Kurs dizayni va reja · Nazariya va taqdimot �
 2. **Mavzuga oid video** — faqat tekshirilgan, ochiladigan **o‘zbek tilidagi** o‘quv videolari: Kurs dizayni — «Ta’lim jarayonida pedagogik texnologiyalar» (Andijon davlat texnika instituti), Interaktiv baholash — «Formativ va summativ baholash tizimi» (A. Avloniy nomidagi PMMI), Raqamli muhit — «Moodle tizimida kurs yaratish», Loyiha va himoya — «Zo‘r gapirish sirlari». Mos o‘zbekcha video topilmagan qadamlarda (Kirish va tamoyillar, Nazariya va taqdimot) video bloki ko‘rsatilmaydi va video sharti qo‘yilmaydi — o‘qish matn va amaliy mashqlar asosida. Admin istalgan vaqtda video qo‘shishi yoki almashtirishi mumkin.
 3. **Interaktiv mashqlar** — O‘UR jadvali, 12 slayd, test banki, video-dars simulyatori, rubrika va h.k.
 4. **Amaliy topshiriq** — talaba javob yozib yuboradi yoki «Bajardim» deb tasdiqlaydi; holat (yuborildi / qabul qilindi / qayta ishlash) va o‘qituvchi izohi ko‘rinadi.
-5. **Yakuniy sinov** — barcha 6 qadam yakunlangach ochiladi; 18 savol (har yo‘nalishdan 3 ta), aralashtirib beriladi. Natija o‘tish foizidan (standart 60%) yuqori bo‘lsa — **sertifikat**: F.I.Sh., kurs nomi, foiz, sana, noyob ID (`SE-2026-XXXX-XXXX`); ko‘rish, chop etish / PDF va PNG yuklab olish. Past natijada — «Qayta topshirish» va qaysi mavzularni qayta ko‘rish kerakligi ro‘yxati.
+5. **Yakuniy sinov** — barcha 6 qadam yakunlangach ochiladi; 18 savol (har yo‘nalishdan 3 ta), aralashtirib beriladi. Natija o‘tish foizidan (standart 60%) yuqori bo‘lsa — sertifikat uchun **ariza avtomatik adminga yuboriladi** (holat: «Admin tasdiqlashi kutilmoqda»). Admin tasdiqlagachgina **sertifikat** beriladi: F.I.Sh., kurs nomi, foiz, berilgan sana, amal qilish muddati, noyob ID (`SE-2026-XXXX-XXXX`); ko‘rish, chop etish / PDF va PNG yuklab olish. Past natijada — «Qayta topshirish» va qaysi mavzularni qayta ko‘rish kerakligi ro‘yxati.
 
 **Talaba:** Parametrlar — profil, natijalar (topshiriqlar holati, yakuniy sinov, sertifikat ID) va parolni o‘zgartirish. Yuqori panelda umumiy progress.
 
@@ -54,7 +56,8 @@ Menyuda: *Kirish va tamoyillar · Kurs dizayni va reja · Nazariya va taqdimot �
 - **Amaliy topshiriqlar** — barcha javoblar, filtrlar, holat va izoh qo‘yish.
 - **Test muharriri** — ikki bank: qadam testi va yakuniy sinov savollari.
 - **Baholash va rubrika** — 15 ballik baholash.
-- **Sertifikat** — shablon muharriri va jonli namuna (talaba hali sertifikat olmagan bo‘lsa ham doim ko‘rinadi): sarlavha, ism oldi/ostidagi matn, kurs nomi, izoh, platforma, tashkilot, imzo egasi va lavozimi, o‘tish bali, 4 ta rang mavzusi, foiz/sana/qadamlar/ID/muhr ko‘rinishi; namuna PNG; berilgan sertifikatlar ro‘yxati. Talaba sertifikati aynan shu shablon asosida shakllanadi.
+- **Boshqaruv paneli → «Talabalar»** — ko‘rsatkich ustiga bosilsa barcha talabalar ro‘yxati (qidiruv bilan) ochiladi; talaba ustiga bosilsa uning kartasi: o‘qish holati, natijalar, yakuniy sinov ko‘rsatkichi, sertifikat holati va (kerak bo‘lsa) «Sertifikatni tasdiqlash».
+- **Sertifikat** — «Tasdiqlash kutilayotgan arizalar» ro‘yxati («Tasdiqlash» tugmasi), shablon muharriri va jonli namuna (talaba hali sertifikat olmagan bo‘lsa ham doim ko‘rinadi): sarlavha, ism oldi/ostidagi matn, kurs nomi, izoh, platforma, tashkilot, imzo egasi va lavozimi, o‘tish bali, amal qilish muddati (oy; 0 — muddatsiz), 4 ta rang mavzusi, foiz/sana/qadamlar/ID/muhr ko‘rinishi; namuna PNG; berilgan sertifikatlar ro‘yxati. Sertifikatning pastki qismida talabaning F.I.Sh., berilgan sana va amal qilish muddati avtomatik yoziladi. Talaba sertifikati aynan shu shablon asosida shakllanadi.
 - **Sozlamalar** — platforma nomi, kurs nomi, tashkilot, imzo egasi, o‘tish foizi; JSON eksport/import; kontentni yoki hammasini tiklash.
 
 **O‘z videongizni qo‘shish:** faylni `assets/videos/` papkasiga joylang, GitHub’ga yuklang va Admin → Kurs mazmuni → Video maydoniga `assets/videos/fayl.mp4` deb yozing.
