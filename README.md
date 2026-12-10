@@ -12,7 +12,11 @@ Toza **HTML + CSS + JavaScript** — hech qanday o‘rnatish, `npm install` yoki
 
 ## Kirish ma’lumotlari
 
-Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin**. Talaba oynasida tartib: Login → Parol → «Kirish» → «Ro‘yxatdan o‘tish».
+Saytning birinchi sahifasi — kurs bosh sahifasi: yuqori panel (Kurs haqida, Modullar, Hujjatlar, O‘quv tartibi, Sertifikat; tungi rejim; UZ / EN / RU; o‘ng tomonda **Admin**, **Kirish**, **Ro‘yxatdan o‘tish**), kurs xaritasi va ko‘rsatkichlar, 6 modul kartasi (daraja, mavzu va soat soni), 7 ta o‘quv hujjati kartasi, «Qanday o‘qiladi» bosqichlari, sertifikat namunasi («Kattalashtirish», shartlar, ID bo‘yicha tekshirish), yangiliklarga obuna formasi va ustunli footer.
+
+Kirish, Ro‘yxatdan o‘tish va Admin tugmalari **katta oyna** ochadi: chapda kurs haqida (modullar, o‘quv tartibi, sertifikat shartlari, rollar) yoki admin imkoniyatlari, o‘ngda forma. Admin oynasida «Kirgach darhol ochish» tanlovi bor (Boshqaruv paneli, Sertifikat berish, Baholash, A’zolar, Statistika). Kirishni talab qiladigan har qanday karta (modul, hujjat, bosqich, sertifikat) bosilsa, kirish oynasi ochiladi va tanlangan joy eslab qolinadi — kirgandan (yoki ro‘yxatdan o‘tgandan) keyin foydalanuvchi aynan o‘sha joyga o‘tadi. Tizimga kirgan foydalanuvchi uchun Boshqaruv panelida «O‘quv hujjatlari: tezkor kirish» kartalari hujjatni darhol ochadi (qulflangan bo‘limda — nima qolganini ko‘rsatadi). Obunachilar ro‘yxati: Admin → Sozlamalar.
+
+Kirish oynasida uchta yorliq: **Kirish**, **Ro‘yxatdan o‘tish** va **Admin**.
 
 | Rejim | Qanday ishlaydi |
 |---|---|

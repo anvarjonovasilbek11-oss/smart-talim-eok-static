@@ -163,7 +163,7 @@
       <button class="pref-btn" data-action="a11y-open" aria-haspopup="dialog" aria-label="Ko‘zi ojizlar uchun maxsus imkoniyatlar" title="Maxsus imkoniyatlar">${ic('a11y')}</button>
     </div>`;
   }
-  function refreshPrefUI() { $$('.prefs').forEach(el => { const k = el.className.replace('prefs', '').trim(); el.outerHTML = prefTools(k); }); }
+  function refreshPrefUI() { $$('.prefs').forEach(el => { if (el.classList.contains('lp-prefs')) { el.outerHTML = lpPrefs(); return; } const k = el.className.replace('prefs', '').trim(); el.outerHTML = prefTools(k); }); }
 
   /* ---------- maxsus imkoniyatlar paneli ---------- */
   function a11yBody() {
@@ -565,7 +565,7 @@
     modalSeq++;
     $('#modal-root').innerHTML = `
       <div class="modal-scrim" data-action="modal-close"></div>
-      <div class="modal ${o.tone || ''} ${o.wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal ${o.tone || ''} ${o.wide ? 'wide' : ''} ${o.cls || ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-ic">${ic(o.icon || 'info')}</div>
         <h3 id="modal-title">${esc(o.title)}</h3>
         <div class="modal-body">${o.body || ''}</div>
@@ -695,90 +695,289 @@
     renderShell();
   }
 
-  /* ---------------- LOGIN ---------------- */
+  /* ---------------- MEHMON SAHIFASI va KIRISH OYNASI ----------------
+     Tizimga kirmagan foydalanuvchi: yuqori panel (bo‘limlar, tema, til, Admin / Kirish / Ro‘yxatdan o‘tish),
+     qahramon blok, modullar, o‘quv hujjatlari, o‘quv tartibi, sertifikat, obuna va footer.
+     Kirish talab qiladigan karta bosilganda katta kirish oynasi ochiladi; maqsad (ui.intent) eslab qolinadi
+     va kirgandan keyin foydalanuvchi aynan o‘sha modul / hujjat / sertifikatga o‘tadi. */
+  const LEVELS = ['Boshlang‘ich', 'Boshlang‘ich', 'O‘rta', 'O‘rta', 'Ilg‘or', 'Ilg‘or'];
+  const modRows = i => D.plan.filter(r => r.m === 'M' + (i + 1));
+  const modHours = i => modRows(i).reduce((a, r) => a + r.lec + r.pr + r.ind, 0);
+  const DOCS = () => [
+    { icon: 'compass', t: 'Konseptual asos', d: 'Kurs pasporti, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, o‘quv natijalari va manbalar.', m: 'TN 1–8', route: 'dashboard', sel: '#course-about' },
+    { icon: 'table', t: 'O‘quv-uslubiy reja (O‘UR)', d: '6 modul va 14 mavzu bo‘yicha ma’ruza, amaliy va mustaqil soatlar hamda nazorat turlari.', m: planAll() + ' soat', route: 's1', sel: '#s1-our' },
+    { icon: 'book', t: 'Ma’ruza matni', d: 'To‘rt tamoyil bo‘yicha mualliflik ma’ruzasi: kalit tushunchalar, sxema va jadvallar, nazorat savollari.', m: '6 mavzu', route: 's3', sel: '#topics-s3' },
+    { icon: 'monitor', t: 'Taqdimot', d: '12 slaydli taqdimot: slayd-pleyer, to‘liq ekran rejimi, chop etish va PDF.', m: '12 slayd', route: 's3', sel: '#slides-card' },
+    { icon: 'checks', t: 'Mashq testi', d: 'Savollar bankidan tasodifiy 10 savol, izohli natija va xatolar tahlili.', m: '10 savol · 60%', route: 's4', sel: '#prac-card' },
+    { icon: 'play', t: 'Multimedia va platforma', d: 'O‘zbek tilidagi o‘quv videolari, web-platforma tanlovi va tizim arxitekturasi.', m: 'video · LMS', route: 's5', sel: '#media-card' },
+    { icon: 'file', t: 'Hisobot va himoya', d: 'TATU titul varag‘i, PDF hisobot va himoya baholash rubrikasi.', m: 'titul · PDF', route: 's6', sel: '#report-card' }
+  ];
+  const docWhere = r => r === 'dashboard' ? 'Boshqaruv paneli' : (SECS.find(s => s.id === r) || {}).short || '';
+  /* Hujjat kartalari: mehmon sahifasida ham, Boshqaruv panelida ham (live — qulf holati ko‘rsatiladi) */
+  function docCards(live) {
+    return DOCS().map(d => {
+      const idx = SECS.findIndex(s => s.id === d.route), lock = live && idx >= 0 && !unlocked(idx);
+      return `<button class="doc-card${lock ? ' locked' : ''}" data-action="open-doc" data-route="${d.route}" data-sel="${d.sel}" data-label="${esc(d.t)}">
+        <span class="doc-top"><span class="doc-ic">${ic(d.icon)}</span><span class="doc-tag">${esc(d.m)}</span></span>
+        <b class="doc-t">${esc(d.t)}</b>
+        <span class="doc-d">${esc(d.d)}</span>
+        <span class="doc-foot"><span class="doc-where">${ic(lock ? 'lock' : 'map')}<span>${esc(docWhere(d.route))}</span></span><span class="doc-go"><span>${lock ? 'qulflangan' : 'Ochish'}</span>${ic('arrowR')}</span></span>
+      </button>`;
+    }).join('');
+  }
+  function modCards() {
+    return SECS.map((s, i) => `<button class="mod-card" style="--c:${s.color}" data-action="open-doc" data-route="${s.id}" data-label="${esc(s.title)}">
+        <span class="mod-top"><span class="mod-ic">${ic(s.icon || 'layers')}</span><span class="mod-lv lv${Math.floor(i / 2)}">${LEVELS[i] || ''}</span></span>
+        <span class="mod-n">M${s.num}</span>
+        <b class="mod-t">${esc(s.title)}</b>
+        <span class="mod-d">${esc(s.lead || '')}</span>
+        <span class="mod-meta"><span>${ic('layers')}<b>${modRows(i).length}</b><span>mavzu</span></span><span>${ic('clock')}<b>${modHours(i)}</b><span>soat</span></span></span>
+        <span class="mod-foot"><span>${ic(i ? 'lock' : 'checkCircle')}<span>${i ? 'Oldingi modul yakunlangach ochiladi' : 'Kursni shu moduldan boshlang'}</span></span>${ic('arrowR')}</span>
+      </button>`).join('');
+  }
+  /* «Qanday o‘qiladi» bosqichlari — Boshqaruv paneli va mehmon sahifasi uchun umumiy */
+  const GUIDE = [['topics', 'layers', 'Mavzularni o‘qing', 'Har bir karta to‘liq sahifa bo‘lib ochiladi'], ['video', 'play', 'Videoni ko‘ring', 'So‘ng «Videoni ko‘rdim» deb belgilang'],
+    ['practice', 'checks', 'Interaktiv mashqlar', 'Test, jadval, slaydlar, rubrika'], ['task', 'edit', 'Amaliy topshiriq', 'Javob yozing yoki bajarganingizni tasdiqlang'], ['final', 'award', 'Yakuniy sinov', '']];
+  const guideItems = () => GUIDE.map(([k, icn, t, d]) => `<li><button class="g-btn" data-action="guide-go" data-k="${k}"><span class="g-ic">${ic(icn)}</span><b>${t}</b><em>${d || certPass() + '%+ natija — sertifikat'}</em></button></li>`).join('');
+
+  function lpPrefs() {
+    const dark = PREF.theme === 'dark';
+    return `<div class="prefs lp-prefs" role="group" aria-label="Ko‘rinish sozlamalari">
+      <button class="pref-btn" data-action="theme-toggle" aria-pressed="${dark}" aria-label="${dark ? 'Kunduzgi rejimga o‘tish' : 'Tungi rejimga o‘tish'}" title="${dark ? 'Kunduzgi rejim' : 'Tungi rejim'}">${ic(dark ? 'sun' : 'moon')}</button>
+      <label class="lang-pick no-tr" title="Interfeys tili">${ic('globe')}<span class="sr-only">Interfeys tili</span>
+        <select data-change="lang" aria-label="Interfeys tili / Language / Язык">${LANGS.map(([k]) => `<option value="${k}" ${PREF.lang === k ? 'selected' : ''}>${k.toUpperCase()}</option>`).join('')}</select></label>
+    </div>`;
+  }
+  const lpHead = (icn, kick, title, sub) => `<div class="lp-sh"><span class="lp-kick">${ic(icn)}<span>${kick}</span></span><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>`;
+  const PRINC = () => `<ul class="chips lp-chips"><li>${ic('route')}Adaptivlik</li><li>${ic('compass')}Kontekstuallik</li><li>${ic('message')}Interaktivlik</li><li>${ic('infinity')}Uzluksizlik</li></ul>`;
+
   function renderLogin() {
-    document.body.className = 'is-login';
-    const t = ui.loginTab;
+    document.body.className = 'is-landing';
+    const sample = CERT_SAMPLE(), m = certMonths();
+    const metric = (icn, v, l, t) => `<button class="lp-metric" data-action="lp-scroll" data-t="${t}"><span class="lpm-ic">${ic(icn)}</span><b>${v}</b><span>${l}</span></button>`;
+    const rule = (icn, title, val, d, attrs) => `<button class="lp-rule" ${attrs}><span class="lr-ic">${ic(icn)}</span><span class="lr-t"><b>${title}${val ? ` <em>${val}</em>` : ''}</b><span>${d}</span></span>${ic('arrowR')}</button>`;
+    const navs = [['#lp-about', 'Kurs haqida'], ['#lp-mods', 'Modullar'], ['#lp-docs', 'Hujjatlar'], ['#lp-steps', 'O‘quv tartibi'], ['#lp-cert', 'Sertifikat']];
     $('#app').innerHTML = `
-    <div class="login">
-      <section class="login-art" aria-hidden="false">
-        <svg class="geo" viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#312e81"/></linearGradient>
-            <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#c7d2fe" opacity=".35"/></pattern>
-          </defs>
-          <rect width="600" height="700" fill="url(#lg1)"/>
-          <rect width="600" height="700" fill="url(#dots)"/>
-          <circle cx="470" cy="150" r="150" fill="#6366f1" opacity=".45"/>
-          <circle cx="470" cy="150" r="92" fill="none" stroke="#a5b4fc" stroke-width="1.5" opacity=".6"/>
-          <rect x="-60" y="430" width="330" height="330" rx="44" transform="rotate(-18 105 595)" fill="#10b981" opacity=".55"/>
-          <polygon points="420,520 600,420 600,700 470,700" fill="#f59e0b" opacity=".7"/>
-        </svg>
-        <div class="login-art-inner">
-          <div class="brand light">${ic('grad')}<span>Smart EO‘K</span></div>
-          <div>
-            <h1>Smart ta’lim va o‘qitish tamoyillari</h1>
-            <p>Innovatsion elektron o‘quv kursi prototipi. 6 bosqich, ketma-ket o‘zlashtirish, izohli qayta aloqa va mezonlar asosida baholash.</p>
-            <ul class="chips">
-              <li>${ic('route')}Adaptivlik</li><li>${ic('compass')}Kontekstuallik</li><li>${ic('message')}Interaktivlik</li><li>${ic('infinity')}Uzluksizlik</li>
-            </ul>
+    <div class="lp" id="lp-top">
+      <a class="skip-link" href="#lp-main">Asosiy mazmunga o‘tish</a>
+      <header class="lp-head"><div class="lp-wrap lp-head-in">
+        <button class="lp-brand" data-action="lp-scroll" data-t="#lp-top" aria-label="Smart EO‘K — sahifa boshiga">${ic('grad')}<span>Smart EO‘K</span></button>
+        <nav class="lp-nav" aria-label="Asosiy bo‘limlar">${navs.map(([t, l]) => `<button data-action="lp-scroll" data-t="${t}">${l}</button>`).join('')}</nav>
+        <div class="lp-tools">${lpPrefs()}<span class="lp-sep" aria-hidden="true"></span>
+          <button class="btn ghost sm lp-admin" data-action="auth" data-tab="admin">${ic('shield')}<span>Admin</span></button>
+          <button class="btn ghost sm" data-action="auth" data-tab="student">${ic('user')}<span>Kirish</span></button>
+          <button class="btn primary sm" data-action="auth" data-tab="register">${ic('userPlus')}<span>Ro‘yxatdan o‘tish</span></button>
+        </div>
+      </div></header>
+
+      <main id="lp-main" tabindex="-1">
+        <section class="lp-hero" id="lp-about">
+          <div class="lp-glow" aria-hidden="true"></div>
+          <div class="lp-wrap lp-hero-in">
+            <div class="lp-hero-txt">
+              <span class="lp-eyebrow">${ic('sparkles')}<span>TATU · TRICH · Innovatsion elektron o‘quv kursi</span></span>
+              <h1>Smart ta’lim va o‘qitish tamoyillari</h1>
+              <p class="lp-lead">Adaptiv, kontekstual, interaktiv va uzluksiz ta’lim tamoyillarini amalda o‘rgatuvchi kurs: 6 modul, ketma-ket o‘zlashtirish, izohli testlar, amaliy topshiriqlar va yakuniy sinovdan keyin sertifikat.</p>
+              <div class="lp-cta">
+                <button class="btn primary lg" data-action="auth" data-tab="register">${ic('userPlus')}Kursni boshlash</button>
+                <button class="btn ghost lg" data-action="auth" data-tab="student">${ic('arrowR')}Kirish</button>
+              </div>
+              ${PRINC()}
+            </div>
+            <div class="lp-board">
+              <div class="lp-board-h"><span>${ic('route')}<b>Kurs xaritasi</b></span><em>6 modul · yakuniy sinov</em></div>
+              <ol>${SECS.map((s, i) => `<li><button data-action="open-doc" data-route="${s.id}" data-label="${esc(s.title)}" style="--c:${s.color}"><span class="lb-n">${s.num}</span><span class="lb-t">${esc(s.short)}</span><span class="lb-h"><b>${modHours(i)}</b> <span>soat</span></span></button></li>`).join('')}
+                <li class="fin"><button data-action="open-doc" data-route="final" data-label="Yakuniy sinov va sertifikat"><span class="lb-n">${ic('award')}</span><span class="lb-t">Yakuniy sinov va sertifikat</span><span class="lb-h"><b>${certPass()}%+</b></span></button></li></ol>
+              <span class="lp-float f1">${ic('checkCircle')}<span>Izohli qayta aloqa</span></span>
+              <span class="lp-float f2">${ic('award')}<span>Sertifikat · ID bilan</span></span>
+            </div>
           </div>
-          <p class="foot">TATU · «Ta’limiy resurslarni ishlab chiqish» (TRICH) · Mustaqil topshiriq</p>
+          <div class="lp-wrap"><div class="lp-metrics">
+            ${metric('layers', SECS.length, 'modul', '#lp-mods')}
+            ${metric('book', D.plan.length, 'mavzu', '#lp-docs')}
+            ${metric('clock', planAll(), 'soat o‘quv yuklamasi', '#lp-docs')}
+            ${metric('target', certPass() + '%', 'sertifikat uchun o‘tish bali', '#lp-cert')}
+          </div></div>
+        </section>
+
+        <section class="lp-sec" id="lp-mods"><div class="lp-wrap">
+          ${lpHead('layers', 'Kurs modullari', '6 modul — bir maqsad sari', 'Har bir modulda mavzular, video, interaktiv mashq va amaliy topshiriq bor. Modullar ketma-ket ochiladi: kartani bosing — kirgandan keyin aynan o‘sha modul ochiladi.')}
+          <div class="mod-grid">${modCards()}</div>
+        </div></section>
+
+        <section class="lp-sec alt" id="lp-docs"><div class="lp-wrap">
+          ${lpHead('file', 'O‘quv hujjatlari', 'Loyiha hujjatlari va materiallar', 'Barcha materiallar tegishli bo‘lim ichida joylashgan. Kartani bosing — hujjat o‘z joyida darhol ochiladi.')}
+          <div class="doc-grid">${docCards(false)}</div>
+        </div></section>
+
+        <section class="lp-sec" id="lp-steps"><div class="lp-wrap">
+          ${lpHead('route', 'O‘quv tartibi', 'Qanday o‘qiladi: qadamma-qadam', 'Har bir yo‘nalishda bir xil tartib. Bosqichni bosing — kirgandan keyin joriy qadamdagi o‘sha qism ochiladi.')}
+          <ol class="guide-steps lp-steps">${guideItems()}</ol>
+        </div></section>
+
+        <section class="lp-sec alt" id="lp-cert"><div class="lp-wrap">
+          ${lpHead('award', 'Sertifikat', 'Kursni yakunlang — sertifikat oling', 'Yakuniy sinovdan muvaffaqiyatli o‘tgan talabaga o‘qituvchi tasdig‘idan keyin noyob ID raqamli sertifikat beriladi.')}
+          <div class="lp-cert">
+            <div class="lp-cert-demo" id="lp-cert-demo">
+              <div class="lp-zoom-hit" data-action="cert-zoom" data-t="#lp-cert-demo" title="Sertifikat namunasini kattalashtirish">${certHTML(sample.u, sample.c, { preview: true })}<span class="lp-zoom-badge">${ic('maximize')}<span>Kattalashtirish</span></span></div>
+              <div class="row">
+                <button class="btn primary" data-action="cert-zoom" data-t="#lp-cert-demo">${ic('maximize')}Kattalashtirish</button>
+                <button class="btn ghost" data-action="open-doc" data-route="final" data-label="Yakuniy sinov va sertifikat">${ic('award')}Mening sertifikatim</button>
+              </div>
+            </div>
+            <div class="lp-rules">
+              ${rule('target', 'O‘tish bali', certPass() + '%', 'Yakuniy sinovda shu natijaga erishgan talaba sertifikatga ariza yuboradi.', 'data-action="open-doc" data-route="final" data-label="Yakuniy sinov va sertifikat"')}
+              ${rule('shield', 'O‘qituvchi tasdig‘i', '', 'Ariza admin panelida ko‘rib chiqiladi va tasdiqlangach sertifikat darhol ochiladi.', 'data-action="open-doc" data-route="final" data-label="Yakuniy sinov va sertifikat"')}
+              ${rule('key', 'Noyob ID va tekshirish', '', 'Har bir sertifikatda ID bor — uni quyidagi maydonda tekshirish mumkin.', 'data-action="lp-scroll" data-t="#lp-verify" data-focus="#lp-verify input"')}
+              ${rule('clock', 'Amal qilish muddati', m ? `${m} oy` : 'Muddatsiz', 'Muddat sertifikatning o‘zida ko‘rsatiladi.', 'data-action="cert-zoom" data-t="#lp-cert-demo"')}
+              ${rule('download', 'PDF va PNG', '', 'Sertifikatni chop etish, PDF sifatida saqlash yoki rasm qilib yuklab olish mumkin.', 'data-action="cert-zoom" data-t="#lp-cert-demo"')}
+              <form class="lp-verify" id="lp-verify" data-form="cert-verify-pub" novalidate>
+                <label class="fld"><span>${ic('search')}Sertifikatni tekshirish</span>
+                  <span class="lp-verify-row"><input name="cid" placeholder="SE-2026-XXXX-XXXX" aria-label="Sertifikat ID" autocomplete="off" spellcheck="false" autocapitalize="characters"><button class="btn primary" type="submit">Tekshirish</button></span></label>
+                <div id="lp-verify-res" aria-live="polite"></div>
+              </form>
+            </div>
+          </div>
+        </div></section>
+
+        <section class="lp-sec" id="lp-sub"><div class="lp-wrap"><div class="lp-sub">
+          <div class="lp-sub-txt"><span class="lp-kick light">${ic('send')}<span>Yangiliklar</span></span><h2>Yangi darslar va yangiliklardan xabardor bo‘ling</h2><p>Yangi mavzu, video yoki topshiriq qo‘shilganda birinchilardan bo‘lib bilib oling.</p></div>
+          <form class="lp-sub-f" data-form="subscribe" novalidate>
+            <label class="sr-only" for="lp-email">Email manzil</label>
+            <div class="lp-sub-row"><input id="lp-email" name="email" type="email" autocomplete="email" placeholder="email@manzil.uz" required><button class="btn lp-sub-btn" type="submit">${ic('send')}Obuna bo‘lish</button></div>
+            <p class="lp-sub-msg" id="lp-sub-msg" aria-live="polite">Manzil kurs ma’lumotlari bilan birga shu brauzerda saqlanadi.</p>
+          </form>
+        </div></div></section>
+      </main>
+
+      <footer class="lp-foot"><div class="lp-wrap">
+        <div class="lp-foot-grid">
+          <div class="lf-brand"><span class="lp-brand static">${ic('grad')}<span>Smart EO‘K</span></span>
+            <p>«Smart ta’lim va o‘qitish tamoyillari» — innovatsion elektron o‘quv kursi prototipi.</p>${PRINC()}</div>
+          <div><h3>Bo‘limlar</h3><ul>${SECS.map(s => `<li><button data-action="open-doc" data-route="${s.id}" data-label="${esc(s.title)}">${esc(s.short)}</button></li>`).join('')}<li><button data-action="open-doc" data-route="final" data-label="Yakuniy sinov">Yakuniy sinov</button></li></ul></div>
+          <div><h3>Materiallar</h3><ul>${DOCS().map(d => `<li><button data-action="open-doc" data-route="${d.route}" data-sel="${d.sel}" data-label="${esc(d.t)}">${esc(d.t)}</button></li>`).join('')}</ul></div>
+          <div><h3>Sertifikat</h3><ul>
+            <li><button data-action="lp-scroll" data-t="#lp-cert">Sertifikat shartlari</button></li>
+            <li><button data-action="lp-scroll" data-t="#lp-verify" data-focus="#lp-verify input">Sertifikatni tekshirish</button></li>
+            <li><button data-action="cert-zoom" data-t="#lp-cert-demo">Namunani kattalashtirish</button></li>
+            <li><button data-action="open-doc" data-route="final" data-label="Yakuniy sinov va sertifikat">Mening sertifikatim</button></li></ul></div>
+          <div><h3>Aloqa</h3><ul class="lf-contact">
+            <li>${ic('map')}<span>TATU, Toshkent</span></li>
+            <li>${ic('book')}<span>«Ta’limiy resurslarni ishlab chiqish» (TRICH) fani</span></li>
+            <li>${ic('message')}<span>Savollar bo‘yicha — kurs o‘qituvchisi (admin)</span></li>
+            <li>${ic('a11y')}<span>Maxsus imkoniyatlar paneli tizimga kirgandan keyin ochiladi</span></li></ul></div>
         </div>
-      </section>
-      <section class="login-panel">
-        <div class="login-card">
-          <h2>${t === 'register' ? 'Ro‘yxatdan o‘tish' : t === 'admin' ? 'Admin kirishi' : 'Tizimga kirish'}</h2>
-          <p class="muted">${t === 'register' ? 'Kursni boshlash uchun talaba profilini yarating' : t === 'admin' ? 'Faqat o‘qituvchi (administrator) uchun' : 'Kursga kirish uchun login va parolingizni kiriting'}</p>
-          ${t === 'register' ? '' : `<div class="seg" role="tablist" aria-label="Kirish turi">
-            <button role="tab" aria-selected="${t !== 'admin'}" class="${t !== 'admin' ? 'on' : ''}" data-action="login-tab" data-tab="student">${ic('user')}Talaba</button>
-            <button role="tab" aria-selected="${t === 'admin'}" class="${t === 'admin' ? 'on' : ''}" data-action="login-tab" data-tab="admin">${ic('shield')}Admin</button>
-          </div>`}
-          ${ui.loginErr ? `<div class="form-err" role="alert">${ic('alert')}<span>${ui.loginErr.split('\n').map(esc).join('<br>')}</span></div>` : ''}
-          ${ui.loginNoUser && t === 'student' ? `<div class="no-user" role="status">${ic('userPlus')}<div><b>Hisobingiz yo‘qmi?</b><span>Kursdan foydalanish uchun avval ro‘yxatdan o‘ting — bu bir daqiqa oladi.</span></div><button class="btn primary sm" data-action="login-tab" data-tab="register" data-keep="1">Ro‘yxatdan o‘tish</button></div>` : ''}
-          ${t === 'student' ? `
-          <form data-form="student-login" novalidate>
-            <label class="fld"><span>Login yoki F.I.Sh.</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="masalan, aliyev.jasur" value="${esc(ui.loginPrefill || '')}" required></label>
-            ${pwField('pass', 'Parol', { ph: '••••••••' })}
-            <button class="btn primary block lg" type="submit">${ic('arrowR')}Kirish</button>
-          </form>
-          <div class="or"><span>yoki</span></div>
-          <button class="btn ghost block lg ${ui.loginNoUser ? 'pulse' : ''}" data-action="login-tab" data-tab="register" data-keep="1">${ic('userPlus')}Ro‘yxatdan o‘tish</button>
-          ` : t === 'register' ? `
-          <form data-form="register" novalidate>
-            <label class="fld"><span>Ism-familiya (F.I.Sh.)</span><input name="name" autocomplete="name" placeholder="masalan, Aliyev Jasur Karimovich" value="${esc(ui.regName || '')}" required aria-describedby="reg-note"></label>
-            ${pwField('pass', 'Parol', { ac: 'new-password', ph: `kamida ${PASS_MIN} belgi, harf va raqam`, meter: 'reg-meter' })}
-            ${pwField('pass2', 'Parolni tasdiqlang', { ac: 'new-password', ph: 'parolni qayta kiriting' })}
-            <p class="hint" id="reg-note">${ic('info')}Login avtomatik yaratiladi va kirgach ko‘rsatiladi. Keyingi safar login yoki F.I.Sh. hamda parolingiz bilan kirasiz.</p>
-            <button class="btn primary block lg" type="submit">${ic('userPlus')}Ro‘yxatdan o‘tish va kirish</button>
-          </form>
-          <button class="btn ghost block" data-action="login-tab" data-tab="student">${ic('arrowL')}Kirish oynasiga qaytish</button>
-          ` : `
-          <form data-form="admin-login" novalidate>
-            <label class="fld"><span>Login</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-            ${pwField('pass', 'Parol', { ph: '••••••••' })}
-            <button class="btn primary block lg" type="submit">${ic('shield')}Kirish</button>
-          </form>
-          `}
-          <p class="fine">Ma’lumotlar shu brauzerda (localStorage) saqlanadi.</p>
-          <p class="fine">Xavfsizlik uchun: oyna yoki tab yopilganda tizimdan avtomatik chiqasiz.</p>
-        </div>
-      </section>
+        <div class="lp-foot-bot"><span>© 2026 Smart EO‘K · TATU · TRICH mustaqil topshirig‘i</span><span>Ma’lumotlar shu brauzerda saqlanadi · oyna yopilganda tizimdan avtomatik chiqasiz</span></div>
+      </div></footer>
     </div>`;
   }
 
-  function startSession(sess) {
+  /* Katta kirish oynasi: chapda kurs / rol haqida ma’lumot, o‘ngda Kirish · Ro‘yxatdan o‘tish · Admin */
+  function authInfo(t) {
+    if (t === 'admin') return `<div class="ai-h"><span class="ai-ic">${ic('shield')}</span><div><b>Admin paneli</b><em>O‘qituvchi (administrator) uchun boshqaruv</em></div></div>
+      <ul class="ai-list">
+        <li>${ic('users')}<span><b>A’zolar</b>talabalarni qo‘shish, login va parollarni boshqarish</span></li>
+        <li>${ic('rubric')}<span><b>Baholash</b>amaliy topshiriqlarni rubrika bo‘yicha baholash</span></li>
+        <li>${ic('award')}<span><b>Sertifikatlar</b>arizalarni tasdiqlash va ism-familiya bilan darhol berish</span></li>
+        <li>${ic('edit')}<span><b>Kurs mazmuni</b>bo‘limlar, mavzular, topshiriqlar va savollarni tahrirlash</span></li>
+        <li>${ic('chart')}<span><b>Statistika</b>faollik, natijalar va ma’lumotlar zaxirasi</span></li>
+      </ul>
+      <p class="ai-note">${ic('lock')}<span>Admin login va paroli faqat o‘qituvchida bo‘ladi.</span></p>`;
+    return `<div class="ai-h"><span class="ai-ic">${ic('grad')}</span><div><b>Smart ta’lim va o‘qitish tamoyillari</b><em>Innovatsion elektron o‘quv kursi</em></div></div>
+      <div class="ai-blk"><p class="ai-k">${ic('layers')}Modullar</p><ol class="ai-mods">${SECS.map(s => `<li style="--c:${s.color}"><span>${s.num}</span>${esc(s.short)}</li>`).join('')}</ol></div>
+      <div class="ai-blk"><p class="ai-k">${ic('route')}O‘quv tartibi</p><p class="ai-p">Mavzular → video → interaktiv mashq → amaliy topshiriq. Modullar ketma-ket ochiladi.</p></div>
+      <div class="ai-blk"><p class="ai-k">${ic('award')}Sertifikat shartlari</p><p class="ai-p">Yakuniy sinovda <b>${certPass()}%</b> va undan yuqori natija hamda o‘qituvchi tasdig‘i.</p></div>
+      <div class="ai-blk"><p class="ai-k">${ic('users')}Rollar</p><div class="ai-roles"><span><b>Talaba</b>o‘qiydi, topshiradi, sertifikat oladi</span><span><b>Admin</b>baholaydi, boshqaradi, sertifikat beradi</span></div></div>`;
+  }
+  const ADMIN_DEST = [['dashboard', 'dashboard', 'Boshqaruv paneli'], ['certificate', 'award', 'Sertifikat berish'], ['grading', 'rubric', 'Baholash'], ['members', 'users', 'A’zolar'], ['stats', 'chart', 'Statistika']];
+  function authForm(t) {
+    const it = ui.intent;
+    const tabs = [['student', 'user', 'Kirish'], ['register', 'userPlus', 'Ro‘yxatdan o‘tish'], ['admin', 'shield', 'Admin']];
+    return `<h2 id="auth-title">${t === 'register' ? 'Ro‘yxatdan o‘tish' : t === 'admin' ? 'Admin kirishi' : 'Tizimga kirish'}</h2>
+      <p class="muted">${t === 'register' ? 'Kursni boshlash uchun talaba profilini yarating' : t === 'admin' ? 'Faqat o‘qituvchi (administrator) uchun' : 'Kursga kirish uchun login va parolingizni kiriting'}</p>
+      <div class="seg three auth-tabs" role="tablist" aria-label="Kirish turi">${tabs.map(([k, icn, l]) => `<button role="tab" aria-selected="${t === k}" class="${t === k ? 'on' : ''}" data-action="login-tab" data-tab="${k}">${ic(icn)}${l}</button>`).join('')}</div>
+      ${it && it.label && t !== 'admin' ? `<div class="auth-intent" role="status">${ic('lock')}<span>Kirgandan keyin <b>${esc(it.label)}</b> darhol ochiladi.</span></div>` : ''}
+      ${ui.loginErr ? `<div class="form-err" role="alert">${ic('alert')}<span>${ui.loginErr.split('\n').map(esc).join('<br>')}</span></div>` : ''}
+      ${ui.loginNoUser && t === 'student' ? `<div class="no-user" role="status">${ic('userPlus')}<div><b>Hisobingiz yo‘qmi?</b><span>Kursdan foydalanish uchun avval ro‘yxatdan o‘ting — bu bir daqiqa oladi.</span></div><button class="btn primary sm" data-action="login-tab" data-tab="register" data-keep="1">Ro‘yxatdan o‘tish</button></div>` : ''}
+      ${t === 'student' ? `
+      <form data-form="student-login" novalidate>
+        <label class="fld"><span>Login yoki F.I.Sh.</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="masalan, aliyev.jasur" value="${esc(ui.loginPrefill || '')}" required></label>
+        ${pwField('pass', 'Parol', { ph: '••••••••' })}
+        <button class="btn primary block lg" type="submit">${ic('arrowR')}Kirish</button>
+      </form>
+      <div class="or"><span>yoki</span></div>
+      <button class="btn ghost block lg ${ui.loginNoUser ? 'pulse' : ''}" data-action="login-tab" data-tab="register" data-keep="1">${ic('userPlus')}Ro‘yxatdan o‘tish</button>
+      ` : t === 'register' ? `
+      <form data-form="register" novalidate>
+        <label class="fld"><span>Ism-familiya (F.I.Sh.)</span><input name="name" autocomplete="name" placeholder="masalan, Aliyev Jasur Karimovich" value="${esc(ui.regName || '')}" required aria-describedby="reg-note"></label>
+        ${pwField('pass', 'Parol', { ac: 'new-password', ph: `kamida ${PASS_MIN} belgi, harf va raqam`, meter: 'reg-meter' })}
+        ${pwField('pass2', 'Parolni tasdiqlang', { ac: 'new-password', ph: 'parolni qayta kiriting' })}
+        <p class="hint" id="reg-note">${ic('info')}Login avtomatik yaratiladi va kirgach ko‘rsatiladi. Keyingi safar login yoki F.I.Sh. hamda parolingiz bilan kirasiz.</p>
+        <button class="btn primary block lg" type="submit">${ic('userPlus')}Ro‘yxatdan o‘tish va kirish</button>
+      </form>
+      <button class="btn ghost block" data-action="login-tab" data-tab="student">${ic('arrowL')}Kirish oynasiga qaytish</button>
+      ` : `
+      <form data-form="admin-login" novalidate>
+        <label class="fld"><span>Login</span><input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        ${pwField('pass', 'Parol', { ph: '••••••••' })}
+        <fieldset class="auth-dest"><legend>Kirgach darhol ochish</legend>
+          ${ADMIN_DEST.map(([r, icn, l]) => `<label class="dest"><input type="radio" name="dest" value="${r}" ${(ui.adminDest || 'dashboard') === r ? 'checked' : ''}><span>${ic(icn)}${l}</span></label>`).join('')}
+        </fieldset>
+        <button class="btn primary block lg" type="submit">${ic('shield')}Admin paneliga kirish</button>
+      </form>
+      `}
+      <p class="fine">Ma’lumotlar shu brauzerda (localStorage) saqlanadi.</p>
+      <p class="fine">Xavfsizlik uchun: oyna yoki tab yopilganda tizimdan avtomatik chiqasiz.</p>`;
+  }
+  function openAuth(tab, intent) {
+    if (S.session) return;
+    if (intent !== undefined) ui.intent = intent;
+    ui.loginTab = tab || ui.loginTab || 'student';
+    const root = $('#modal-root'), had = !!root.innerHTML && !!$('#modal-root .auth-m');
+    if (!root.innerHTML) modalReturn = document.activeElement;
+    modalCb = null; modalSeq++;
+    const t = ui.loginTab;
+    const html = `<button class="auth-x" data-action="modal-close" aria-label="Yopish">${ic('x')}</button>
+        <aside class="auth-info ${t === 'admin' ? 'is-admin' : ''}">${authInfo(t)}</aside>
+        <div class="auth-main login-card">${authForm(t)}</div>`;
+    if (had) { const m = $('#modal-root .auth-m'); m.className = `modal auth-m ${t === 'admin' ? 'is-admin' : ''}`; m.innerHTML = html; }
+    else root.innerHTML = `<div class="modal-scrim" data-action="modal-close"></div>
+      <div class="modal auth-m ${t === 'admin' ? 'is-admin' : ''}" role="dialog" aria-modal="true" aria-labelledby="auth-title">${html}</div>`;
+    document.body.classList.add('modal-open');
+    setTimeout(() => { const i = $('#modal-root .auth-main form input:not([type=radio])'); if (i) i.focus(); }, 30);
+  }
+  /* Kirgandan keyin eslab qolingan joyga o‘tish (modul, hujjat, sertifikat yoki «Qanday o‘qiladi» bosqichi) */
+  function goIntent(it) {
+    if (!it) return;
+    if (it.guide) { guideGo(it.guide); return; }
+    if (!it.route) return;
+    if (it.route !== ui.route) navigate(it.route);
+    if (ui.route !== it.route || !it.sel) return;
+    setTimeout(() => {
+      const t = $(it.sel); if (!t) return;
+      const d = t.matches('details') ? t : t.querySelector('details'); if (d) d.open = true;
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1400);
+      if (it.focus) { const f = t.querySelector(it.focus); if (f) f.focus({ preventScroll: true }); }
+    }, 120);
+  }
+
+  function startSession(sess, opts) {
     S.session = sess;
     ui.loginErr = '';
     ui.route = 'dashboard'; ui.topic = null;
     ST.save();
+    if ($('#modal-root').innerHTML) { $('#modal-root').innerHTML = ''; document.body.classList.remove('modal-open'); modalCb = null; modalReturn = null; }
     history.replaceState(null, '', '#dashboard');
     render();
     window.scrollTo(0, 0);
+    const it = ui.intent; ui.intent = null;
+    if (it && !(opts && opts.holdIntent)) goIntent(it);
+    return it;
   }
 
   const firstName = n => { const w = String(n || '').split(' '); return w[1] || w[0]; };
-  function loginFail(msg, prefill) { ui.loginErr = msg; ui.loginPrefill = prefill || ''; renderLogin(); }
+  function loginFail(msg, prefill) { ui.loginErr = msg; ui.loginPrefill = prefill || ''; openAuth(ui.loginTab); }
 
   function studentLogin(form) {
     const login = fv(form, 'login').trim(), pass = fv(form, 'pass');
@@ -834,14 +1033,14 @@
     if (name.length < 5 || !/\s/.test(name)) e.push('Ism va familiyangizni to‘liq kiriting (masalan, Aliyev Jasur).');
     e.push(...passProblems(pass));
     if (pass && pass !== pass2) e.push('Parol va tasdiqlash bir xil emas.');
-    if (e.length) { ui.loginErr = e.join('\n'); ui.regName = name; renderLogin(); return; }
+    if (e.length) { ui.loginErr = e.join('\n'); ui.regName = name; openAuth('register'); return; }
     const login = autoLogin(name);
     const u = ST.createUser(ST.newId(), { name, login, group: '', pass, kind: 'student', lastSeen: Date.now() });
     ui.regName = '';
-    startSession({ role: 'student', id: u.id });
+    const it = startSession({ role: 'student', id: u.id }, { holdIntent: true });
     modal({ icon: 'checkCircle', title: `Xush kelibsiz, ${firstName(u.name)}!`,
       body: `<p>Profilingiz yaratildi. Keyingi safar kirish uchun:</p><div class="login-card-info"><span>Login</span><b class="no-tr">${esc(u.login)}</b><span>yoki F.I.Sh.</span><b class="no-tr">${esc(u.name)}</b></div><p class="hint">${ic('info')}Loginingizni istalgan vaqtda «Parametrlar» bo‘limida ko‘rishingiz mumkin. Kursni 1-qadamdan boshlang.</p>`,
-      confirmText: '1-qadamdan boshlash', cancel: false, onConfirm: () => navigate('s1') });
+      confirmText: it ? 'Davom etish' : '1-qadamdan boshlash', cancel: false, onConfirm: () => (it ? goIntent(it) : navigate('s1')) });
   }
   function restoreForm(name, vals) {
     const f = $(`form[data-form="${name}"]`);
@@ -851,7 +1050,11 @@
 
   function adminLogin(form) {
     const l = fv(form, 'login').trim(), p = fv(form, 'pass');
+    const dest = fv(form, 'dest');
+    if (ADMIN_DEST.some(d => d[0] === dest)) ui.adminDest = dest;
     if (l !== ADMIN_LOGIN || ST.hash(p) !== ADMIN_PASS_HASH) return loginFail('Kirish rad etildi: admin login yoki paroli noto‘g‘ri.');
+    if (dest && dest !== 'dashboard') ui.intent = dest === 'certificate' ? { route: 'certificate', sel: '#cert-quick', focus: 'input[name="name"]' } : { route: dest };
+    ui.adminDest = '';
     toast('Admin paneliga xush kelibsiz.', 'success');
     startSession({ role: 'admin', id: ADMIN_ID, preview: false });
   }
@@ -1174,15 +1377,12 @@
       : p.final.cert ? `<section class="card cert-teaser">${ic('award')}<div><b>Sertifikat olingan${certPctTxt(p.final.cert)}</b><p>ID: ${esc(p.final.cert.id)} · ${fmtDate(p.final.cert.at)}</p></div><button class="btn primary" data-action="go" data-to="final">Ko‘rish</button></section>`
       : certPending(p) ? `<section class="card cert-teaser wait">${ic('clock')}<div><b>Admin tasdiqlashi kutilmoqda</b><p>Sertifikat arizangiz yuborilgan · natija ${p.final.request.pct}%.</p></div><button class="btn ghost" data-action="go" data-to="final">Batafsil</button></section>`
       : finalUnlocked(p) ? `<section class="card cert-teaser">${ic('flag')}<div><b>Yakuniy sinov ochildi</b><p>${certPass()}% va undan yuqori natija — sertifikat.</p></div><button class="btn primary" data-action="go" data-to="final">Boshlash</button></section>` : '';
+    const docsQuick = `<section class="card" id="docs-quick">
+      <div class="card-h"><h2>${ic('file')}O‘quv hujjatlari: tezkor kirish</h2><span class="muted">Kartani bosing — hujjat o‘z bo‘limida darhol ochiladi</span></div>
+      <div class="doc-grid">${docCards(true)}</div></section>`;
     const guide = adminMode ? '' : `<section class="card guide">
       <div class="card-h"><h2>${ic('route')}Qanday o‘qiladi: qadamma-qadam</h2><span class="muted">Har bir yo‘nalishda bir xil tartib</span></div>
-      <ol class="guide-steps">
-        <li><button class="g-btn" data-action="guide-go" data-k="topics"><span class="g-ic">${ic('layers')}</span><b>Mavzularni o‘qing</b><em>Har bir karta to‘liq sahifa bo‘lib ochiladi</em></button></li>
-        <li><button class="g-btn" data-action="guide-go" data-k="video"><span class="g-ic">${ic('play')}</span><b>Videoni ko‘ring</b><em>So‘ng «Videoni ko‘rdim» deb belgilang</em></button></li>
-        <li><button class="g-btn" data-action="guide-go" data-k="practice"><span class="g-ic">${ic('checks')}</span><b>Interaktiv mashqlar</b><em>Test, jadval, slaydlar, rubrika</em></button></li>
-        <li><button class="g-btn" data-action="guide-go" data-k="task"><span class="g-ic">${ic('edit')}</span><b>Amaliy topshiriq</b><em>Javob yozing yoki bajarganingizni tasdiqlang</em></button></li>
-        <li><button class="g-btn" data-action="guide-go" data-k="final"><span class="g-ic">${ic('award')}</span><b>Yakuniy sinov</b><em>${certPass()}%+ natija — sertifikat</em></button></li>
-      </ol>
+      <ol class="guide-steps">${guideItems()}</ol>
     </section>`;
 
     const gr = !adminMode ? S.grades[u.id] : null;
@@ -1192,7 +1392,7 @@
       ${gr.comment ? `<div class="callout indigo"><b>Izoh.</b> ${esc(gr.comment)}</div>` : ''}
     </section>` : '';
 
-    return `<div class="page">${hero}${stats}${cert}${gradeCard}${aboutEmbed()}${road}${ourEmbed(false)}${guide}${extra}${map}</div>`;
+    return `<div class="page">${hero}${stats}${cert}${gradeCard}${aboutEmbed()}${road}${ourEmbed(false)}${guide}${docsQuick}${extra}${map}</div>`;
   }
   function adminAvg() {
     const st = students();
@@ -1519,7 +1719,8 @@
 
   /* «Qanday o‘qiladi» kartalari: talabaning joriy (ochiq, hali yakunlanmagan) qadamidagi tegishli qismga olib boradi */
   const GUIDE_PRACTICE = { s1: '.ack', s2: '.mcheck', s3: '#slides-card', s4: '#quiz-box', s5: '#media-card', s6: '#report-card' };
-  function guideGo(kind) {
+  function guideGo(kind, label) {
+    if (!S.session) { ui.loginErr = ''; openAuth('student', { guide: kind, label: label || '' }); return; }
     const p = prog();
     if (kind === 'final') { navigate('final'); window.scrollTo({ top: 0 }); return; }
     const open = SECS.filter((s, i) => unlocked(i, p));
@@ -2508,6 +2709,7 @@
         <button class="btn primary" data-action="print">${ic('printer')}Chop etish / PDF saqlash</button>
         <button class="btn ghost" data-action="cert-png"${opts.uid ? ` data-uid="${esc(opts.uid)}"` : ''}${opts.mid ? ` data-mid="${esc(opts.mid)}"` : ''}>${ic('download')}PNG yuklab olish</button>
         <button class="btn ghost" data-action="copy-cert" data-cid="${esc(c.id)}">${ic('copy')}ID ni nusxalash</button>
+        <button class="btn ghost cz-btn" data-action="cert-zoom">${ic('maximize')}Kattalashtirish</button>
       </div>`}
     </section>`;
   }
@@ -2626,7 +2828,7 @@
     d = d || { name: '', at: Date.now(), valid: certMonths() ? addMonths(Date.now(), certMonths()) : null };
     const c = { id: 'SE-' + new Date().getFullYear() + '-YANGI-0000', at: isNaN(d.at) ? Date.now() : d.at, validUntil: d.valid && !isNaN(d.valid) ? d.valid : null, pct: null,
       name: d.name || 'Ism Familiya', course: d.course || '', note: d.note || '', direct: true, manual: !d.uid };
-    return `<p class="cq-cap">${ic('eye')}Oldindan ko‘rish — kiritilgan ma’lumotlar darhol shu yerda ko‘rinadi</p>` + certHTML({ name: c.name }, c, { noActions: true });
+    return `<p class="cq-cap">${ic('eye')}<span>Oldindan ko‘rish — kiritilgan ma’lumotlar darhol shu yerda ko‘rinadi</span><button type="button" class="btn ghost sm cq-zoom" data-action="cert-zoom" data-t="#cq-prev">${ic('maximize')}Kattalashtirish</button></p>` + certHTML({ name: c.name }, c, { noActions: true });
   }
   function quickCertCard(users) {
     const now = Date.now(), m = certMonths();
@@ -3230,6 +3432,11 @@
         ${stat('checks', 'Savollar', questions().length + finalQs().length, `${questions().length} test + ${finalQs().length} yakuniy`, { action: 'go', to: 'editor' })}
         ${stat('database', 'Hajm', (size / 1024).toFixed(1) + ' KB', ST.isSaveOK() ? 'saqlash ishlayapti' : 'saqlashda xato!', { action: 'scroll-to', target: '[data-action="data-export"]' })}
       </section>
+      <section class="card" id="subs-card">
+        <div class="card-h"><h2>${ic('send')}Yangiliklarga obuna bo‘lganlar</h2><span class="muted">${(S.subs || []).length} ta · bosh sahifadagi forma orqali</span></div>
+        ${(S.subs || []).length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Email</th><th>Sana</th></tr></thead><tbody>${S.subs.slice().reverse().map(x => `<tr><td class="no-tr">${esc(x.email)}</td><td>${fmtDate(x.at)}</td></tr>`).join('')}</tbody></table></div>`
+          : `<div class="empty">${ic('send')}<b>Hali obunachi yo‘q</b><span>Bosh sahifadagi «Obuna bo‘lish» formasi to‘ldirilganda manzillar shu yerda ko‘rinadi.</span></div>`}
+      </section>
       <section class="card">
         <div class="card-h"><h2>${ic('settings')}Platforma va sertifikat</h2><span class="muted">Sertifikat, menyu va bosh sahifada ko‘rinadi</span></div>
         <form data-form="config" novalidate>
@@ -3402,7 +3609,19 @@
       if (cb && cb() === false) return;
       if (seq === modalSeq) closeModal();
     },
-    'login-tab': el => { const keep = el.dataset.keep && ui.loginNoUser ? ui.loginPrefill : ''; ui.loginTab = el.dataset.tab; ui.loginErr = ''; ui.loginNoUser = false; ui.loginPrefill = ''; ui.regName = keep && /\s/.test(keep.trim()) ? keep.trim() : ''; renderLogin(); const i = $('.login-card form input'); if (i) i.focus(); },
+    'login-tab': el => { const keep = el.dataset.keep && ui.loginNoUser ? ui.loginPrefill : ''; ui.loginTab = el.dataset.tab; ui.loginErr = ''; ui.loginNoUser = false; ui.loginPrefill = ''; ui.regName = keep && /\s/.test(keep.trim()) ? keep.trim() : ''; openAuth(ui.loginTab); },
+    'auth': el => { ui.loginErr = ''; ui.loginNoUser = false; openAuth(el.dataset.tab || 'student', null); },
+    'open-doc': el => { const it = { route: el.dataset.route, sel: el.dataset.sel || '', label: el.dataset.label || '' }; if (!S.session) { ui.loginErr = ''; openAuth('student', it); } else goIntent(it); },
+    'lp-scroll': el => {
+      const t = $(el.dataset.t); if (!t) return;
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (el.dataset.focus) { const f = $(el.dataset.focus); if (f) setTimeout(() => f.focus({ preventScroll: true }), 400); }
+    },
+    'cert-zoom': el => {
+      const root = el.dataset.t ? $(el.dataset.t) : el.closest('.cert2-wrap');
+      const c = root && root.querySelector('.cert2'); if (!c) return;
+      modal({ icon: 'award', cls: 'xl', title: 'Sertifikat — kattalashtirilgan ko‘rinish', body: `<div class="cert-zoom">${c.outerHTML}</div>`, cancelText: 'Yopish' });
+    },
     'pw-eye': el => {
       const inp = el.parentElement.querySelector('input');
       const show = inp.type === 'password';
@@ -3480,7 +3699,7 @@
           toast(all ? 'Barcha ma’lumotlar o‘chirildi.' : 'Kontent standart holatga qaytarildi.', 'success');
         } });
     },
-    'logout': () => modal({ icon: 'logout', title: 'Tizimdan chiqasizmi?', body: '<p>Progressingiz saqlanadi. Qayta kirganda shu joydan davom etasiz.</p>', confirmText: 'Chiqish', onConfirm: () => { stopVideo(true); setCtr(false); ST.save(); S.session = null; ST.save(); ui.loginTab = 'student'; history.replaceState(null, '', '#'); render(); } }),
+    'logout': () => modal({ icon: 'logout', title: 'Tizimdan chiqasizmi?', body: '<p>Progressingiz saqlanadi. Qayta kirganda shu joydan davom etasiz.</p>', confirmText: 'Chiqish', onConfirm: () => { stopVideo(true); setCtr(false); ST.save(); S.session = null; ST.save(); ui.loginTab = 'student'; ui.intent = null; history.replaceState(null, '', '#'); render(); } }),
     'toggle-collapse': () => { S.ui.collapsed = !S.ui.collapsed; ST.save(); $('.shell').classList.toggle('collapsed', S.ui.collapsed); updateSidebar(); },
     'open-drawer': () => { ui.drawer = true; $('.shell').classList.add('drawer-open'); },
     'close-drawer': () => { ui.drawer = false; $('.shell').classList.remove('drawer-open'); },
@@ -3583,7 +3802,7 @@
     'slide-next': () => goSlide(ui.slide + 1),
     'slide-go': el => goSlide(Number(el.dataset.i)),
     'slide-full': () => toggleFull(),
-    'guide-go': el => guideGo(el.dataset.k),
+    'guide-go': el => { const b = el.querySelector('b'); guideGo(el.dataset.k, b ? b.textContent : ''); },
     'prac-new': () => { practiceNew(); renderView(); const c = $('#prac-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     'print-doc': el => printDoc(el.dataset.doc),
 
@@ -3741,7 +3960,7 @@
     input: new Set(['cq-live', 'st-q', 'stl-q', 'task-q', 'cert-q', 'grade-num', 'cert-live'])
   };
   /* Talaba faqat o‘z o‘qish jarayoni va o‘z login/paroliga tegishli formalarni yubora oladi */
-  const STUDENT_FORMS = new Set(['student-login', 'register', 'admin-login', 'task', 'final', 'pass-change', 'login-change', 'self', 's2-q', 'practice', 'report-info']);
+  const STUDENT_FORMS = new Set(['subscribe', 'cert-verify-pub', 'student-login', 'register', 'admin-login', 'task', 'final', 'pass-change', 'login-change', 'self', 's2-q', 'practice', 'report-info']);
   function denied(kind, name) {
     if (kind === 'form' && !isAdmin() && S.session && !STUDENT_FORMS.has(name)) { toast('Bu amal faqat Admin (o‘qituvchi) uchun ruxsat etilgan.', 'warn', 'Ruxsat yo‘q'); return true; }
     if (!ADMIN_ONLY[kind].has(name) || isAdmin()) return false;
@@ -3964,6 +4183,25 @@
       toast(`Sertifikat berildi: ${r.c.name}. ID: ${r.c.id}`, 'success', 'Sertifikat berildi');
       openCertView(id, r.c.manual ? r.c.mid : '');
     }
+    else if (k === 'subscribe') {
+      const em = clean(fv(f, 'email')).toLowerCase(), out = $('#lp-sub-msg');
+      if (!out) return;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { out.className = 'lp-sub-msg err'; out.innerHTML = `${ic('alert')}<span>Email manzilini to‘g‘ri kiriting (masalan, ism@example.com).</span>`; f.elements.email.focus(); return; }
+      S.subs = Array.isArray(S.subs) ? S.subs : [];
+      const had = S.subs.some(x => x.email === em);
+      if (!had) S.subs.push({ email: em, at: Date.now() });
+      ST.save(); f.reset();
+      out.className = 'lp-sub-msg ok';
+      out.innerHTML = `${ic('checkCircle')}<span>${had ? 'Bu manzil allaqachon obuna bo‘lgan.' : 'Rahmat! Manzilingiz obunachilar ro‘yxatiga qo‘shildi.'}</span>`;
+    }
+    else if (k === 'cert-verify-pub') {
+      const id = fv(f, 'cid').trim(), r = findCert(id), box = $('#lp-verify-res');
+      if (!box) return;
+      if (!id) { box.innerHTML = `<div class="vr no">${ic('alert')}<div><b>Sertifikat ID ni kiriting.</b></div></div>`; return; }
+      if (!r) { box.innerHTML = `<div class="vr no">${ic('xCircle')}<div><b>Sertifikat topilmadi</b><span>ID raqamini tekshirib, qayta kiriting.</span></div></div>`; return; }
+      const exp = certExpired(r.c);
+      box.innerHTML = `<div class="vr ${exp ? 'warn' : 'ok'}">${ic(exp ? 'alert' : 'checkCircle')}<div><b>${exp ? 'Sertifikat haqiqiy, lekin muddati o‘tgan' : 'Sertifikat haqiqiy'}</b><span><span class="no-tr">${esc(r.c.name || r.u.name)}</span> · ${fmtDate(r.c.at)} · ${esc(certValidTxt(r.c))}</span></div></div>`;
+    }
     else if (k === 'cert-check') {
       const id = fv(f, 'cid').trim(), r = findCert(id), box = $('#cert-check-res');
       if (!box) return;
@@ -4113,8 +4351,17 @@
       const { base, topic } = parseRoute(location.hash);
       if (routeAllowed(base)) { ui.route = base; ui.topic = topic && topicOpen(base, topic) ? topic : null; if (ui.topic) markTopicRead(base, ui.topic); }
       history.replaceState(null, '', '#' + curPath());
-    } else if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    } else if (location.hash) {
+      /* Kirmagan foydalanuvchi to‘g‘ridan-to‘g‘ri bo‘lim havolasini ochsa — maqsad eslab qolinadi va kirish oynasi ochiladi */
+      const { base } = parseRoute(location.hash);
+      history.replaceState(null, '', location.pathname + location.search);
+      if (base && base !== 'dashboard') {
+        const sec = SECS.find(s => s.id === base);
+        ui.bootAuth = ADMIN_ROUTES.includes(base) ? ['admin', { route: base }] : ['student', { route: base, label: sec ? sec.title : base === 'final' ? 'Yakuniy sinov' : '' }];
+      }
+    }
     render();
     translateAll();
+    if (ui.bootAuth) { openAuth(ui.bootAuth[0], ui.bootAuth[1]); ui.bootAuth = null; }
   })();
 })();

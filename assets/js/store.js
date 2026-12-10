@@ -33,7 +33,7 @@ window.EOK_STORE = (function () {
     };
   }
   function defaults() {
-    return { version: VERSION, session: null, users: {}, grades: {}, questions: null, finalQuestions: null, content: emptyContent(), settings: defaultSettings(), manualCerts: [], ui: { collapsed: false } };
+    return { version: VERSION, session: null, users: {}, grades: {}, questions: null, finalQuestions: null, content: emptyContent(), settings: defaultSettings(), manualCerts: [], subs: [], ui: { collapsed: false } };
   }
 
   function newProgress() {
@@ -116,6 +116,7 @@ window.EOK_STORE = (function () {
     if (!Array.isArray(s.questions)) s.questions = null;
     /* Admin tezkor bergan, ro‘yxatda yo‘q shaxslarga sertifikatlar */
     s.manualCerts = Array.isArray(s.manualCerts) ? s.manualCerts.filter(c => c && c.id && c.name) : [];
+    s.subs = Array.isArray(s.subs) ? s.subs.filter(x => x && typeof x.email === 'string' && x.email.includes('@')).map(x => ({ email: x.email, at: Number(x.at) || Date.now() })) : [];
     return migrate(s);
   }
 
@@ -209,13 +210,13 @@ window.EOK_STORE = (function () {
 
   /* JSON eksport: sessiya va UI sozlamalarisiz */
   function exportData() {
-    return { app: 'smart-talim-eok', version: VERSION, exportedAt: new Date().toISOString(), settings: state.settings, users: state.users, grades: state.grades, questions: state.questions, finalQuestions: state.finalQuestions, content: state.content, manualCerts: state.manualCerts || [] };
+    return { app: 'smart-talim-eok', version: VERSION, exportedAt: new Date().toISOString(), settings: state.settings, users: state.users, grades: state.grades, questions: state.questions, finalQuestions: state.finalQuestions, content: state.content, manualCerts: state.manualCerts || [], subs: state.subs || [] };
   }
 
   /* JSON import: tekshiradi, keyin joriy holatni almashtiradi (sessiya saqlanadi) */
   function importData(d) {
     if (!d || typeof d !== 'object' || d.app !== 'smart-talim-eok' || typeof d.users !== 'object') throw new Error('Fayl Smart EO‘K eksporti emas.');
-    const n = normalize({ version: d.version || 1, users: d.users, grades: d.grades, questions: d.questions, finalQuestions: d.finalQuestions, content: d.content, settings: d.settings, manualCerts: d.manualCerts });
+    const n = normalize({ version: d.version || 1, users: d.users, grades: d.grades, questions: d.questions, finalQuestions: d.finalQuestions, content: d.content, settings: d.settings, manualCerts: d.manualCerts, subs: d.subs });
     const keep = { session: state.session, ui: state.ui };
     Object.keys(state).forEach(k => { delete state[k]; });
     Object.assign(state, n, keep);
