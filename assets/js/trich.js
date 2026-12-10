@@ -1,6 +1,6 @@
 /* ==========================================================
    TRICH loyiha hujjatlari: «Ta’limiy resurslarni ishlab chiqish» fani bo‘yicha
-   15 ballik mustaqil ta’lim topshirig‘i — «Innovatsion elektron o‘quv kursini (EO‘K)
+   mustaqil ta’lim topshirig‘i — «Innovatsion elektron o‘quv kursini (EO‘K)
    loyihalash va prototipini yaratish».
    Bu faylda kurs pasporti, konseptual asos, TN 1–8, manbalar, platforma asoslanishi,
    hisobot tuzilmasi va titul varaq ma’lumotlari saqlanadi (app.js ularni ko‘rsatadi).
@@ -10,23 +10,23 @@ window.EOK_TRICH = (function () {
 
   /* 6 ta talab → platformadagi joyi (himoyada «talablar xaritasi» sifatida ko‘rsatiladi) */
   const reqs = [
-    { n: 1, ball: 2, title: 'Konseptual asos', route: 'about', icon: 'compass',
+    { n: 1, title: 'Konseptual asos', route: 'about', icon: 'compass',
       what: 'Fan va mavzu, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, TN 1–8, ilmiy-metodik manbalar.',
       also: [['s1', '1-qadam: Kirish va tamoyillar']] },
-    { n: 2, ball: 2, title: 'O‘quv-metodik reja (O‘UR)', route: 'our', icon: 'table',
-      what: '6 modul, 14 mavzu, 100 soat (ma’ruza / amaliy / mustaqil), nazorat turlari va 15 ballik taqsimot.',
+    { n: 2, title: 'O‘quv-metodik reja (O‘UR)', route: 'our', icon: 'table',
+      what: '6 modul, 14 mavzu, 100 soat (ma’ruza / amaliy / mustaqil), nazorat turlari va baholash shakllari.',
       also: [['s2', '2-qadam: interaktiv O‘UR va mini-tekshiruv']] },
-    { n: 3, ball: 3, title: 'Nazariy material va taqdimot', route: 'present', icon: 'monitor',
+    { n: 3, title: 'Nazariy material va taqdimot', route: 'present', icon: 'monitor',
       what: 'Mualliflik ma’ruzasi (kalit tushunchalar, sxema/jadval, xulosa, nazorat savollari) va 12 slaydli interaktiv taqdimot.',
       also: [['s3', '3-qadam: ma’ruza mavzulari']] },
-    { n: 4, ball: 3, title: 'Interaktiv modul va test banki', route: 'practice', icon: 'checks',
+    { n: 4, title: 'Interaktiv modul va test banki', route: 'practice', icon: 'checks',
       what: '12 + 18 = 30 ta izohli test savoli, 60% o‘tish bali, natijani hisoblash va xatolar tahlili, moslashtirish mashqi, amaliy topshiriqlar admin tekshiruvi bilan.',
       also: [['s4', '4-qadam: izohli test va moslashtirish'], ['final', 'Yakuniy sinov (18 savol)']] },
-    { n: 5, ball: 2, title: 'Multimedia va platforma', route: 'media', icon: 'play',
+    { n: 5, title: 'Multimedia va platforma', route: 'media', icon: 'play',
       what: 'O‘zbek tilidagi o‘quv video namunalari, web-platforma texnologiyasi tanlovining asoslanishi va arxitekturasi.',
       also: [['s5', '5-qadam: video-pleyer va LMS taqqoslash']] },
-    { n: 6, ball: 3, title: 'Prototip, hisobot va himoya', route: 'report', icon: 'award',
-      what: 'TATU titul varag‘i, «TRICH_Mustaqil_Familiya_Guruh.pdf» hisobot generatori, 8–10 daqiqalik himoya rejasi va 15 ballik mezonlar.',
+    { n: 6, title: 'Prototip, hisobot va himoya', route: 'report', icon: 'award',
+      what: 'TATU titul varag‘i, «TRICH_Mustaqil_Familiya_Guruh.pdf» hisobot generatori, 8–10 daqiqalik himoya rejasi va baholash mezonlari.',
       also: [['s6', '6-qadam: himoya ssenariysi va o‘zini baholash']] }
   ];
 
@@ -40,7 +40,7 @@ window.EOK_TRICH = (function () {
       ['Tuzilmasi', '6 modul (qadam), 14 mavzu, yakuniy sinov va sertifikat'],
       ['Ta’lim shakli', 'Aralash (blended) ta’lim: onlayn EO‘K + auditoriya mashg‘ulotlari'],
       ['Til', 'O‘zbek tili (lotin yozuvi); interfeys — UZ / EN / RU'],
-      ['Baholash', '15 ballik rubrika; testlarda o‘tish bali 60%; sertifikat admin tasdig‘i bilan'],
+      ['Baholash', 'Mezonlar asosidagi rubrika; testlarda o‘tish bali 60%; sertifikat admin tasdig‘i bilan'],
       ['Platforma', 'Web-platforma (HTML5 + CSS3 + JavaScript SPA), Moodle’ga SCORM/HTML paket sifatida joylash mumkin']
     ],
     concept: 'Kurs «Smart ta’lim» konsepsiyasiga tayanadi: ta’lim jarayoni o‘quvchining darajasi, ehtiyoji va sur’atiga moslashadi (adaptivlik), real kasbiy vaziyatlar bilan bog‘lanadi (kontekstuallik), faol harakat va tezkor qayta aloqa orqali kechadi (interaktivlik) hamda istalgan vaqt, joy va qurilmada davom etadi (uzluksizlik). Kursning o‘zi ham shu to‘rt tamoyil asosida qurilgan: talaba o‘rganayotgan tamoyillarni bevosita EO‘K interfeysida his qiladi («o‘qitayotgan narsasini o‘zi namoyish etuvchi kurs»).',
@@ -68,7 +68,7 @@ window.EOK_TRICH = (function () {
       { code: 'TN5', bloom: 'Yaratish', text: 'Izohli test topshiriqlari va formativ qayta aloqa beruvchi test banki tuzadi.', el: '12 + 18 savolli izohli test banki, mashq testi', assess: 'Test (o‘tish bali 60%), xatolar tahlili' },
       { code: 'TN6', bloom: 'Baholash', text: 'Talaba ishini mezonlar (rubrika) asosida baholaydi va asosli izoh beradi.', el: 'Amaliy topshiriqlar, admin baho va izoh oqimi, rubrika', assess: 'Amaliy topshiriqlar (0–5 baho + izoh)' },
       { code: 'TN7', bloom: 'Baholash', text: 'O‘quv video va LMS / web-platformani texnik-pedagogik mezonlar bo‘yicha tanlaydi va asoslaydi.', el: 'O‘zbekcha video-darslar, platformalar taqqoslash jadvali', assess: 'Platforma tahlili (oraliq nazorat)' },
-      { code: 'TN8', bloom: 'Yaratish', text: 'EO‘K prototipini ishlab chiqadi, hisobotni rasmiylashtiradi va 8–10 daqiqada himoya qiladi.', el: 'Ishlaydigan prototip, hisobot generatori, himoya rejasi', assess: 'Yakuniy nazorat: taqdimot + PDF hisobot (15 ball)' }
+      { code: 'TN8', bloom: 'Yaratish', text: 'EO‘K prototipini ishlab chiqadi, hisobotni rasmiylashtiradi va 8–10 daqiqada himoya qiladi.', el: 'Ishlaydigan prototip, hisobot generatori, himoya rejasi', assess: 'Yakuniy nazorat: taqdimot + PDF hisobot (rubrika)' }
     ],
     sources: [
       'Arshavskiy M. Instructional Design for ELearning: Essential Guide to Creating Successful eLearning Courses. — CreateSpace, 2013. — 296 p.',

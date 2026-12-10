@@ -24,17 +24,17 @@ Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin
 
 ## TRICH mustaqil ta’lim topshirig‘i: 6 talab → platformada
 
-«Ta’limiy resurslarni ishlab chiqish» fani, 15 ballik topshiriq «Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish». Menyudagi **«TRICH loyiha hujjatlari»** guruhi har ikki rol uchun ochiq (qulflanmaydi):
+«Ta’limiy resurslarni ishlab chiqish» fani bo‘yicha mustaqil ta’lim topshirig‘i «Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish». Menyudagi **«TRICH loyiha hujjatlari»** guruhi har ikki rol uchun ochiq (qulflanmaydi):
 
-| № | Talab (ball) | Sahifa | Mazmuni |
+| № | Talab | Sahifa | Mazmuni |
 |---|---|---|---|
 | — | Talablar xaritasi | `#trich` | 6 talab, har biri qayerda bajarilgani, himoyani shu yerdan boshlash |
-| 1 | Konseptual asos (2) | `#about` | Fan va mavzu, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, TN1–TN8 (Blum darajasi, EO‘K elementi, baholash mezoni), manbalar: Arshavskiy, Pozilova, Horton & Horton, Solnishkova va boshqalar |
-| 2 | O‘UR (2) | `#our` | 6 modul, 14 mavzu, 100 soat (30 ma’ruza / 30 amaliy / 40 mustaqil), 15 ballik taqsimot (2/2/3/3/2/3), nazorat turlari; chop etish / PDF |
-| 3 | Nazariy material va taqdimot (3) | `#present` | 6 mavzuli mualliflik ma’ruzasi (kalit tushunchalar, sxema / jadval, xulosa, nazorat savollari) + 12 slaydli pleyer (← →, to‘liq ekran, chop etish) |
-| 4 | Interaktiv modul va test banki (3) | `#practice` | 12 + 18 = 30 izohli savol; mashq testi: tasodifiy 10 savol, o‘tish bali 60%, natija va xatolar tahlili; amaliy topshiriqlar admin tomonidan 0–5 ball + izoh bilan baholanadi |
-| 5 | Multimedia va platforma (2) | `#media` | O‘zbek tilidagi o‘quv videolari, web-platforma (SPA) tanlovining asoslanishi, arxitektura, LMS taqqoslash |
-| 6 | Hisobot va himoya (3) | `#report` | TATU titul varag‘i (Mavzu, Bajardi, Guruh, Tekshirdi, Toshkent – 2026), to‘liq hisobot «Print / PDF» — fayl nomi `TRICH_Mustaqil_Familiya_Guruh.pdf`, 8–10 daqiqalik himoya rejasi, 15 ballik mezonlar |
+| 1 | Konseptual asos | `#about` | Fan va mavzu, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, TN1–TN8 (Blum darajasi, EO‘K elementi, baholash mezoni), manbalar: Arshavskiy, Pozilova, Horton & Horton, Solnishkova va boshqalar |
+| 2 | O‘UR | `#our` | 6 modul, 14 mavzu, 100 soat (30 ma’ruza / 30 amaliy / 40 mustaqil), nazorat turlari; chop etish / PDF |
+| 3 | Nazariy material va taqdimot | `#present` | 6 mavzuli mualliflik ma’ruzasi (kalit tushunchalar, sxema / jadval, xulosa, nazorat savollari) + 12 slaydli pleyer (← →, to‘liq ekran, chop etish) |
+| 4 | Interaktiv modul va test banki | `#practice` | 12 + 18 = 30 izohli savol; mashq testi: tasodifiy 10 savol, o‘tish bali 60%, natija va xatolar tahlili; amaliy topshiriqlar admin tomonidan 0–5 ball + izoh bilan baholanadi |
+| 5 | Multimedia va platforma | `#media` | O‘zbek tilidagi o‘quv videolari, web-platforma (SPA) tanlovining asoslanishi, arxitektura, LMS taqqoslash |
+| 6 | Hisobot va himoya | `#report` | TATU titul varag‘i (Mavzu, Bajardi, Guruh, Tekshirdi, Toshkent – 2026), to‘liq hisobot «Print / PDF» — fayl nomi `TRICH_Mustaqil_Familiya_Guruh.pdf`, 8–10 daqiqalik himoya rejasi, baholash mezonlari |
 
 Loyiha hujjatlari ma’lumotlari: `assets/js/trich.js`; O‘UR, ma’ruza va testlar: `assets/js/data.js`.
 
@@ -74,9 +74,9 @@ Menyuda: *Kirish va tamoyillar · Kurs dizayni va reja · Nazariya va taqdimot �
 - **Amaliy topshiriqlar** — barcha javoblar; holat kartalari (jami / tekshirilmagan / qabul qilingan / qayta ishlashda) filtr sifatida ishlaydi, talaba, guruh yoki javob matni bo‘yicha qidiruv, yo‘nalish filtri. «Baho va izoh» oynasida 0–5 baho, izoh va holat qo‘yiladi («Qayta ishlashga» qaytarishda izoh majburiy); «Tezkor qabul» — bir bosishda. Talaba baho va izohni o‘z sahifasida ko‘radi.
 - **Barcha ko‘rsatkich kartalari bosiladi** — Boshqaruv paneli, Statistika, A’zolar, Sertifikat, Amaliy topshiriqlar va Sozlamalardagi har bir karta tegishli ro‘yxat, filtr yoki bo‘limni ochadi (masalan, «O‘rtacha progress» — progress bo‘yicha saralangan ro‘yxat, «Tekshirilmagan topshiriq» — tekshirilmagan javoblar).
 - **Test muharriri** — ikki bank: qadam testi va yakuniy sinov savollari.
-- **Baholash va rubrika** — 15 ballik baholash.
+- **Baholash va rubrika** — mezonlar bo‘yicha baholash (natija foizda).
 - **Boshqaruv paneli → «Talabalar»** — ko‘rsatkich ustiga bosilsa barcha talabalar ro‘yxati ochiladi: qidiruv, holat filtrlari (faol, yordam kerak, topshiriq yuborganlar, yakuniy sinov topshirganlar, tasdiq kutayotganlar, sertifikat olganlar va h.k.) va saralash (progress, yakuniy natija, vaqt, oxirgi faollik…); talaba ustiga bosilsa uning kartasi: o‘qish holati, natijalar, yakuniy sinov ko‘rsatkichi, sertifikat holati va (kerak bo‘lsa) «Sertifikatni tasdiqlash».
-- **Sertifikat** — «Tasdiqlash kutilayotgan arizalar» ro‘yxati («Tasdiqlash» tugmasi), shablon muharriri va jonli namuna (talaba hali sertifikat olmagan bo‘lsa ham doim ko‘rinadi): sarlavha, ism oldi/ostidagi matn, kurs nomi, izoh, platforma, tashkilot, imzo egasi va lavozimi, o‘tish bali, amal qilish muddati (oy; 0 — muddatsiz), 4 ta rang mavzusi, foiz/sana/qadamlar/ID/muhr ko‘rinishi; namuna PNG; berilgan sertifikatlar ro‘yxati. Sertifikatning pastki qismida talabaning F.I.Sh., berilgan sana va amal qilish muddati avtomatik yoziladi. Talaba sertifikati aynan shu shablon asosida shakllanadi.
+- **Sertifikat** — yuqorida «Tezkor sertifikat berish» bloki: admin istalgan shaxsning ism-familiyasi va sanasini (kun / oy / yil; ixtiyoriy guruh, kurs, izoh) kiritib sertifikatni darhol beradi — ro‘yxatdagi talaba tanlansa, sertifikat uning «Yakuniy sinov va sertifikat» bo‘limida ko‘rinadi, tashqi shaxslarniki «Berilgan sertifikatlar» ro‘yxatida saqlanadi (ko‘rish, chop etish, PNG, ID bo‘yicha tekshirish, o‘chirish). Shuningdek «Tasdiqlash kutilayotgan arizalar» ro‘yxati («Tasdiqlash» tugmasi), shablon muharriri va jonli namuna (talaba hali sertifikat olmagan bo‘lsa ham doim ko‘rinadi): sarlavha, ism oldi/ostidagi matn, kurs nomi, izoh, platforma, tashkilot, imzo egasi va lavozimi, o‘tish bali, amal qilish muddati (oy; 0 — muddatsiz), 4 ta rang mavzusi, foiz/sana/qadamlar/ID/muhr ko‘rinishi; namuna PNG; berilgan sertifikatlar ro‘yxati. Sertifikatning pastki qismida talabaning F.I.Sh., berilgan sana va amal qilish muddati avtomatik yoziladi. Talaba sertifikati aynan shu shablon asosida shakllanadi.
 - **Sozlamalar** — platforma nomi, kurs nomi, tashkilot, imzo egasi, o‘tish foizi; JSON eksport/import; kontentni yoki hammasini tiklash.
 
 **O‘z videongizni qo‘shish:** faylni `assets/videos/` papkasiga joylang, GitHub’ga yuklang va Admin → Kurs mazmuni → Video maydoniga `assets/videos/fayl.mp4` deb yozing.
@@ -103,15 +103,15 @@ smart-talim-eok/
 
 Har bir qadamda umumiy shartlar: **barcha mavzular (tartib bilan) o‘qildi + video ko‘rildi (video bo‘lsa) + amaliy topshiriq yuborildi** (admin videoni yoki topshiriqni olib tashlasa, shart ham olinadi). Qo‘shimcha shartlar:
 
-| Qadam | Ball | Qo‘shimcha shart |
-|---|---|---|
-| 1. Kirish va tamoyillar | 2 | O‘zlashtirish tasdig‘i |
-| 2. Kurs dizayni va reja | 2 | 3 savollik mini-tekshiruv + tasdiq |
-| 3. Nazariya va taqdimot | 3 | 12 slayd ko‘rildi |
-| 4. Interaktiv baholash | 3 | Test ≥ 60% + moslashtirish mashqi |
-| 5. Raqamli muhit va media | 2 | Video-dars ≥ 90% + platforma tasdig‘i |
-| 6. Loyiha va himoya | 3 | 10 slayd ssenariysi + o‘z-o‘zini baholash + 5 bandli ro‘yxat |
-| Yakuniy sinov | — | 6 qadam yakunlangan; sertifikat ≥ o‘tish foizi (standart 60%) |
+| Qadam | Qo‘shimcha shart |
+|---|---|
+| 1. Kirish va tamoyillar | O‘zlashtirish tasdig‘i |
+| 2. Kurs dizayni va reja | 3 savollik mini-tekshiruv + tasdiq |
+| 3. Nazariya va taqdimot | 12 slayd ko‘rildi |
+| 4. Interaktiv baholash | Test ≥ 60% + moslashtirish mashqi |
+| 5. Raqamli muhit va media | Video-dars ≥ 90% + platforma tasdig‘i |
+| 6. Loyiha va himoya | 10 slayd ssenariysi + o‘z-o‘zini baholash + 5 bandli ro‘yxat |
+| Yakuniy sinov | 6 qadam yakunlangan; sertifikat ≥ o‘tish foizi (standart 60%) |
 
 ## Tez-tez o‘zgartiriladigan joylar
 

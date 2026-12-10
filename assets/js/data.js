@@ -18,7 +18,7 @@ window.EOK_DATA = (function () {
     { id: 's5', num: 5, title: 'Raqamli muhit va media', short: 'Raqamli muhit', points: 2, icon: 'play', color: '#d97706',
       lead: 'Multimedia tamoyillari, LMS platformalari va video-dars: interaktiv pleyer hamda platforma tanlash asoslari.' },
     { id: 's6', num: 6, title: 'Loyiha va himoya', short: 'Loyiha va himoya', points: 3, icon: 'award', color: '#be123c',
-      lead: 'Prototip hisobotini tayyorlash, 8–10 daqiqalik himoya ssenariysi va 15 ballik rubrika bo‘yicha o‘zini baholash.' }
+      lead: 'Prototip hisobotini tayyorlash, 8–10 daqiqalik himoya ssenariysi va rubrika bo‘yicha o‘zini baholash.' }
   ];
 
   /* ---------- 1-bo‘lim ---------- */
@@ -29,7 +29,7 @@ window.EOK_DATA = (function () {
       ['Hajmi', '100 soat: 30 ma’ruza, 30 amaliy, 40 mustaqil ta’lim'],
       ['Shakli', 'Aralash ta’lim (blended), 6 hafta'],
       ['Til', 'O‘zbek tili (lotin yozuvi)'],
-      ['Baholash', '15 ballik rubrika, o‘tish chegarasi 60%']
+      ['Baholash', 'Mezonlar asosida rubrika, o‘tish chegarasi 60%']
     ],
     blocks: [
       { title: 'Smart ta’lim konsepsiyasi va kurs maqsadi', icon: 'compass', html: `
@@ -97,14 +97,14 @@ window.EOK_DATA = (function () {
   };
 
   /* ---------- 2-bo‘lim: O‘UR ---------- */
-  /* 6 modul = kursning 6 qadami; ball — 15 ballik rubrika (TRICH mustaqil ta’lim topshirig‘i) bo‘yicha */
+  /* 6 modul = kursning 6 qadami (TRICH mustaqil ta’lim topshirig‘i) */
   const modules = [
-    { id: 'M1', sec: 's1', title: 'Kirish: Smart ta’lim va tamoyillar', ball: 2, tn: ['TN1', 'TN2'] },
-    { id: 'M2', sec: 's2', title: 'Kurs dizayni va o‘quv-metodik reja', ball: 2, tn: ['TN3'] },
-    { id: 'M3', sec: 's3', title: 'Nazariy material va taqdimot', ball: 3, tn: ['TN2', 'TN4'] },
-    { id: 'M4', sec: 's4', title: 'Interaktiv modul va baholash', ball: 3, tn: ['TN5', 'TN6'] },
-    { id: 'M5', sec: 's5', title: 'Multimedia va raqamli platforma', ball: 2, tn: ['TN7'] },
-    { id: 'M6', sec: 's6', title: 'EO‘K prototipi, hisobot va himoya', ball: 3, tn: ['TN8'] }
+    { id: 'M1', sec: 's1', title: 'Kirish: Smart ta’lim va tamoyillar', tn: ['TN1', 'TN2'] },
+    { id: 'M2', sec: 's2', title: 'Kurs dizayni va o‘quv-metodik reja', tn: ['TN3'] },
+    { id: 'M3', sec: 's3', title: 'Nazariy material va taqdimot', tn: ['TN2', 'TN4'] },
+    { id: 'M4', sec: 's4', title: 'Interaktiv modul va baholash', tn: ['TN5', 'TN6'] },
+    { id: 'M5', sec: 's5', title: 'Multimedia va raqamli platforma', tn: ['TN7'] },
+    { id: 'M6', sec: 's6', title: 'EO‘K prototipi, hisobot va himoya', tn: ['TN8'] }
   ];
   /* Jami 100 soat: 30 ma’ruza + 30 amaliy + 40 mustaqil ta’lim */
   const plan = [
@@ -126,7 +126,7 @@ window.EOK_DATA = (function () {
   const control = [
     { type: 'Joriy', weight: 40, color: '#4338ca', text: 'Har mavzu oxirida: so‘rov, keys, test va amaliy topshiriqlar. Formativ xarakterda — xatolar izoh bilan qaytariladi.' },
     { type: 'Oraliq', weight: 30, color: '#0e7490', text: '7- va 12-mavzulardan so‘ng: interaktiv mini-loyiha hamda LMS / web-platformalar tahlili.' },
-    { type: 'Yakuniy', weight: 30, color: '#d97706', text: '14-mavzu: EO‘K prototipi taqdimoti (8–10 daqiqa) va PDF hisobot, 15 ballik rubrika bo‘yicha.' }
+    { type: 'Yakuniy', weight: 30, color: '#d97706', text: '14-mavzu: EO‘K prototipi taqdimoti (8–10 daqiqa) va PDF hisobot, rubrika mezonlari bo‘yicha.' }
   ];
   const s2check = [
     { q: 'Kursning umumiy hajmi necha soat?', opts: ['60 soat', '80 soat', '100 soat'], a: 2,
@@ -379,12 +379,12 @@ window.EOK_DATA = (function () {
     { t: 30, title: 'Titul: mavzu, muallif, guruh', thesis: 'Kurs nomi, fan (TRICH), muallif F.I.Sh., guruh, ilmiy rahbar. Bir jumlada: kurs nimani hal qiladi.' },
     { t: 60, title: 'Muammo va dolzarblik', thesis: 'An’anaviy modelning kamchiliklari: bir xil sur’at, passiv talaba, kech qayta aloqa. Smart ta’lim bunga qanday javob beradi.' },
     { t: 60, title: 'Konseptual asos', thesis: 'Maqsad, vazifalar, maqsadli auditoriya va bilim/ko‘nikma/malaka darajasidagi natijalar.' },
-    { t: 60, title: 'O‘quv-metodik reja', thesis: '6 modul, 14 mavzu, 100 soat (30 ma’ruza, 30 amaliy, 40 mustaqil); joriy, oraliq va yakuniy nazorat hamda 15 ballik taqsimot.' },
+    { t: 60, title: 'O‘quv-metodik reja', thesis: '6 modul, 14 mavzu, 100 soat (30 ma’ruza, 30 amaliy, 40 mustaqil); joriy, oraliq va yakuniy nazorat.' },
     { t: 60, title: 'Nazariy material va taqdimot', thesis: 'Ma’ruza tuzilmasi va 12 slaydli taqdimot; mikrota’lim va signalizatsiya tamoyillari qanday qo‘llangan.' },
     { t: 90, title: 'Interaktiv modul va test banki', thesis: '12 ta izohli savol, 60% o‘tish chegarasi, qayta urinish, moslashtirish mashqi. Bir savolni jonli ko‘rsatish.' },
     { t: 60, title: 'Multimedia va platforma', thesis: 'Boblarga bo‘lingan video-dars va Moodle tanlovining texnik-pedagogik asoslari.' },
     { t: 90, title: 'Prototip demonstratsiyasi', thesis: 'Login → qulflangan bo‘lim ogohlantirishi → test → progress paneli → Admin baholash. Jonli namoyish.' },
-    { t: 30, title: 'O‘z-o‘zini baholash', thesis: '15 ballik rubrika bo‘yicha o‘z bahoingiz va eng kuchli/kuchsiz jihat.' },
+    { t: 30, title: 'O‘z-o‘zini baholash', thesis: 'Rubrika bo‘yicha o‘z bahoingiz va eng kuchli/kuchsiz jihat.' },
     { t: 30, title: 'Xulosa va savollar', thesis: 'Asosiy natija, keyingi rivojlanish rejasi (AI tavsiyalar, xAPI analitika). Savollarga tayyorlik.' }
   ];
   const report = {
@@ -399,7 +399,7 @@ window.EOK_DATA = (function () {
     'Adabiyotlar ro‘yxati va manbalarga havolalar tekshirildi'
   ];
 
-  /* ---------- 15 ballik rubrika ---------- */
+  /* ---------- Baholash rubrikasi ---------- */
   const rubric = [
     { id: 'c1', sec: 's1', title: 'Konseptual asos', max: 2, levels: ['Maqsad, auditoriya va natijalar aniq, Smart tamoyillariga bog‘langan', 'Qisman yoritilgan yoki tamoyillarga bog‘lanmagan', 'Mavjud emas'] },
     { id: 'c2', sec: 's2', title: 'O‘quv-metodik reja', max: 2, levels: ['Modullar, soatlar va nazorat turlari to‘liq va mantiqiy', 'Jadval to‘liq emas yoki soatlar mos kelmaydi', 'Mavjud emas'] },
@@ -535,7 +535,7 @@ window.EOK_DATA = (function () {
         <p>Slaydda kam matn, ko‘p vizual bo‘lsin; nutqni ovoz chiqarib kamida ikki marta mashq qiling va vaqtni o‘lchang.</p>` },
       { id: 'h3', title: 'Rubrika va o‘z-o‘zini baholash', icon: 'rubric', body: `
         <p><b>Rubrika</b> — baholash mezonlari va har bir daraja tavsifi yozilgan jadval. U bahoni shaffof qiladi: talaba nimaga ball olishini oldindan biladi.</p>
-        <p>Ushbu kurs rubrikasi 6 mezondan iborat va jami 15 ball: konseptual asos, O‘UR, nazariy material, test banki, multimedia va himoya.</p>
+        <p>Ushbu kurs rubrikasi 6 mezondan iborat: konseptual asos, O‘UR, nazariy material, test banki, multimedia va himoya.</p>
         <div class="callout indigo"><b>O‘z-o‘zini baholash</b> — metakognitiv ko‘nikma: ishingizni rubrika bo‘yicha xolis baholab, kuchli va zaif tomonlarni o‘zingiz aniqlaysiz. Bu bo‘limda siz ham shunday qilasiz.</div>` }
     ]
   };
