@@ -1687,7 +1687,7 @@ html[data-theme="dark"] .chip-btn.on { background: #5b61f0; border-color: #5b61f
 @keyframes flashRing { 0%, 100% { box-shadow: var(--shadow); } 30% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--indigo) 40%, transparent); } }
 
 /* ==========================================================
-   v8: TRICH loyiha hujjatlari (talablar xaritasi, pasport, O‘UR,
+   v8: loyiha hujjatlari (talablar xaritasi, pasport, O‘UR,
    taqdimot, mashq testi, multimedia, hisobot va himoya)
    ========================================================== */
 .trich-hero { display: flex; gap: 18px; align-items: flex-start; border-left: 5px solid var(--indigo); }
@@ -1829,7 +1829,7 @@ html[data-theme="dark"] .prac-review li.no span .ic { color: #f87171; }
 @media (max-width: 1000px) { .cq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .cq-grid { grid-template-columns: 1fr; } }
 
-/* v10: bo‘limlar ichidagi yig‘iladigan TRICH bloklari */
+/* v10: bo‘limlar ichidagi yig‘iladigan hujjat bloklari */
 .fold-card { padding: 0; }
 .fold-card > details > summary { display: flex; align-items: center; gap: 14px; padding: 18px 22px; cursor: pointer; list-style: none; border-radius: inherit; }
 .fold-card > details > summary::-webkit-details-marker { display: none; }
@@ -2017,17 +2017,6 @@ html.calm .lp-float { animation: none; }
 .lr-t b em { font-style: normal; color: var(--indigo); }
 .lr-t > span { font-size: 13.5px; color: var(--ink-2); line-height: 1.45; }
 .lp-rule > .ic:last-child { color: var(--muted); width: 16px; height: 16px; }
-.lp-verify { margin-top: 6px; padding: 16px; border-radius: 14px; border: 1px dashed var(--indigo-mid); background: var(--indigo-soft); }
-.lp-verify .fld { margin: 0; }
-.lp-verify .fld > span:first-child { display: inline-flex; align-items: center; gap: 7px; }
-.lp-verify-row { display: flex; gap: 8px; }
-.lp-verify-row input { flex: 1; font-family: ui-monospace, Consolas, monospace; text-transform: uppercase; }
-.vr { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
-.vr > .ic { width: 22px; height: 22px; flex: none; }
-.vr > div { display: grid; gap: 2px; font-size: 14px; }
-.vr span { color: var(--ink-2); }
-.vr.ok > .ic { color: var(--emerald); } .vr.ok { border-color: #a7e3c9; }
-.vr.warn > .ic { color: var(--amber); } .vr.no > .ic { color: var(--rose); }
 @media (max-width: 960px) { .lp-cert { grid-template-columns: 1fr; } }
 
 /* obuna */
@@ -2132,7 +2121,6 @@ html[data-theme="dark"] .mod-ic, html[data-theme="dark"] .doc-ic { color: color-
 html[data-theme="dark"] .mod-n, html[data-theme="dark"] .doc-go, html[data-theme="dark"] .mod-foot > .ic { color: color-mix(in srgb, var(--c, #8c95ff) 50%, #fff); }
 html[data-theme="dark"] .mod-lv { color: #6ee7b7; } html[data-theme="dark"] .mod-lv.lv1 { color: #fcd34d; } html[data-theme="dark"] .mod-lv.lv2 { color: #fda4af; }
 html[data-theme="dark"] .lr-ic { background: #3a2c10; color: #fcd34d; }
-html[data-theme="dark"] .vr.ok { border-color: #1f6b52; }
 html[data-theme="dark"] .lp-cta .btn.primary { background: linear-gradient(135deg, #5b61f0, #7c3aed); }
 html.hc .lp-glow, html.hc .lp-float { display: none; }
 .lp-float.f1 { left: auto; right: 34px; top: -18px; }
@@ -2183,3 +2171,9 @@ html[data-theme="dark"] .nav-topic.read .nt-dot { background: #12372c; border-co
 html[data-theme="dark"] .nav-topic.active .nt-dot { background: #5b61f0; border-color: #5b61f0; }
 html.hc .nav-topic.active { outline: 2px solid #ffe600; }
 .nav-sec .nav-t { -webkit-line-clamp: unset; display: block; }
+
+/* v14: Aloqa — bosiladigan email */
+.lf-contact .lf-mail { color: var(--indigo-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; word-break: break-all; }
+.lf-contact .lf-mail:hover, .lf-contact .lf-mail:focus-visible { color: var(--indigo); text-decoration-thickness: 2px; }
+html[data-theme="dark"] .lf-contact .lf-mail { color: #a5b4fc; }
+html[data-theme="dark"] .lf-contact .lf-mail:hover { color: #c7d2fe; }

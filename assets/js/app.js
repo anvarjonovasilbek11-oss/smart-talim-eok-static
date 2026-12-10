@@ -15,7 +15,7 @@
   /* Admin: login «Asilbek». Parol kodda ochiq yozilmaydi — faqat xeshi solishtiriladi. */
   const ADMIN_LOGIN = 'Asilbek';
   const ADMIN_PASS_HASH = 'hbo58bl';
-  const PASS_PCT = 60;   // TRICH talabi: o‘tish bali 60%
+  const PASS_PCT = 60;   // o‘tish bali 60%
   const PASS_MIN = 6;
   const SEC_COLORS = ['#4338ca', '#0e7490', '#7c3aed', '#059669', '#d97706', '#be123c', '#0f766e', '#9333ea'];
   const TOPIC_ICONS = ['book', 'compass', 'target', 'layers', 'route', 'message', 'infinity', 'zap', 'chart', 'monitor', 'file', 'star'];
@@ -773,7 +773,7 @@
           <div class="lp-glow" aria-hidden="true"></div>
           <div class="lp-wrap lp-hero-in">
             <div class="lp-hero-txt">
-              <span class="lp-eyebrow">${ic('sparkles')}<span>TATU · TRICH · Innovatsion elektron o‘quv kursi</span></span>
+              <span class="lp-eyebrow">${ic('sparkles')}<span>TATU · Smart ta’lim · Innovatsion elektron o‘quv kursi</span></span>
               <h1>Smart ta’lim va o‘qitish tamoyillari</h1>
               <p class="lp-lead">Adaptiv, kontekstual, interaktiv va uzluksiz ta’lim tamoyillarini amalda o‘rgatuvchi kurs: 6 modul, ketma-ket o‘zlashtirish, izohli testlar, amaliy topshiriqlar va yakuniy sinovdan keyin sertifikat.</p>
               <div class="lp-cta">
@@ -826,14 +826,8 @@
             <div class="lp-rules">
               ${rule('target', 'O‘tish bali', certPass() + '%', 'Yakuniy sinovda shu natijaga erishgan talaba sertifikatga ariza yuboradi.', 'data-action="open-doc" data-route="final" data-label="Yakuniy sinov va sertifikat"')}
               ${rule('shield', 'O‘qituvchi tasdig‘i', '', 'Ariza admin panelida ko‘rib chiqiladi va tasdiqlangach sertifikat darhol ochiladi.', 'data-action="open-doc" data-route="final" data-label="Yakuniy sinov va sertifikat"')}
-              ${rule('key', 'Noyob ID va tekshirish', '', 'Har bir sertifikatda ID bor — uni quyidagi maydonda tekshirish mumkin.', 'data-action="lp-scroll" data-t="#lp-verify" data-focus="#lp-verify input"')}
               ${rule('clock', 'Amal qilish muddati', m ? `${m} oy` : 'Muddatsiz', 'Muddat sertifikatning o‘zida ko‘rsatiladi.', 'data-action="cert-zoom" data-t="#lp-cert-demo"')}
               ${rule('download', 'PDF va PNG', '', 'Sertifikatni chop etish, PDF sifatida saqlash yoki rasm qilib yuklab olish mumkin.', 'data-action="cert-zoom" data-t="#lp-cert-demo"')}
-              <form class="lp-verify" id="lp-verify" data-form="cert-verify-pub" novalidate>
-                <label class="fld"><span>${ic('search')}Sertifikatni tekshirish</span>
-                  <span class="lp-verify-row"><input name="cid" placeholder="SE-2026-XXXX-XXXX" aria-label="Sertifikat ID" autocomplete="off" spellcheck="false" autocapitalize="characters"><button class="btn primary" type="submit">Tekshirish</button></span></label>
-                <div id="lp-verify-res" aria-live="polite"></div>
-              </form>
             </div>
           </div>
         </div></section>
@@ -856,16 +850,14 @@
           <div><h3>Materiallar</h3><ul>${DOCS().map(d => `<li><button data-action="open-doc" data-route="${d.route}" data-sel="${d.sel}" data-label="${esc(d.t)}">${esc(d.t)}</button></li>`).join('')}</ul></div>
           <div><h3>Sertifikat</h3><ul>
             <li><button data-action="lp-scroll" data-t="#lp-cert">Sertifikat shartlari</button></li>
-            <li><button data-action="lp-scroll" data-t="#lp-verify" data-focus="#lp-verify input">Sertifikatni tekshirish</button></li>
             <li><button data-action="cert-zoom" data-t="#lp-cert-demo">Namunani kattalashtirish</button></li>
             <li><button data-action="open-doc" data-route="final" data-label="Yakuniy sinov va sertifikat">Mening sertifikatim</button></li></ul></div>
           <div><h3>Aloqa</h3><ul class="lf-contact">
             <li>${ic('map')}<span>TATU, Toshkent</span></li>
-            <li>${ic('book')}<span>«Ta’limiy resurslarni ishlab chiqish» (TRICH) fani</span></li>
-            <li>${ic('message')}<span>Savollar bo‘yicha — kurs o‘qituvchisi (admin)</span></li>
-            <li>${ic('a11y')}<span>Maxsus imkoniyatlar paneli tizimga kirgandan keyin ochiladi</span></li></ul></div>
+            <li>${ic('book')}<span>Smart ta’lim va o‘qitish tamoyillari</span></li>
+            <li>${ic('message')}<span>Savollar bo‘yicha murojaat: <a class="lf-mail" href="mailto:asilbek0921@gmail.com">asilbek0921@gmail.com</a></span></li></ul></div>
         </div>
-        <div class="lp-foot-bot"><span>© 2026 Smart EO‘K · TATU · TRICH mustaqil topshirig‘i</span><span>Ma’lumotlar shu brauzerda saqlanadi · oyna yopilganda tizimdan avtomatik chiqasiz</span></div>
+        <div class="lp-foot-bot"><span>© 2026 Smart EO‘K · TATU · Smart ta’lim va o‘qitish tamoyillari</span><span>Ma’lumotlar shu brauzerda saqlanadi · oyna yopilganda tizimdan avtomatik chiqasiz</span></div>
       </div></footer>
     </div>`;
   }
@@ -2181,7 +2173,7 @@
   function fileName(u) {
     const clean = s => String(s || '').normalize('NFKD').replace(/[‘’ʻʼ'`]/g, '').replace(/[^A-Za-z0-9\-]+/g, '_').replace(/^_+|_+$/g, '');
     const parts = (u.name || '').trim().split(/\s+/);
-    return `TRICH_Mustaqil_${clean(parts[0]) || 'Familiya'}_${clean(u.group) || 'Guruh'}.pdf`;
+    return `Mustaqil_ish_${clean(parts[0]) || 'Familiya'}_${clean(u.group) || 'Guruh'}.pdf`;
   }
   function viewS6() {
     const p = prog(), u = cur();
@@ -2229,12 +2221,12 @@
   }
   function d0(t) { return t >= 60 ? `${Math.floor(t / 60)} daq${t % 60 ? ' ' + (t % 60) + ' s' : ''}` : `${t} s`; }
   /* ==========================================================
-     TRICH LOYIHA HUJJATLARI — alohida menyu bandlari emas, kurs bo‘limlari ichida:
+     LOYIHA HUJJATLARI — alohida menyu bandlari emas, kurs bo‘limlari ichida:
        Boshqaruv paneli — kurs pasporti (konseptual asos, TN 1–8) va kurs dasturi (O‘UR);
        1-bo‘lim — O‘UR (100 soat); 2-bo‘lim — talablar xaritasi; 3-bo‘lim — ma’ruza va 12 slayd;
        4-bo‘lim — mashq testi; 5-bo‘lim — multimedia va platforma; 6-bo‘lim — hisobot va himoya.
      ========================================================== */
-  const TR = window.EOK_TRICH || { reqs: [], passport: { rows: [], tasks: [], audience: [], outcomes: [], sources: [] }, platform: { why: [], arch: [] }, report: {} };
+  const TR = window.EOK_DOCS || { reqs: [], passport: { rows: [], tasks: [], audience: [], outcomes: [], sources: [] }, platform: { why: [], arch: [] }, report: {} };
   const planTot = rows => rows.reduce((a, r) => ({ l: a.l + r.lec, p: a.p + r.pr, i: a.i + r.ind }), { l: 0, p: 0, i: 0 });
   const planAll = () => { const t = planTot(D.plan); return t.l + t.p + t.i; };
   /* Yig‘iladigan blok: sarlavha doim ko‘rinadi, mazmun bosilganda ochiladi */
@@ -2362,7 +2354,7 @@
   const repFile = r => {
     const fam = (String(r.name || '').trim().split(/\s+/)[0] || 'Familiya').replace(/[\\/:*?"<>|\s]+/g, '');
     const g = String(r.group || '').trim().replace(/[\\/:*?"<>|\s]+/g, '-') || 'Guruh';
-    return `TRICH_Mustaqil_${fam || 'Familiya'}_${g}`;
+    return `Mustaqil_ish_${fam || 'Familiya'}_${g}`;
   };
   function titulHTML(r) {
     return `<div class="titul">
@@ -2408,14 +2400,14 @@
           <h3>Arxitektura</h3><ul>${TR.platform.arch.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul>`)}
         ${sec(7, 'Prototip tavsifi, himoya rejasi va baholash', `<p>Prototip — rollar (talaba / admin), bosqichma-bosqich ochiladigan 6 qadam, izohli testlar, amaliy topshiriqlar, yakuniy sinov va admin tasdiqlaydigan sertifikat, tungi rejim, 3 til va maxsus imkoniyatlarga ega web-ilova.</p>
           <h3>Himoya rejasi (${mmss(defTotal())})</h3>${defenseTable()}<h3>Baholash mezonlari</h3>${rubricTable()}`)}
-        ${sec(8, 'Xulosa', `<p>Loyihalangan EO‘K Smart ta’limning to‘rt tamoyilini amalda namoyish etadi: adaptiv qulflash va qayta urinish, real vaziyatlarga asoslangan topshiriqlar, izohli interaktiv mashqlar hamda istalgan qurilmada saqlanadigan progress. Prototip TRICH fanining 6 ta talabini to‘liq qamrab oladi va Moodle muhitiga integratsiya qilishga tayyor.</p>`)}
+        ${sec(8, 'Xulosa', `<p>Loyihalangan EO‘K Smart ta’limning to‘rt tamoyilini amalda namoyish etadi: adaptiv qulflash va qayta urinish, real vaziyatlarga asoslangan topshiriqlar, izohli interaktiv mashqlar hamda istalgan qurilmada saqlanadigan progress. Prototip mustaqil ta’lim topshirig‘ining 6 ta talabini to‘liq qamrab oladi va Moodle muhitiga integratsiya qilishga tayyor.</p>`)}
         ${sec(9, 'Foydalanilgan adabiyotlar', `<ol>${P.sources.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`)}
       </div></div>`;
   }
   /* Hisobot va himoya (6-bo‘lim): TATU titul varag‘i, to‘liq hisobot (Print / PDF), baholash mezonlari */
   function reportEmbed() {
     const r = repInfo();
-    return foldCard('report-card', 'file', 'Hisobot va himoya: titul varaq va PDF hisobot', 'TATU titul · TRICH_Mustaqil_Familiya_Guruh.pdf · baholash mezonlari', `
+    return foldCard('report-card', 'file', 'Hisobot va himoya: titul varaq va PDF hisobot', 'TATU titul · Mustaqil_ish_Familiya_Guruh.pdf · baholash mezonlari', `
       <div class="two rep-two">
         <form data-form="report-info" class="rep-form" novalidate>
           <label class="fld"><span>Bajardi (F.I.Sh.)</span><input name="name" value="${esc(r.name)}" maxlength="80" placeholder="Familiya Ism Sharif" data-input="rep-live"></label>
@@ -2443,8 +2435,8 @@
     let html = '', title = document.title;
     if (kind === 'titul') { html = `<div class="rep-doc">${titulHTML(r)}</div>`; title = repFile(r) + '_titul'; }
     else if (kind === 'report') { html = reportDoc(r); title = repFile(r); }
-    else if (kind === 'our') { html = `<div class="rep-doc"><div class="rd-page"><h2 class="rd-c">O‘QUV-METODIK REJA</h2><p class="rd-c">«${esc(SET().course || 'Smart ta’lim va o‘qitish tamoyillari')}» · ${planAll()} soat</p>${ourModulesTable()}<h3>Tematik reja</h3>${ourTopicsTable()}</div></div>`; title = 'TRICH_OUR'; }
-    else if (kind === 'slides') { html = `<div class="slides-doc">${D.slides.map((_, i) => `<div class="slide-print"><div class="slide-stage">${slideHTML(i)}</div></div>`).join('')}</div>`; title = 'TRICH_Taqdimot'; }
+    else if (kind === 'our') { html = `<div class="rep-doc"><div class="rd-page"><h2 class="rd-c">O‘QUV-METODIK REJA</h2><p class="rd-c">«${esc(SET().course || 'Smart ta’lim va o‘qitish tamoyillari')}» · ${planAll()} soat</p>${ourModulesTable()}<h3>Tematik reja</h3>${ourTopicsTable()}</div></div>`; title = 'Smart_EOK_OUR'; }
+    else if (kind === 'slides') { html = `<div class="slides-doc">${D.slides.map((_, i) => `<div class="slide-print"><div class="slide-stage">${slideHTML(i)}</div></div>`).join('')}</div>`; title = 'Smart_EOK_Taqdimot'; }
     let root = $('#print-root');
     if (!root) { root = document.createElement('div'); root.id = 'print-root'; document.body.appendChild(root); }
     root.innerHTML = html;
@@ -2709,7 +2701,7 @@
             </div>
             <div class="cert2-sign"><i></i><span>${esc(st.signer)}</span>${st.signerRole ? `<em>${esc(st.signerRole)}</em>` : ''}</div>
             ${st.showSeal ? `<div class="cert2-seal">${ic('award')}<span>${esc(st.platform)}</span></div>` : '<span></span>'}
-            <div class="cert2-sign"><b>${esc(st.org)}</b>${st.showId ? `<span>Tekshirish ID: ${esc(c.id)}</span>` : ''}</div>
+            <div class="cert2-sign"><b>${esc(st.org)}</b>${st.showId ? `<span>Sertifikat ID: ${esc(c.id)}</span>` : ''}</div>
           </div>
         </div>
       </div>
@@ -2783,7 +2775,7 @@
       x.fillStyle = '#fff'; x.font = F(800, 28, 'd'); x.fillText('SMART', W / 2, 1164); x.font = F(700, 20, 't'); x.fillText(String(new Date(c.at).getFullYear()), W / 2, 1194);
     }
     x.textAlign = 'center'; x.fillStyle = '#141a2e'; x.font = fit(st.org, 640, 700, 26, 't'); x.fillText(st.org, W - 460, 1170);
-    if (st.showId) { x.fillStyle = '#6b7489'; x.font = F(500, 24, 't'); x.fillText('Tekshirish ID: ' + c.id, W - 460, 1212); }
+    if (st.showId) { x.fillStyle = '#6b7489'; x.font = F(500, 24, 't'); x.fillText('Sertifikat ID: ' + c.id, W - 460, 1212); }
     if (sample) { x.save(); x.translate(W / 2, H / 2); x.rotate(-Math.PI / 9); x.font = F(800, 220, 'd'); x.fillStyle = 'rgba(220,38,38,.10)'; x.textAlign = 'center'; x.fillText('NAMUNA', 0, 60); x.restore(); }
     try {
       cv.toBlob(b => {
@@ -2936,11 +2928,6 @@
           <p class="hint">${ic('info')}Namunadagi ism va ID shartli. Saqlanmagan o‘zgarishlar faqat namunada ko‘rinadi — talabalarga qo‘llash uchun «Shablonni saqlash»ni bosing.</p>
         </section>
       </div>
-      <section class="card" id="cert-verify">
-        <div class="card-h"><h2>${ic('shield')}Sertifikatni tekshirish</h2><span class="muted">ID bo‘yicha haqiqiylik va muddat</span></div>
-        <form data-form="cert-check" class="filters" novalidate><input name="cid" placeholder="SE-2026-XXXX-XXXX" aria-label="Sertifikat ID" autocomplete="off" spellcheck="false"><button type="submit" class="btn primary sm">${ic('search')}Tekshirish</button></form>
-        <div id="cert-check-res" aria-live="polite"></div>
-      </section>
       <section class="card" id="cert-issued">
         <div class="card-h"><h2>${ic('award')}Berilgan sertifikatlar</h2><span class="muted">${issuedN} ta</span></div>
         ${issuedN ? `<div class="filters"><input type="search" data-input="cert-q" data-tbl="iss" placeholder="Talaba, guruh yoki sertifikat ID bo‘yicha qidirish" aria-label="Sertifikatlarni qidirish" autocomplete="off"></div>
@@ -2966,7 +2953,7 @@
   }
   function viewGrading() {
     const st = students();
-    if (!st.length) return `<div class="page"><section class="page-h"><h1>Baholash va rubrika</h1><p class="lead">TRICH mustaqil topshirig‘i: 6 ta baholash mezoni.</p></section><section class="card">${emptyStudents()}</section></div>`;
+    if (!st.length) return `<div class="page"><section class="page-h"><h1>Baholash va rubrika</h1><p class="lead">Mustaqil topshiriq: 6 ta baholash mezoni.</p></section><section class="card">${emptyStudents()}</section></div>`;
     if (!ui.gradeSel || !S.users[ui.gradeSel]) ui.gradeSel = st[0].id;
     const u = S.users[ui.gradeSel], p = u.progress;
     const g = S.grades[u.id] || { scores: suggest(u), comment: '' };
@@ -3593,7 +3580,7 @@
       rows.push([u.name, u.login, u.group, overall(u.progress), doneCount(u.progress), userTopicsRead(u.progress), u.progress.s4.best, u.progress.s4.attempts, Object.keys(u.progress.videos || {}).filter(id => videoOf(id)).length, Object.keys(u.progress.tasks || {}).length, u.progress.final.attempts ? u.progress.final.best : '', u.progress.final.cert ? u.progress.final.cert.id : '', Math.round(u.time.total / 60), fmtDateTime(u.lastSeen), g ? gradePct(gradeTotal(u.id)) : ''].concat(D.rubric.map(c => g ? g.scores[c.id] : '')));
     });
     const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
-    if (download('TRICH_azolar_progressi.csv', csv, 'text/csv;charset=utf-8')) toast('CSV fayl yuklab olindi.', 'success');
+    if (download('Smart_EOK_azolar_progressi.csv', csv, 'text/csv;charset=utf-8')) toast('CSV fayl yuklab olindi.', 'success');
     else toast('Faylni yuklab bo‘lmadi.', 'error');
   }
 
@@ -3970,12 +3957,12 @@
      Talaba (hatto DevTools orqali tugma qo‘shsa ham) boshqa a’zolar, kontent yoki sozlamalarni o‘zgartira olmaydi. */
   const ADMIN_ONLY = {
     action: new Set(['m-add', 'm-edit', 'm-view', 'pass-toggle', 'pass-toggle-all', 'pass-copy', 'sec-sel', 'sec-add', 'sec-del', 'sec-restore', 'topic-add', 'topic-edit', 'topic-move', 'topic-del', 'topic-restore', 'data-export', 'data-reset', 'seed', 'grade-sel', 'grade-suggest', 'grade-clear', 'ed-sel', 'ed-add', 'ed-bank', 'ed-del', 'ed-reset', 'st-grade', 'st-reset', 'st-delete', 'st-export', 'task-review', 'task-accept', 'video-remove', 'video-restore', 'task-remove', 'task-restore', 'config-reset', 'cert-tpl-reset', 'cert-view', 'cert-mdel', 'cert-approve', 'cert-approve-all', 'st-list', 'st-open', 'stl-f', 'tasks-f', 'toggle-preview', 'pv-reset']),
-    form: new Set(['config', 'cert-tpl', 'cert-check', 'cert-quick', 'video-edit', 'task-edit', 'sec-edit', 'grade', 'editor']),
+    form: new Set(['config', 'cert-tpl', 'cert-quick', 'video-edit', 'task-edit', 'sec-edit', 'grade', 'editor']),
     change: new Set(['data-import', 'cq-user', 'st-group', 'task-f-sec', 'task-f-st', 'stl-sort']),
     input: new Set(['cq-live', 'st-q', 'stl-q', 'task-q', 'cert-q', 'grade-num', 'cert-live'])
   };
   /* Talaba faqat o‘z o‘qish jarayoni va o‘z login/paroliga tegishli formalarni yubora oladi */
-  const STUDENT_FORMS = new Set(['subscribe', 'cert-verify-pub', 'student-login', 'register', 'admin-login', 'task', 'final', 'pass-change', 'login-change', 'self', 's2-q', 'practice', 'report-info']);
+  const STUDENT_FORMS = new Set(['subscribe', 'student-login', 'register', 'admin-login', 'task', 'final', 'pass-change', 'login-change', 'self', 's2-q', 'practice', 'report-info']);
   function denied(kind, name) {
     if (kind === 'form' && !isAdmin() && S.session && !STUDENT_FORMS.has(name)) { toast('Bu amal faqat Admin (o‘qituvchi) uchun ruxsat etilgan.', 'warn', 'Ruxsat yo‘q'); return true; }
     if (!ADMIN_ONLY[kind].has(name) || isAdmin()) return false;
@@ -4208,23 +4195,6 @@
       ST.save(); f.reset();
       out.className = 'lp-sub-msg ok';
       out.innerHTML = `${ic('checkCircle')}<span>${had ? 'Bu manzil allaqachon obuna bo‘lgan.' : 'Rahmat! Manzilingiz obunachilar ro‘yxatiga qo‘shildi.'}</span>`;
-    }
-    else if (k === 'cert-verify-pub') {
-      const id = fv(f, 'cid').trim(), r = findCert(id), box = $('#lp-verify-res');
-      if (!box) return;
-      if (!id) { box.innerHTML = `<div class="vr no">${ic('alert')}<div><b>Sertifikat ID ni kiriting.</b></div></div>`; return; }
-      if (!r) { box.innerHTML = `<div class="vr no">${ic('xCircle')}<div><b>Sertifikat topilmadi</b><span>ID raqamini tekshirib, qayta kiriting.</span></div></div>`; return; }
-      const exp = certExpired(r.c);
-      box.innerHTML = `<div class="vr ${exp ? 'warn' : 'ok'}">${ic(exp ? 'alert' : 'checkCircle')}<div><b>${exp ? 'Sertifikat haqiqiy, lekin muddati o‘tgan' : 'Sertifikat haqiqiy'}</b><span><span class="no-tr">${esc(r.c.name || r.u.name)}</span> · ${fmtDate(r.c.at)} · ${esc(certValidTxt(r.c))}</span></div></div>`;
-    }
-    else if (k === 'cert-check') {
-      const id = fv(f, 'cid').trim(), r = findCert(id), box = $('#cert-check-res');
-      if (!box) return;
-      if (!id) { box.innerHTML = `<div class="form-err" role="alert">${ic('alert')}<span>Sertifikat ID ni kiriting.</span></div>`; return; }
-      if (!r) { box.innerHTML = `<div class="form-err" role="alert">${ic('xCircle')}<span>«${esc(id)}» ID li sertifikat topilmadi — u haqiqiy emas yoki boshqa tizimda berilgan.</span></div>`; return; }
-      const exp = certExpired(r.c);
-      box.innerHTML = `<div class="callout ${exp ? 'amber' : 'emerald'}"><b>${exp ? 'Sertifikat haqiqiy, lekin muddati o‘tgan' : 'Sertifikat haqiqiy'}</b><br>${esc(r.c.name || r.u.name)}${r.c.pct != null && r.c.pct !== '' ? ` · natija ${r.c.pct}%` : ''} · berilgan ${fmtDate(r.c.at)} · amal qiladi: ${esc(certValidTxt(r.c))}
-        <div class="row"><button type="button" class="btn ghost sm" data-action="cert-view" ${r.manual ? `data-mid="${esc(r.c.mid)}"` : `data-id="${esc(r.u.id)}"`}>${ic('eye')}Ko‘rish / chop etish</button></div></div>`;
     }
     else if (k === 'login-change') {
       if (isAdmin()) return;

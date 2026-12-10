@@ -25,7 +25,7 @@ window.EOK_DATA = (function () {
   const s1 = {
     passport: [
       ['Kurs nomi', '«Smart ta’lim va o‘qitish tamoyillari»'],
-      ['Fan', 'Ta’limiy resurslarni ishlab chiqish (TRICH)'],
+      ['Muassasa', 'TATU, Toshkent'],
       ['Hajmi', '100 soat: 30 ma’ruza, 30 amaliy, 40 mustaqil ta’lim'],
       ['Shakli', 'Aralash ta’lim (blended), 6 hafta'],
       ['Til', 'O‘zbek tili (lotin yozuvi)'],
@@ -97,7 +97,7 @@ window.EOK_DATA = (function () {
   };
 
   /* ---------- 2-bo‘lim: O‘UR ---------- */
-  /* 6 modul = kursning 6 qadami (TRICH mustaqil ta’lim topshirig‘i) */
+  /* 6 modul = kursning 6 qadami (mustaqil ta’lim topshirig‘i) */
   const modules = [
     { id: 'M1', sec: 's1', title: 'Smart ta’lim konsepsiyasi va pedagogik asoslari', tn: ['TN1', 'TN2'] },
     { id: 'M2', sec: 's2', title: 'Smart kurs loyihalash va O‘UR', tn: ['TN3'] },
@@ -286,7 +286,7 @@ window.EOK_DATA = (function () {
 
   /* ---------- 3-bo‘lim: 12 slayd ---------- */
   const slides = [
-    { layout: 'cover', kicker: 'Ma’ruza taqdimoti', title: 'Smart ta’lim tamoyillari', sub: 'Adaptivlik · Kontekstuallik · Interaktivlik · Uzluksizlik', note: 'TRICH fani · Innovatsion EO‘K prototipi' },
+    { layout: 'cover', kicker: 'Ma’ruza taqdimoti', title: 'Smart ta’lim tamoyillari', sub: 'Adaptivlik · Kontekstuallik · Interaktivlik · Uzluksizlik', note: 'Innovatsion EO‘K prototipi' },
     { layout: 'bullets', kicker: 'Muammo', title: 'Nega an’anaviy model yetarli emas?', bullets: ['Barcha uchun bir xil sur’at va mazmun', 'Talaba asosan passiv tinglovchi', 'Qayta aloqa kechikadi: xato imtihonda bilinadi', 'O‘qish auditoriya va dars jadvali bilan cheklangan'] },
     { layout: 'grid', kicker: 'Model', title: 'SMART: besh tarkibiy qism', items: [['S', 'O‘zini boshqarish'], ['M', 'Motivatsiya'], ['A', 'Adaptivlik'], ['R', 'Resurslarga boylik'], ['T', 'Texnologiya']] },
     { layout: 'grid', kicker: 'Umumiy ko‘rinish', title: 'To‘rt asosiy tamoyil', items: [['1', 'Adaptivlik — kimga, qancha'], ['2', 'Kontekstuallik — nima uchun'], ['3', 'Interaktivlik — qanday'], ['4', 'Uzluksizlik — qachon']] },
@@ -386,7 +386,7 @@ window.EOK_DATA = (function () {
 
   /* ---------- 6-bo‘lim ---------- */
   const defense = [
-    { t: 30, title: 'Titul: mavzu, muallif, guruh', thesis: 'Kurs nomi, fan (TRICH), muallif F.I.Sh., guruh, ilmiy rahbar. Bir jumlada: kurs nimani hal qiladi.' },
+    { t: 30, title: 'Titul: mavzu, muallif, guruh', thesis: 'Kurs nomi, muallif F.I.Sh., guruh, ilmiy rahbar. Bir jumlada: kurs nimani hal qiladi.' },
     { t: 60, title: 'Muammo va dolzarblik', thesis: 'An’anaviy modelning kamchiliklari: bir xil sur’at, passiv talaba, kech qayta aloqa. Smart ta’lim bunga qanday javob beradi.' },
     { t: 60, title: 'Konseptual asos', thesis: 'Maqsad, vazifalar, maqsadli auditoriya va bilim/ko‘nikma/malaka darajasidagi natijalar.' },
     { t: 60, title: 'O‘quv-metodik reja', thesis: '6 modul, 24 mavzu, 100 soat (30 ma’ruza, 30 amaliy, 40 mustaqil); joriy, oraliq va yakuniy nazorat.' },
@@ -399,7 +399,7 @@ window.EOK_DATA = (function () {
   ];
   const report = {
     structure: ['Titul varaq', 'Mundarija', 'Kirish: dolzarblik va maqsad', '1. Konseptual asos', '2. O‘quv-metodik reja', '3. Nazariy material va taqdimot', '4. Interaktiv modul va test banki', '5. Multimedia va platforma tanlovi', '6. Prototip tavsifi va skrinshotlar', 'Xulosa', 'Foydalanilgan adabiyotlar', 'Ilovalar: prototip havolasi, QR-kod'],
-    format: [['Format', 'A4, PDF'], ['Shrift', 'Times New Roman, 14 pt'], ['Interval', '1,5'], ['Hoshiyalar', 'chap 30 mm, o‘ng 15 mm, yuqori va past 20 mm'], ['Hajm', '15–25 bet (ilovalarsiz)'], ['Fayl nomi', 'TRICH_Mustaqil_Familiya_Guruh.pdf']]
+    format: [['Format', 'A4, PDF'], ['Shrift', 'Times New Roman, 14 pt'], ['Interval', '1,5'], ['Hoshiyalar', 'chap 30 mm, o‘ng 15 mm, yuqori va past 20 mm'], ['Hajm', '15–25 bet (ilovalarsiz)'], ['Fayl nomi', 'Mustaqil_ish_Familiya_Guruh.pdf']]
   };
   const checklist = [
     'Prototip havolasi yoki fayli ishlaydi va tekshirildi',

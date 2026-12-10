@@ -1,6 +1,6 @@
 # Smart ta’lim EO‘K — «Smart ta’lim va o‘qitish tamoyillari»
 
-TATU «Ta’limiy resurslarni ishlab chiqish» (TRICH) fani mustaqil topshirig‘i uchun innovatsion elektron o‘quv kursi (EO‘K) prototipi.
+«Smart ta’lim va o‘qitish tamoyillari» — TATU mustaqil ta’lim topshirig‘i uchun innovatsion elektron o‘quv kursi (EO‘K) prototipi.
 
 Toza **HTML + CSS + JavaScript** — hech qanday o‘rnatish, `npm install` yoki build talab qilinmaydi.
 
@@ -12,7 +12,7 @@ Toza **HTML + CSS + JavaScript** — hech qanday o‘rnatish, `npm install` yoki
 
 ## Kirish ma’lumotlari
 
-Saytning birinchi sahifasi — kurs bosh sahifasi: yuqori panel (Kurs haqida, Modullar, Hujjatlar, O‘quv tartibi, Sertifikat; tungi rejim; UZ / EN / RU; o‘ng tomonda **Admin**, **Kirish**, **Ro‘yxatdan o‘tish**), kurs xaritasi va ko‘rsatkichlar, 6 modul kartasi (daraja, mavzu va soat soni), 7 ta o‘quv hujjati kartasi, «Qanday o‘qiladi» bosqichlari, sertifikat namunasi («Kattalashtirish», shartlar, ID bo‘yicha tekshirish), yangiliklarga obuna formasi va ustunli footer.
+Saytning birinchi sahifasi — kurs bosh sahifasi: yuqori panel (Kurs haqida, Modullar, Hujjatlar, O‘quv tartibi, Sertifikat; tungi rejim; UZ / EN / RU; o‘ng tomonda **Admin**, **Kirish**, **Ro‘yxatdan o‘tish**), kurs xaritasi va ko‘rsatkichlar, 6 modul kartasi (daraja, mavzu va soat soni), 7 ta o‘quv hujjati kartasi, «Qanday o‘qiladi» bosqichlari, sertifikat namunasi («Kattalashtirish», «Mening sertifikatim», o‘tish bali, o‘qituvchi tasdig‘i, amal qilish muddati, PDF va PNG), yangiliklarga obuna formasi va ustunli footer. Footerdagi «Aloqa» ustunida 3 ta band: TATU, Toshkent · Smart ta’lim va o‘qitish tamoyillari · Savollar bo‘yicha murojaat: [asilbek0921@gmail.com](mailto:asilbek0921@gmail.com).
 
 Kirish, Ro‘yxatdan o‘tish va Admin tugmalari **katta oyna** ochadi: chapda kurs haqida (modullar, o‘quv tartibi, sertifikat shartlari, rollar) yoki admin imkoniyatlari, o‘ngda forma. Admin oynasida «Kirgach darhol ochish» tanlovi bor (Boshqaruv paneli, Sertifikat berish, Baholash, A’zolar, Statistika). Kirishni talab qiladigan har qanday karta (modul, hujjat, bosqich, sertifikat) bosilsa, kirish oynasi ochiladi va tanlangan joy eslab qolinadi — kirgandan (yoki ro‘yxatdan o‘tgandan) keyin foydalanuvchi aynan o‘sha joyga o‘tadi. Tizimga kirgan foydalanuvchi uchun Boshqaruv panelida «O‘quv hujjatlari: tezkor kirish» kartalari hujjatni darhol ochadi (qulflangan bo‘limda — nima qolganini ko‘rsatadi). Obunachilar ro‘yxati: Admin → Sozlamalar.
 
@@ -26,9 +26,9 @@ Kirish oynasida uchta yorliq: **Kirish**, **Ro‘yxatdan o‘tish** va **Admin**
 
 **Huquqlar.** Admin — to‘liq boshqaruv (alohida «talaba rejimi» yo‘q, admin doim o‘z muhitida ishlaydi): yo‘nalishlar va mavzular, videolar, testlar, amaliy topshiriqlar, a’zolar va natijalar, sertifikat shabloni, tizim sozlamalari. Talaba — faqat o‘z kursi: qadamlar va har bir qadam ichidagi mavzular **qat’iy tartib bilan** ochiladi (hash orqali ham sakrab bo‘lmaydi), admin sahifalari va admin amallari (hatto DevTools orqali qo‘shilgan tugma bilan ham) bloklanadi, boshqa foydalanuvchilar ma’lumotlari ko‘rinmaydi.
 
-## TRICH mustaqil ta’lim topshirig‘i: 6 talab → platformada
+## Mustaqil ta’lim topshirig‘i: 6 talab → platformada
 
-«Ta’limiy resurslarni ishlab chiqish» fani bo‘yicha mustaqil ta’lim topshirig‘i «Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish». Yon menyu toza LMS ko‘rinishida: profil kartasidan keyin darhol Boshqaruv paneli, 1–6 bo‘limlar va Yakuniy sinov (alohida progress bloki yo‘q — progress yuqori paneldagi ko‘rsatkichda). Boshqaruv panelidagi «Qanday o‘qiladi: qadamma-qadam» 5 ta kartasi bosiladi va joriy qadamning mavzulari, videosi, interaktiv mashqi, amaliy topshirig‘i yoki yakuniy sinovga olib boradi; loyiha materiallari tegishli bo‘limlar ichida yig‘iladigan bloklar sifatida joylashgan:
+Mustaqil ta’lim topshirig‘i «Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish». Yon menyu toza LMS ko‘rinishida: profil kartasidan keyin darhol Boshqaruv paneli, 1–6 bo‘limlar va Yakuniy sinov (alohida progress bloki yo‘q — progress yuqori paneldagi ko‘rsatkichda). Boshqaruv panelidagi «Qanday o‘qiladi: qadamma-qadam» 5 ta kartasi bosiladi va joriy qadamning mavzulari, videosi, interaktiv mashqi, amaliy topshirig‘i yoki yakuniy sinovga olib boradi; loyiha materiallari tegishli bo‘limlar ichida yig‘iladigan bloklar sifatida joylashgan:
 
 | № | Talab | Joyi | Mazmuni |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Kirish oynasida uchta yorliq: **Kirish**, **Ro‘yxatdan o‘tish** va **Admin**
 | 3 | Nazariy material va taqdimot | 3-bo‘lim (Raqamli nazariy kontent va vizual taqdimot) | 4 mavzuli elektron ma’ruza (kalit tushunchalar, sxema / jadval, xulosa, nazorat savollari) + 12 slaydli pleyer (← →, to‘liq ekran, slaydlarni chop etish) |
 | 4 | Interaktiv modul va test banki | 4-bo‘lim — «Mashq testi» | 12 + 18 = 30 izohli savol; mashq testi: tasodifiy 10 savol, o‘tish bali 60%, natija va xatolar tahlili; amaliy topshiriqlar admin tomonidan 0–5 ball + izoh bilan baholanadi |
 | 5 | Multimedia va platforma | 5-bo‘lim — «Multimedia va platforma» | O‘zbek tilidagi o‘quv videolari, web-platforma (SPA) tanlovining asoslanishi, arxitektura, LMS taqqoslash |
-| 6 | Hisobot va himoya | 6-bo‘lim — «Hisobot va himoya» | TATU titul varag‘i (Mavzu, Bajardi, Guruh, Tekshirdi, Toshkent – 2026), to‘liq hisobot «Print / PDF» — fayl nomi `TRICH_Mustaqil_Familiya_Guruh.pdf`, 8–10 daqiqalik himoya rejasi, baholash mezonlari |
+| 6 | Hisobot va himoya | 6-bo‘lim — «Hisobot va himoya» | TATU titul varag‘i (Mavzu, Bajardi, Guruh, Tekshirdi, Toshkent – 2026), to‘liq hisobot «Print / PDF» — fayl nomi `Mustaqil_ish_Familiya_Guruh.pdf`, 8–10 daqiqalik himoya rejasi, baholash mezonlari |
 
 Loyiha hujjatlari ma’lumotlari: `assets/js/trich.js`; O‘UR, ma’ruza va testlar: `assets/js/data.js`.
 
@@ -80,7 +80,7 @@ Oxirida — Yakuniy sinov. Har bir yo‘nalishda bir xil tartib:
 
 **Talaba:** Parametrlar — profil, natijalar (topshiriqlar holati va bahosi, yakuniy sinov, sertifikat ID), **loginni o‘zgartirish** (joriy parol bilan tasdiqlanadi) va parolni o‘zgartirish. Yuqori panelda umumiy progress. Talaba progressni nolga tushira olmaydi va kurs mazmuni, sozlamalar, boshqa foydalanuvchilar yoki sayt tuzilmasini o‘zgartira olmaydi — bunday amal va formalar (hatto DevTools orqali qo‘shilgan bo‘lsa ham) bloklanadi.
 
-**Sertifikat (admin):** ID bo‘yicha tekshirish (haqiqiy / muddati o‘tgan / topilmadi), arizalar va berilgan sertifikatlar bo‘yicha qidiruv, «Barchasini tasdiqlash», istalgan talaba sertifikatini ko‘rish, faqat shu sertifikatni chop etish / PDF va PNG yuklab olish.
+**Sertifikat (admin):** arizalar va berilgan sertifikatlar bo‘yicha qidiruv, «Barchasini tasdiqlash», istalgan talaba sertifikatini ko‘rish, faqat shu sertifikatni chop etish / PDF va PNG yuklab olish.
 
 **Admin panel**
 - **Statistika** — faollik, mavzu/video/topshiriq qamrovi, test va yakuniy sinov natijalari, sertifikatlar.
@@ -106,7 +106,7 @@ smart-talim-eok/
 │   └── js/
 │       ├── icons.js        Ichki SVG ikonkalar (tashqi kutubxonasiz)
 │       ├── data.js         KURS MAZMUNI: yo‘nalishlar, mavzular, videolar, amaliy topshiriqlar, O‘UR (6 modul, 100 soat), ma’ruza, 12 slayd, 12 + 18 test, rubrika
-│       ├── trich.js        TRICH loyiha hujjatlari: pasport, TN1–TN8, manbalar, platforma asoslanishi, titul varaq
+│       ├── trich.js        loyiha hujjatlari: pasport, TN1–TN8, manbalar, platforma asoslanishi, titul varaq
 │       ├── store.js        localStorage ombori (v2): sessiya, sozlamalar, a’zolar, progress (mavzu, video, topshiriq, yakuniy sinov), baholar, kontent; migratsiya, JSON import/eksport
 │       └── app.js          Marshrutlash, qulflash mantiqi, barcha sahifalar, admin paneli
 └── README.md
@@ -141,4 +141,4 @@ Har bir qadamda umumiy shartlar: **barcha mavzular (tartib bilan) o‘qildi + vi
 
 Ma’lumotlar faqat brauzerning localStorage’ida saqlanadi (prototip, serversiz). Boshqa kompyuter yoki brauzerda a’zolar va progress ko‘rinmaydi — ko‘chirish uchun: Admin → Sozlamalar → JSON eksport/import. Kirish tizimi ham brauzer ichida ishlaydi: bu o‘quv prototipi, haqiqiy himoyalangan tizim emas (parollar ochiq saqlanadi, chunki admin ularni ko‘rishi talab qilingan). Barcha ma’lumotni tozalash: brauzer konsolida `localStorage.removeItem('smart-eok-trich:v1')`.
 
-Hisobot fayli nomi formati: `TRICH_Mustaqil_Familiya_Guruh.pdf`
+Hisobot fayli nomi formati: `Mustaqil_ish_Familiya_Guruh.pdf`

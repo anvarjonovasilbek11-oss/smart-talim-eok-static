@@ -1,11 +1,11 @@
 /* ==========================================================
-   TRICH loyiha hujjatlari: «Ta’limiy resurslarni ishlab chiqish» fani bo‘yicha
+   Loyiha hujjatlari: «Smart ta’lim va o‘qitish tamoyillari» kursi bo‘yicha
    mustaqil ta’lim topshirig‘i — «Innovatsion elektron o‘quv kursini (EO‘K)
    loyihalash va prototipini yaratish».
    Bu faylda kurs pasporti, konseptual asos, TN 1–8, manbalar, platforma asoslanishi,
    hisobot tuzilmasi va titul varaq ma’lumotlari saqlanadi (app.js ularni ko‘rsatadi).
    ========================================================== */
-window.EOK_TRICH = (function () {
+window.EOK_DOCS = (function () {
   'use strict';
 
   /* 6 ta talab → kursdagi joyi (2-bo‘limdagi «Talablar xaritasi» blokida ko‘rsatiladi) */
@@ -26,13 +26,12 @@ window.EOK_TRICH = (function () {
       what: 'O‘zbek tilidagi o‘quv video namunalari, web-platforma texnologiyasi tanlovining asoslanishi va arxitekturasi.',
       also: [['s5', '5-qadam: video-pleyer va LMS taqqoslash']] },
     { n: 6, title: 'Prototip, hisobot va himoya', route: 's6', icon: 'award',
-      what: 'TATU titul varag‘i, «TRICH_Mustaqil_Familiya_Guruh.pdf» hisobot generatori, 8–10 daqiqalik himoya rejasi va baholash mezonlari.',
+      what: 'TATU titul varag‘i, «Mustaqil_ish_Familiya_Guruh.pdf» hisobot generatori, 8–10 daqiqalik himoya rejasi va baholash mezonlari.',
       also: [['s6', '6-qadam: himoya ssenariysi va o‘zini baholash']] }
   ];
 
   const passport = {
     rows: [
-      ['Fan', '«Ta’limiy resurslarni ishlab chiqish» (TRICH)'],
       ['Mavzu (kurs nomi)', '«Smart ta’lim va o‘qitish tamoyillari»'],
       ['Loyiha turi', 'Mustaqil ta’lim topshirig‘i: innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish'],
       ['Oliy ta’lim muassasasi', 'Muhammad al-Xorazmiy nomidagi Toshkent axborot texnologiyalari universiteti (TATU)'],
@@ -97,7 +96,7 @@ window.EOK_TRICH = (function () {
     arch: [
       ['Ko‘rinish qatlami', 'index.html + style.css — semantik HTML5, CSS o‘zgaruvchilari (yorug‘ / tungi mavzu), moslashuvchan (responsive) maket.'],
       ['Mantiq qatlami', 'app.js — marshrutlash (#hash), qulflash mantiqi, sahifalar, admin panel, sertifikat oqimi.'],
-      ['Kontent qatlami', 'data.js va trich.js — kurs mazmuni, test banklari, O‘UR, pasport; admin tahrirlari alohida saqlanadi.'],
+      ['Kontent qatlami', 'data.js va hujjatlar moduli — kurs mazmuni, test banklari, O‘UR, pasport; admin tahrirlari alohida saqlanadi.'],
       ['Ma’lumot qatlami', 'store.js — localStorage (profil, progress, baholar) va sessionStorage (sessiya); JSON eksport / import.'],
       ['Joylashtirish', 'GitHub repozitoriysi → Vercel (avtomatik deploy) yoki Moodle ichida HTML paket.']
     ]
@@ -107,7 +106,7 @@ window.EOK_TRICH = (function () {
   const report = {
     university: 'MUHAMMAD AL-XORAZMIY NOMIDAGI TOSHKENT AXBOROT TEXNOLOGIYALARI UNIVERSITETI',
     ministry: 'O‘ZBEKISTON RESPUBLIKASI RAQAMLI TEXNOLOGIYALAR VAZIRLIGI',
-    subject: '«Ta’limiy resurslarni ishlab chiqish» fanidan',
+    subject: '«Smart ta’lim va o‘qitish tamoyillari» kursi bo‘yicha',
     workType: 'MUSTAQIL ISH',
     theme: 'Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish: «Smart ta’lim va o‘qitish tamoyillari»',
     city: 'Toshkent – 2026'

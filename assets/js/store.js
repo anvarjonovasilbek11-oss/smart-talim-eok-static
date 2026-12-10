@@ -24,7 +24,7 @@ window.EOK_STORE = (function () {
   /* Admin «Sozlamalar»: platforma va sertifikat parametrlari */
   function defaultSettings() {
     return {
-      platform: 'Smart EO‘K', course: 'Smart ta’lim va o‘qitish tamoyillari', org: 'TATU · «Ta’limiy resurslarni ishlab chiqish» (TRICH) fani', signer: 'Kurs o‘qituvchisi', certPass: 60,
+      platform: 'Smart EO‘K', course: 'Smart ta’lim va o‘qitish tamoyillari', org: 'Smart ta’lim va o‘qitish tamoyillari', signer: 'Kurs o‘qituvchisi', certPass: 60,
       /* sertifikat shabloni (Admin → Sertifikat) */
       certTitle: 'SERTIFIKAT', certIntro: 'ushbu sertifikat', certBody: 'ga quyidagi kursni muvaffaqiyatli tamomlagani uchun berildi:', certNote: '',
       signerRole: 'Mas’ul shaxs', certTheme: 'indigo',
@@ -81,6 +81,8 @@ window.EOK_STORE = (function () {
     s.content.videos = s.content.videos || {};
     s.content.tasks = s.content.tasks || {};
     s.settings = Object.assign(defaultSettings(), s.settings || {});
+    /* eski fan nomi (TRICH) saqlangan bo‘lsa — yangi kurs nomiga almashtiriladi */
+    ['org', 'course', 'certBody', 'certNote', 'signerRole'].forEach(k => { if (/TRICH|resurslarni ishlab chiqish/i.test(String(s.settings[k] || ''))) s.settings[k] = defaultSettings()[k]; });
     if (!Array.isArray(s.finalQuestions)) s.finalQuestions = null;
     const taken = new Set(Object.values(s.users).map(u => normLogin(u.login)).filter(Boolean));
     Object.values(s.users).forEach(u => {
