@@ -8,24 +8,24 @@
 window.EOK_TRICH = (function () {
   'use strict';
 
-  /* 6 ta talab → platformadagi joyi (himoyada «talablar xaritasi» sifatida ko‘rsatiladi) */
+  /* 6 ta talab → kursdagi joyi (2-bo‘limdagi «Talablar xaritasi» blokida ko‘rsatiladi) */
   const reqs = [
-    { n: 1, title: 'Konseptual asos', route: 'about', icon: 'compass',
+    { n: 1, title: 'Konseptual asos', route: 'dashboard', icon: 'compass',
       what: 'Fan va mavzu, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, TN 1–8, ilmiy-metodik manbalar.',
       also: [['s1', '1-qadam: Kirish va tamoyillar']] },
-    { n: 2, title: 'O‘quv-metodik reja (O‘UR)', route: 'our', icon: 'table',
+    { n: 2, title: 'O‘quv-metodik reja (O‘UR)', route: 's1', icon: 'table',
       what: '6 modul, 14 mavzu, 100 soat (ma’ruza / amaliy / mustaqil), nazorat turlari va baholash shakllari.',
       also: [['s2', '2-qadam: interaktiv O‘UR va mini-tekshiruv']] },
-    { n: 3, title: 'Nazariy material va taqdimot', route: 'present', icon: 'monitor',
+    { n: 3, title: 'Nazariy material va taqdimot', route: 's3', icon: 'monitor',
       what: 'Mualliflik ma’ruzasi (kalit tushunchalar, sxema/jadval, xulosa, nazorat savollari) va 12 slaydli interaktiv taqdimot.',
       also: [['s3', '3-qadam: ma’ruza mavzulari']] },
-    { n: 4, title: 'Interaktiv modul va test banki', route: 'practice', icon: 'checks',
+    { n: 4, title: 'Interaktiv modul va test banki', route: 's4', icon: 'checks',
       what: '12 + 18 = 30 ta izohli test savoli, 60% o‘tish bali, natijani hisoblash va xatolar tahlili, moslashtirish mashqi, amaliy topshiriqlar admin tekshiruvi bilan.',
       also: [['s4', '4-qadam: izohli test va moslashtirish'], ['final', 'Yakuniy sinov (18 savol)']] },
-    { n: 5, title: 'Multimedia va platforma', route: 'media', icon: 'play',
+    { n: 5, title: 'Multimedia va platforma', route: 's5', icon: 'play',
       what: 'O‘zbek tilidagi o‘quv video namunalari, web-platforma texnologiyasi tanlovining asoslanishi va arxitekturasi.',
       also: [['s5', '5-qadam: video-pleyer va LMS taqqoslash']] },
-    { n: 6, title: 'Prototip, hisobot va himoya', route: 'report', icon: 'award',
+    { n: 6, title: 'Prototip, hisobot va himoya', route: 's6', icon: 'award',
       what: 'TATU titul varag‘i, «TRICH_Mustaqil_Familiya_Guruh.pdf» hisobot generatori, 8–10 daqiqalik himoya rejasi va baholash mezonlari.',
       also: [['s6', '6-qadam: himoya ssenariysi va o‘zini baholash']] }
   ];

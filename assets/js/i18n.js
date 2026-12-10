@@ -695,6 +695,27 @@
     ['Sertifikat o‘chirildi.', 'Certificate deleted.', 'Сертификат удалён.'],
     ['Admin sizga sertifikat berdi. Uni quyida ko‘rish, chop etish va yuklab olish mumkin.', 'The admin has issued you a certificate. You can view, print and download it below.', 'Администратор выдал вам сертификат. Его можно просмотреть, распечатать и скачать ниже.'],
     ['F.I.Sh.', 'Full name', 'ФИО'],
+    // ——— v10: bo‘limlar ichidagi bloklar, sertifikat berish ———
+    ['Kurs haqida: pasport va konseptual asos', 'About the course: passport and conceptual basis', 'О курсе: паспорт и концептуальная основа'],
+    ['fan va mavzu · maqsad · auditoriya · TN 1–8 · manbalar', 'subject and topic · goal · audience · LO 1–8 · references', 'дисциплина и тема · цель · аудитория · РО 1–8 · источники'],
+    ['Nazorat turlari va ulushi', 'Control types and weights', 'Виды контроля и их доля'],
+    ['To‘liq reja — 1-bo‘limda', 'Full plan — in section 1', 'Полный план — в разделе 1'],
+    ['Talablar xaritasi: innovatsion EO‘K uchun 6 talab', 'Requirements map: 6 requirements for an innovative e-course', 'Карта требований: 6 требований к инновационному ЭУК'],
+    ['har bir talab kursning qaysi bo‘limida bajarilgani', 'where each requirement is covered in the course', 'где в курсе выполнено каждое требование'],
+    ['tasodifiy savollar · natija va xatolar tahlili', 'random questions · result and error analysis', 'случайные вопросы · результат и анализ ошибок'],
+    ['Multimedia va platforma: nega aynan web-platforma?', 'Multimedia and platform: why a web platform?', 'Мультимедиа и платформа: почему веб-платформа?'],
+    ['o‘zbekcha videolar · afzalliklar · arxitektura', 'Uzbek videos · advantages · architecture', 'видео на узбекском · преимущества · архитектура'],
+    ['Kursdagi o‘zbek tilidagi o‘quv videolari', 'Uzbek-language learning videos in the course', 'Учебные видео курса на узбекском языке'],
+    ['Davomiyligi', 'Duration', 'Длительность'],
+    ['Bo‘lim', 'Section', 'Раздел'],
+    ['Web-platforma (SPA) tanlovining asoslanishi', 'Rationale for choosing a web platform (SPA)', 'Обоснование выбора веб-платформы (SPA)'],
+    ['Hisobot va himoya: titul varaq va PDF hisobot', 'Report and defense: title page and PDF report', 'Отчёт и защита: титульный лист и PDF-отчёт'],
+    ['TATU titul · TRICH_Mustaqil_Familiya_Guruh.pdf · baholash mezonlari', 'TUIT title page · TRICH_Mustaqil_Familiya_Guruh.pdf · assessment criteria', 'Титул ТУИТ · TRICH_Mustaqil_Familiya_Guruh.pdf · критерии оценки'],
+    ['Titul varaq namunasi (A4)', 'Title page preview (A4)', 'Образец титульного листа (A4)'],
+    ['Amal qilish muddati (gacha; bo‘sh — muddatsiz)', 'Valid until (empty — unlimited)', 'Действует до (пусто — бессрочно)'],
+    ['Oldindan ko‘rish — kiritilgan ma’lumotlar darhol shu yerda ko‘rinadi', 'Preview — entered data appears here instantly', 'Предпросмотр — введённые данные сразу появляются здесь'],
+    ['Amal qilish muddati berilgan sanadan keyin bo‘lsin.', 'The validity date must be after the issue date.', 'Срок действия должен быть позже даты выдачи.'],
+    ['Ism-familiya ro‘yxatdagi talabaga mos kelsa (yoki talaba tanlansa), sertifikat uning «Yakuniy sinov va sertifikat» bo‘limida va profilida darhol ochiladi. Boshqa shaxslar uchun sertifikat «Berilgan sertifikatlar» ro‘yxatiga qo‘shiladi va ID orqali tekshiriladi.', 'If the name matches a listed student (or a student is selected), the certificate opens immediately in their «Final test and certificate» section and profile. For other people the certificate is added to «Issued certificates» and can be verified by ID.', 'Если имя совпадает со студентом из списка (или студент выбран), сертификат сразу откроется в его разделе «Итоговый тест и сертификат» и профиле. Для других лиц сертификат добавляется в «Выданные сертификаты» и проверяется по ID.'],
   ];
   const en = {}, ru = {};
   T.forEach(r => { en[r[0]] = r[1]; ru[r[0]] = r[2]; });
@@ -791,6 +812,15 @@
     [/^Sertifikat berildi: (.+)\. ID: (.+)$/, 'Certificate issued: $1. ID: $2', 'Сертификат выдан: $1. ID: $2'],
     [/^Baho saqlandi: (\d+)%$/, 'Grade saved: $1%', 'Оценка сохранена: $1%'],
     [/^O‘qituvchi bahosi: (\d+)%$/, 'Teacher’s grade: $1%', 'Оценка преподавателя: $1%'],
+    [/^Berildi: (.+) · ID (.+)$/, 'Issued: $1 · ID $2', 'Выдан: $1 · ID $2'],
+    [/^Kurs dasturi: O‘quv-metodik reja \(O‘UR · (\d+) soat\)$/, 'Course programme: curriculum plan ($1 hours)', 'Программа курса: УМП ($1 ч)'],
+    [/^O‘quv-metodik reja \(O‘UR · (\d+) soat\)$/, 'Curriculum plan ($1 hours)', 'Учебно-методический план ($1 ч)'],
+    [/^(\d+) modul · (\d+) mavzu · (\d+) ma’ruza · (\d+) amaliy · (\d+) mustaqil$/, '$1 modules · $2 topics · $3 lecture · $4 practical · $5 independent', '$1 модулей · $2 тем · $3 лекц. · $4 практ. · $5 самост.'],
+    [/^(\d+) modul · (\d+) mavzu · nazorat turlari$/, '$1 modules · $2 topics · control types', '$1 модулей · $2 тем · виды контроля'],
+    [/^Mashq testi \((\d+) savol · (\d+)%\)$/, 'Practice test ($1 questions · $2%)', 'Тренировочный тест ($1 вопр. · $2%)'],
+    [/^Xatolar tahlili · (\d+) ta xato$/, 'Error analysis · $1 errors', 'Анализ ошибок · ошибок: $1'],
+    [/^Himoya taqdimoti rejasi · (.+)$/, 'Defense plan · $1', 'План защиты · $1'],
+    [/^(\d+) slayd · ma’ruza matni yuqoridagi mavzularda \(kalit tushunchalar, sxema, xulosa, nazorat savollari\)$/, '$1 slides · lecture text is in the topics above (key concepts, diagram, summary, review questions)', '$1 слайдов · текст лекции — в темах выше (понятия, схема, вывод, вопросы)'],
   ];
   window.EOK_I18N = { en, ru, rx };
 })();

@@ -24,17 +24,17 @@ Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin
 
 ## TRICH mustaqil ta’lim topshirig‘i: 6 talab → platformada
 
-«Ta’limiy resurslarni ishlab chiqish» fani bo‘yicha mustaqil ta’lim topshirig‘i «Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish». Menyudagi **«TRICH loyiha hujjatlari»** guruhi har ikki rol uchun ochiq (qulflanmaydi):
+«Ta’limiy resurslarni ishlab chiqish» fani bo‘yicha mustaqil ta’lim topshirig‘i «Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish». Yon menyu toza LMS ko‘rinishida (Boshqaruv paneli, 1–6 bo‘limlar, Yakuniy sinov); loyiha materiallari tegishli bo‘limlar ichida yig‘iladigan bloklar sifatida joylashgan:
 
-| № | Talab | Sahifa | Mazmuni |
+| № | Talab | Joyi | Mazmuni |
 |---|---|---|---|
-| — | Talablar xaritasi | `#trich` | 6 talab, har biri qayerda bajarilgani, himoyani shu yerdan boshlash |
-| 1 | Konseptual asos | `#about` | Fan va mavzu, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, TN1–TN8 (Blum darajasi, EO‘K elementi, baholash mezoni), manbalar: Arshavskiy, Pozilova, Horton & Horton, Solnishkova va boshqalar |
-| 2 | O‘UR | `#our` | 6 modul, 14 mavzu, 100 soat (30 ma’ruza / 30 amaliy / 40 mustaqil), nazorat turlari; chop etish / PDF |
-| 3 | Nazariy material va taqdimot | `#present` | 6 mavzuli mualliflik ma’ruzasi (kalit tushunchalar, sxema / jadval, xulosa, nazorat savollari) + 12 slaydli pleyer (← →, to‘liq ekran, chop etish) |
-| 4 | Interaktiv modul va test banki | `#practice` | 12 + 18 = 30 izohli savol; mashq testi: tasodifiy 10 savol, o‘tish bali 60%, natija va xatolar tahlili; amaliy topshiriqlar admin tomonidan 0–5 ball + izoh bilan baholanadi |
-| 5 | Multimedia va platforma | `#media` | O‘zbek tilidagi o‘quv videolari, web-platforma (SPA) tanlovining asoslanishi, arxitektura, LMS taqqoslash |
-| 6 | Hisobot va himoya | `#report` | TATU titul varag‘i (Mavzu, Bajardi, Guruh, Tekshirdi, Toshkent – 2026), to‘liq hisobot «Print / PDF» — fayl nomi `TRICH_Mustaqil_Familiya_Guruh.pdf`, 8–10 daqiqalik himoya rejasi, baholash mezonlari |
+| — | Talablar xaritasi | 2-bo‘lim (Kurs dizayni) — «Talablar xaritasi» | 6 talab, har biri qayerda bajarilgani, har biridan tegishli bo‘limga o‘tish |
+| 1 | Konseptual asos | Boshqaruv paneli — «Kurs haqida» | Fan va mavzu, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, TN1–TN8 (Blum darajasi, EO‘K elementi, baholash mezoni), manbalar: Arshavskiy, Pozilova, Horton & Horton, Solnishkova va boshqalar |
+| 2 | O‘UR | 1-bo‘lim + Boshqaruv paneli «Kurs dasturi» | 6 modul, 14 mavzu, 100 soat (30 ma’ruza / 30 amaliy / 40 mustaqil), nazorat turlari; chop etish / PDF |
+| 3 | Nazariy material va taqdimot | 3-bo‘lim (Nazariya va taqdimot) | 6 mavzuli mualliflik ma’ruzasi (kalit tushunchalar, sxema / jadval, xulosa, nazorat savollari) + 12 slaydli pleyer (← →, to‘liq ekran, slaydlarni chop etish) |
+| 4 | Interaktiv modul va test banki | 4-bo‘lim — «Mashq testi» | 12 + 18 = 30 izohli savol; mashq testi: tasodifiy 10 savol, o‘tish bali 60%, natija va xatolar tahlili; amaliy topshiriqlar admin tomonidan 0–5 ball + izoh bilan baholanadi |
+| 5 | Multimedia va platforma | 5-bo‘lim — «Multimedia va platforma» | O‘zbek tilidagi o‘quv videolari, web-platforma (SPA) tanlovining asoslanishi, arxitektura, LMS taqqoslash |
+| 6 | Hisobot va himoya | 6-bo‘lim — «Hisobot va himoya» | TATU titul varag‘i (Mavzu, Bajardi, Guruh, Tekshirdi, Toshkent – 2026), to‘liq hisobot «Print / PDF» — fayl nomi `TRICH_Mustaqil_Familiya_Guruh.pdf`, 8–10 daqiqalik himoya rejasi, baholash mezonlari |
 
 Loyiha hujjatlari ma’lumotlari: `assets/js/trich.js`; O‘UR, ma’ruza va testlar: `assets/js/data.js`.
 
@@ -76,7 +76,7 @@ Menyuda: *Kirish va tamoyillar · Kurs dizayni va reja · Nazariya va taqdimot �
 - **Test muharriri** — ikki bank: qadam testi va yakuniy sinov savollari.
 - **Baholash va rubrika** — mezonlar bo‘yicha baholash (natija foizda).
 - **Boshqaruv paneli → «Talabalar»** — ko‘rsatkich ustiga bosilsa barcha talabalar ro‘yxati ochiladi: qidiruv, holat filtrlari (faol, yordam kerak, topshiriq yuborganlar, yakuniy sinov topshirganlar, tasdiq kutayotganlar, sertifikat olganlar va h.k.) va saralash (progress, yakuniy natija, vaqt, oxirgi faollik…); talaba ustiga bosilsa uning kartasi: o‘qish holati, natijalar, yakuniy sinov ko‘rsatkichi, sertifikat holati va (kerak bo‘lsa) «Sertifikatni tasdiqlash».
-- **Sertifikat** — yuqorida «Tezkor sertifikat berish» bloki: admin istalgan shaxsning ism-familiyasi va sanasini (kun / oy / yil; ixtiyoriy guruh, kurs, izoh) kiritib sertifikatni darhol beradi — ro‘yxatdagi talaba tanlansa, sertifikat uning «Yakuniy sinov va sertifikat» bo‘limida ko‘rinadi, tashqi shaxslarniki «Berilgan sertifikatlar» ro‘yxatida saqlanadi (ko‘rish, chop etish, PNG, ID bo‘yicha tekshirish, o‘chirish). Shuningdek «Tasdiqlash kutilayotgan arizalar» ro‘yxati («Tasdiqlash» tugmasi), shablon muharriri va jonli namuna (talaba hali sertifikat olmagan bo‘lsa ham doim ko‘rinadi): sarlavha, ism oldi/ostidagi matn, kurs nomi, izoh, platforma, tashkilot, imzo egasi va lavozimi, o‘tish bali, amal qilish muddati (oy; 0 — muddatsiz), 4 ta rang mavzusi, foiz/sana/qadamlar/ID/muhr ko‘rinishi; namuna PNG; berilgan sertifikatlar ro‘yxati. Sertifikatning pastki qismida talabaning F.I.Sh., berilgan sana va amal qilish muddati avtomatik yoziladi. Talaba sertifikati aynan shu shablon asosida shakllanadi.
+- **Sertifikat** — eng tepada «Sertifikat berish» bloki (jonli namuna bilan): admin istalgan shaxsning ism-familiyasi va sanasini (kun / oy / yil), amal qilish muddatini, ixtiyoriy guruh, kurs va izohni kiritib sertifikatni darhol beradi — ro‘yxatdagi talaba tanlansa, sertifikat uning «Yakuniy sinov va sertifikat» bo‘limida ko‘rinadi, tashqi shaxslarniki «Berilgan sertifikatlar» ro‘yxatida saqlanadi (ko‘rish, chop etish, PNG, ID bo‘yicha tekshirish, o‘chirish). Shuningdek «Tasdiqlash kutilayotgan arizalar» ro‘yxati («Tasdiqlash» tugmasi), shablon muharriri va jonli namuna (talaba hali sertifikat olmagan bo‘lsa ham doim ko‘rinadi): sarlavha, ism oldi/ostidagi matn, kurs nomi, izoh, platforma, tashkilot, imzo egasi va lavozimi, o‘tish bali, amal qilish muddati (oy; 0 — muddatsiz), 4 ta rang mavzusi, foiz/sana/qadamlar/ID/muhr ko‘rinishi; namuna PNG; berilgan sertifikatlar ro‘yxati. Sertifikatning pastki qismida talabaning F.I.Sh., berilgan sana va amal qilish muddati avtomatik yoziladi. Talaba sertifikati aynan shu shablon asosida shakllanadi.
 - **Sozlamalar** — platforma nomi, kurs nomi, tashkilot, imzo egasi, o‘tish foizi; JSON eksport/import; kontentni yoki hammasini tiklash.
 
 **O‘z videongizni qo‘shish:** faylni `assets/videos/` papkasiga joylang, GitHub’ga yuklang va Admin → Kurs mazmuni → Video maydoniga `assets/videos/fayl.mp4` deb yozing.

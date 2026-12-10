@@ -586,7 +586,7 @@
   /* ---------------- marshrutlash ---------------- */
   const ADMIN_ROUTES = ['stats', 'members', 'sections', 'tasks', 'editor', 'grading', 'certificate', 'config'];
   const STUDENT_ROUTES = ['settings'];
-  const isRoute = r => r === 'dashboard' || r === 'final' || SECS.some(s => s.id === r) || isCustom(r) || ADMIN_ROUTES.includes(r) || STUDENT_ROUTES.includes(r) || TRICH_ROUTES.includes(r);
+  const isRoute = r => r === 'dashboard' || r === 'final' || SECS.some(s => s.id === r) || isCustom(r) || ADMIN_ROUTES.includes(r) || STUDENT_ROUTES.includes(r);
   const curPath = () => ui.route + (ui.topic ? '/' + ui.topic : '');
   /* Marshrutni ajratish: «s1/b2» → bo‘lim s1, mavzu b2 */
   function parseRoute(r) {
@@ -902,8 +902,7 @@
       return `<li><button class="nav-item ${cp.done ? 'done' : 'open'} ${ui.route === c.id ? 'active' : ''}" data-action="go" data-to="${c.id}" title="${esc(s.title)}">
         <span class="nav-badge">${cp.done ? ic('check') : s.num}</span><span class="nav-txt"><span class="nav-t">${esc(s.short)}</span><span class="nav-s">${r}/${n} mavzu · qo‘shimcha</span></span></button></li>`;
     }).join('');
-    const extraItems = (extra ? `<li class="nav-label">Qo‘shimcha materiallar</li>${extra}` : '') +
-      `<li class="nav-label">TRICH loyiha hujjatlari</li>${TRICH_NAV.map(([to, icn, t, s]) => navLink(to, icn, t, s)).join('')}`;
+    const extraItems = extra ? `<li class="nav-label">Qo‘shimcha materiallar</li>${extra}` : '';
     const adminItems = isAdmin() && !isPreview() ? `
       <li class="nav-label">Admin panel</li>
       ${navLink('stats', 'pie', 'Statistika', 'ko‘rsatkichlar')}
@@ -964,7 +963,7 @@
       const t = ui.topic && topicsOf(s.id).find(x => x.id === ui.topic);
       return t ? `${s.short} · ${t.title}` : s.title;
     }
-    return { dashboard: 'Boshqaruv paneli', final: 'Yakuniy sinov va sertifikat', stats: 'Statistika', members: 'A’zolar', sections: 'Kurs mazmuni', tasks: 'Amaliy topshiriqlar', editor: 'Test muharriri', grading: 'Baholash va rubrika', certificate: 'Sertifikat shabloni', config: 'Sozlamalar', settings: 'Parametrlar', ...TRICH_TITLES }[ui.route] || '';
+    return { dashboard: 'Boshqaruv paneli', final: 'Yakuniy sinov va sertifikat', stats: 'Statistika', members: 'A’zolar', sections: 'Kurs mazmuni', tasks: 'Amaliy topshiriqlar', editor: 'Test muharriri', grading: 'Baholash va rubrika', certificate: 'Sertifikat shabloni', config: 'Sozlamalar', settings: 'Parametrlar' }[ui.route] || '';
   }
 
   function updateTopbar() {
@@ -989,7 +988,7 @@
     if (!v) return;
     const fn = ui.topic && hasTopics(ui.route) ? () => topicReader(ui.route)
       : isCustom(ui.route) ? () => viewCustom(ui.route)
-      : { dashboard: viewDashboard, final: viewFinal, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, s6: viewS6, grading: viewGrading, editor: viewEditor, members: viewMembers, stats: viewStats, sections: viewSections, tasks: viewTasks, certificate: viewCertAdmin, config: viewConfig, settings: viewSettings, trich: viewTrich, about: viewAbout, our: viewOUR, present: viewPresent, practice: viewPractice, media: viewMedia, report: viewReport }[ui.route] || viewDashboard;
+      : { dashboard: viewDashboard, final: viewFinal, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, s6: viewS6, grading: viewGrading, editor: viewEditor, members: viewMembers, stats: viewStats, sections: viewSections, tasks: viewTasks, certificate: viewCertAdmin, config: viewConfig, settings: viewSettings }[ui.route] || viewDashboard;
     const banner = false ? `<div class="pv-banner">${ic('eye')}<span><b>Talaba rejimida ko‘rish.</b> Qulflar va shartlar talabadagidek ishlaydi; bu sinov progressi hisobga olinmaydi.</span><button class="btn sm ghost" data-action="pv-reset">${ic('reset')}Sinovni tozalash</button><button class="btn sm amber" data-action="toggle-preview">Chiqish</button></div>` : '';
     v.innerHTML = banner + fn();
     afterRender();
@@ -1144,7 +1143,7 @@
       <section class="stats">
         ${stat('chart', 'Umumiy progress', pct + '%', `${doneCount(p)} / 6 qadam yakunlangan`, next ? { action: 'go', to: next.id } : { action: 'go', to: 'final' })}
         ${stat('star', g != null ? 'O‘qituvchi bahosi' : 'Yakunlangan qadamlar', g != null ? gradePct(pts) : `${doneCount(p)} / ${SECS.length}`, g != null ? 'rubrika bo‘yicha' : 'kurs qadamlari', { action: 'go', to: 'settings' })}
-        ${stat('award', 'Yakuniy sinov', p.final.attempts ? p.final.best + '%' : '—', p.final.cert ? 'sertifikat olingan' : certPending(p) ? 'tasdiq kutilmoqda' : p.final.attempts ? `${p.final.attempts} ta urinish` : 'barcha qadamlardan so‘ng')}
+        ${stat('award', 'Yakuniy sinov', p.final.attempts ? p.final.best + '%' : '—', p.final.cert ? 'sertifikat olingan' : certPending(p) ? 'tasdiq kutilmoqda' : p.final.attempts ? `${p.final.attempts} ta urinish` : 'barcha qadamlardan so‘ng', { action: 'go', to: 'final' })}
         ${stat('clock', 'Sarflangan vaqt', fmtDur(u.time.total), 'faol o‘qish vaqti', { action: 'go', to: 'settings' })}
       </section>`;
 
@@ -1211,7 +1210,7 @@
       ${gr.comment ? `<div class="callout indigo"><b>Izoh.</b> ${esc(gr.comment)}</div>` : ''}
     </section>` : '';
 
-    return `<div class="page">${hero}${stats}${cert}${gradeCard}${road}${guide}${extra}${map}</div>`;
+    return `<div class="page">${hero}${stats}${cert}${gradeCard}${aboutEmbed()}${road}${ourEmbed(false)}${guide}${extra}${map}</div>`;
   }
   function adminAvg() {
     const st = students();
@@ -1531,6 +1530,7 @@
           <span><b>Kirish va tamoyillarni o‘zlashtirdim</b><em>${allOpen ? 'Kurs maqsadi, auditoriyasi, kutiladigan natijalar va tamoyillar matritsasi bilan tanishdim.' : 'Avval barcha mavzularni ochib o‘qing.'}</em></span>
         </label>
       </section>
+      ${ourEmbed(true)}
       ${taskCard('s1')}
       ${completeCard('s1')}</div>`;
   }
@@ -1564,8 +1564,8 @@
       ${videoCard('s2')}
       <section class="stats three">
         ${stat('layers', 'Modullar / mavzular', D.modules.length + ' / ' + D.plan.length, 'mantiqiy ketma-ketlikda', { action: 'go', to: 'our' })}
-        ${stat('clock', 'Umumiy hajm', all + ' soat', '6 haftalik aralash ta’lim')}
-        ${stat('rubric', 'Nazorat', '3 tur', 'joriy · oraliq · yakuniy')}
+        ${stat('clock', 'Umumiy hajm', all + ' soat', '6 haftalik aralash ta’lim', { action: 'scroll-to', target: '#plan-body' })}
+        ${stat('rubric', 'Nazorat', '3 tur', 'joriy · oraliq · yakuniy', { action: 'scroll-to', target: '.ctrl3' })}
       </section>
       <section class="card">
         <div class="card-h"><h2>${ic('chart')}Soatlar taqsimoti</h2></div>
@@ -1605,6 +1605,7 @@
           <span><b>O‘UR bilan tanishdim</b><em>${p.s2.checked ? 'Modullar, soatlar va nazorat turlarini tushundim.' : 'Avval mini-tekshiruvdan o‘ting.'}</em></span>
         </label>
       </section>
+      ${reqEmbed()}
       ${taskCard('s2')}
       ${completeCard('s2')}</div>`;
   }
@@ -1628,6 +1629,7 @@
           </div>
         </div>
         <div class="thumbs" id="sl-thumbs">${thumbsHTML()}</div>
+        <div class="row"><button class="btn ghost sm" data-action="print-doc" data-doc="slides">${ic('printer')}Slaydlarni chop etish / PDF</button><span class="muted small">${D.slides.length} slayd · ma’ruza matni yuqoridagi mavzularda (kalit tushunchalar, sxema, xulosa, nazorat savollari)</span></div>
       </section>
       ${taskCard('s3')}
       ${completeCard('s3')}</div>`;
@@ -1782,6 +1784,7 @@
         <div class="match" id="match-box">${matchBox()}</div>
         <div class="row">${p.s4.matchDone ? `<span class="pill ok">${ic('check')}Mashq bajarildi: 5/5</span>` : `<button class="btn primary" data-action="match-check">${ic('check')}Tekshirish</button><button class="btn ghost" data-action="match-reset">${ic('reset')}Tozalash</button>`}</div>
       </section>
+      ${practiceEmbed()}
       ${taskCard('s4')}
       ${completeCard('s4')}</div>`;
   }
@@ -1858,6 +1861,7 @@
         <div class="callout indigo"><b>Joylashtirish sxemasi.</b> Kurs tuzilmasi, guruhlar va jurnal Moodle’da; ushbu interaktiv prototip esa kurs ichiga HTML/SCORM paket sifatida joylanadi va natijalarni LMS’ga uzatadi.</div>
         <label class="ack"><input type="checkbox" data-action="s5-ack" ${p.s5.ack ? 'checked' : ''}><span><b>Platforma tanlovi va asoslanishi bilan tanishdim</b><em>Texnik va pedagogik mezonlarni tushundim.</em></span></label>
       </section>
+      ${mediaEmbed()}
       ${taskCard('s5')}
       ${completeCard('s5')}</div>`;
   }
@@ -1994,73 +1998,42 @@
         <div class="card-h"><h2>${ic('checks')}Yakuniy topshiriq kartochkasi</h2><span class="muted">Topshirishdan oldingi tekshiruv</span></div>
         <div class="checklist">${D.checklist.map((x, i) => `<label class="ck ${p.s6.checklist.includes(i) ? 'on' : ''}"><input type="checkbox" data-action="s6-check" data-i="${i}" ${p.s6.checklist.includes(i) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
       </section>
+      ${reportEmbed()}
       ${taskCard('s6')}
       ${completeCard('s6')}</div>`;
   }
   function d0(t) { return t >= 60 ? `${Math.floor(t / 60)} daq${t % 60 ? ' ' + (t % 60) + ' s' : ''}` : `${t} s`; }
   /* ==========================================================
-     TRICH LOYIHA HUJJATLARI (har ikki rol uchun ochiq, qulflanmaydi)
-     6 ta talab: konseptual asos, O‘UR, nazariy material va taqdimot,
-     interaktiv modul va test banki, multimedia va platforma, hisobot va himoya.
+     TRICH LOYIHA HUJJATLARI — alohida menyu bandlari emas, kurs bo‘limlari ichida:
+       Boshqaruv paneli — kurs pasporti (konseptual asos, TN 1–8) va kurs dasturi (O‘UR);
+       1-bo‘lim — O‘UR (100 soat); 2-bo‘lim — talablar xaritasi; 3-bo‘lim — ma’ruza va 12 slayd;
+       4-bo‘lim — mashq testi; 5-bo‘lim — multimedia va platforma; 6-bo‘lim — hisobot va himoya.
      ========================================================== */
   const TR = window.EOK_TRICH || { reqs: [], passport: { rows: [], tasks: [], audience: [], outcomes: [], sources: [] }, platform: { why: [], arch: [] }, report: {} };
-  const TRICH_ROUTES = ['trich', 'about', 'our', 'present', 'practice', 'media', 'report'];
-  const TRICH_NAV = [
-    ['trich', 'flag', 'Talablar xaritasi', '6 ta talab'],
-    ['about', 'compass', 'Kurs pasporti', 'konseptual asos · TN 1–8'],
-    ['our', 'table', 'O‘quv-metodik reja', 'O‘UR · 100 soat'],
-    ['present', 'monitor', 'Ma’ruza va taqdimot', '12 slayd'],
-    ['practice', 'checks', 'Mashq testi', '10 savol · 60%'],
-    ['media', 'play', 'Multimedia va platforma', 'video · arxitektura'],
-    ['report', 'file', 'Hisobot va himoya', 'titul · PDF · rubrika']
-  ];
-  const TRICH_TITLES = { trich: 'Talablar xaritasi', about: 'Kurs pasporti', our: 'O‘quv-metodik reja', present: 'Ma’ruza va taqdimot', practice: 'Mashq testi', media: 'Multimedia va platforma', report: 'Hisobot va himoya' };
-  const trichHead = (icn, kicker, title, lead) => `<section class="card trich-hero">
-      <div class="trich-ic">${ic(icn)}</div>
-      <div><div class="trich-meta"><span class="pill">${esc(kicker)}</span><span class="pill soft">TRICH · mustaqil ta’lim</span></div>
-        <h1>${esc(title)}</h1><p class="lead">${lead}</p></div></section>`;
   const planTot = rows => rows.reduce((a, r) => ({ l: a.l + r.lec, p: a.p + r.pr, i: a.i + r.ind }), { l: 0, p: 0, i: 0 });
   const planAll = () => { const t = planTot(D.plan); return t.l + t.p + t.i; };
+  /* Yig‘iladigan blok: sarlavha doim ko‘rinadi, mazmun bosilganda ochiladi */
+  const foldCard = (id, icn, title, sub, body, open) => `<section class="card fold-card" id="${id}"><details ${open ? 'open' : ''}>
+      <summary><span class="fold-ic">${ic(icn)}</span><span class="fold-t"><b>${title}</b><em>${sub}</em></span><span class="fold-chev">${ic('chevD')}</span></summary>
+      <div class="fold-body">${body}</div></details></section>`;
 
-  function viewTrich() {
-    return `<div class="page">
-      ${trichHead('flag', 'Talablar xaritasi', 'Innovatsion EO‘K: 6 ta talab', `«Ta’limiy resurslarni ishlab chiqish» fani bo‘yicha mustaqil ta’lim topshirig‘ining har bir talabi platformaning qaysi qismida bajarilganini ko‘rsatadi. Himoyada shu sahifadan boshlab har bir bo‘limni jonli namoyish eting.`)}
-      <section class="stats">
-        ${stat('flag', 'Talablar', TR.reqs.length, 'barchasi bajarilgan', { action: 'scroll-to', target: '#req-grid' })}
-        ${stat('layers', 'Kurs qadamlari', SECS.length, 'ketma-ket ochiladi', { action: 'go', to: 'dashboard' })}
-        ${stat('clock', 'O‘UR hajmi', planAll() + ' soat', `${D.modules.length} modul · ${D.plan.length} mavzu`, { action: 'go', to: 'our' })}
-        ${stat('checks', 'Test banki', questions().length + finalQs().length + ' savol', `${questions().length} qadam testi + ${finalQs().length} yakuniy`, { action: 'go', to: 'practice' })}
-      </section>
-      <div class="req-grid" id="req-grid">${TR.reqs.map(r => `<article class="card req-card">
-        <div class="req-top"><span class="req-n">${r.n}</span><span class="pill soft">${r.n}-talab</span></div>
-        <h3>${ic(r.icon)}${esc(r.title)}</h3>
-        <p>${esc(r.what)}</p>
-        <div class="row"><button class="btn primary sm" data-action="go" data-to="${r.route}">${ic('arrowR')}Ochish</button>${r.also.map(([to, l]) => `<button class="btn ghost sm" data-action="go" data-to="${to}">${esc(l)}</button>`).join('')}</div>
-      </article>`).join('')}</div>
-    </div>`;
-  }
-
-  function viewAbout() {
+  /* Kurs pasporti: konseptual asos, maqsad, vazifalar, auditoriya, TN 1–8, manbalar (Boshqaruv paneli) */
+  function aboutEmbed() {
     const P = TR.passport;
-    return `<div class="page">
-      ${trichHead('compass', '1-talab', 'Kurs pasporti va konseptual asos', 'Fan va mavzu, kurs konsepsiyasi, maqsad va vazifalar, maqsadli auditoriya, kutiladigan o‘quv natijalari (TN 1–8) hamda ilmiy-metodik manbalar.')}
+    return foldCard('course-about', 'compass', 'Kurs haqida: pasport va konseptual asos', 'fan va mavzu · maqsad · auditoriya · TN 1–8 · manbalar', `
       <div class="two">
-        <section class="card"><div class="card-h"><h2>${ic('file')}Kurs pasporti</h2></div>
-          <dl class="tr-dl">${P.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>
-        <section class="card"><div class="card-h"><h2>${ic('compass')}Konsepsiya</h2></div>
-          <p>${esc(P.concept)}</p>
+        <div><h4 class="h4">Kurs pasporti</h4><dl class="tr-dl">${P.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>
+        <div><h4 class="h4">Konsepsiya</h4><p>${esc(P.concept)}</p>
           <div class="callout indigo"><b>Maqsad.</b> ${esc(P.goal)}</div>
-          <h4 class="h4">Vazifalar</h4><ol class="tr-ol">${P.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ol></section>
+          <h4 class="h4">Vazifalar</h4><ol class="tr-ol">${P.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>
       </div>
-      <section class="card"><div class="card-h"><h2>${ic('users')}Maqsadli auditoriya</h2></div>
-        <dl class="tr-dl cols">${P.audience.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>
-      <section class="card"><div class="card-h"><h2>${ic('target')}Kutiladigan o‘quv natijalari (TN 1–8)</h2><span class="muted">EO‘K elementlari va baholash mezonlari bilan bog‘langan</span></div>
-        <div class="scroll"><table class="tbl tn-tbl"><thead><tr><th>Kod</th><th>O‘quv natijasi (talaba …)</th><th>Blum darajasi</th><th>EO‘K elementi</th><th>Baholash mezoni</th></tr></thead>
+      <h4 class="h4">Maqsadli auditoriya</h4>
+      <dl class="tr-dl cols">${P.audience.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <h4 class="h4">Kutiladigan o‘quv natijalari (TN 1–8)</h4>
+      <div class="scroll"><table class="tbl tn-tbl"><thead><tr><th>Kod</th><th>O‘quv natijasi (talaba …)</th><th>Blum darajasi</th><th>EO‘K elementi</th><th>Baholash mezoni</th></tr></thead>
         <tbody>${P.outcomes.map(o => `<tr><td><b>${esc(o.code)}</b></td><td>${esc(o.text)}</td><td><span class="pill soft">${esc(o.bloom)}</span></td><td>${esc(o.el)}</td><td>${esc(o.assess)}</td></tr>`).join('')}</tbody></table></div>
-        <p class="hint">${ic('info')}<span>TN va modullar bog‘lanishi «O‘quv-metodik reja» sahifasidagi modullar jadvalida ko‘rsatilgan.</span></p></section>
-      <section class="card"><div class="card-h"><h2>${ic('book')}Asosiy ilmiy-metodik manbalar</h2></div>
-        <ol class="tr-refs">${P.sources.map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>
-    </div>`;
+      <h4 class="h4">Asosiy ilmiy-metodik manbalar</h4>
+      <ol class="tr-refs">${P.sources.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`);
   }
 
   function ourModulesTable() {
@@ -2077,124 +2050,79 @@
         return head + `<tr><td class="c">${r.n}</td><td>${esc(r.topic)}</td><td class="c num">${r.lec}</td><td class="c num">${r.pr}</td><td class="c num">${r.ind}</td><td class="c num b">${r.lec + r.pr + r.ind}</td><td><span class="ctl ${r.ctrl.toLowerCase()}">${esc(r.ctrl)}</span></td><td>${esc(r.form)}</td></tr>`; }).join('')}
       <tr class="tot"><td></td><td>Jami</td><td class="c num">${T0.l}</td><td class="c num">${T0.p}</td><td class="c num">${T0.i}</td><td class="c num b">${T0.l + T0.p + T0.i}</td><td colspan="2"></td></tr></tbody></table>`;
   }
-  function viewOUR() {
+  /* O‘quv-metodik reja. full=false — Boshqaruv panelidagi qisqa «kurs dasturi» ko‘rinishi */
+  function ourEmbed(full) {
     const T0 = planTot(D.plan), all = planAll();
-    return `<div class="page">
-      ${trichHead('table', '2-talab', 'O‘quv-metodik reja (O‘UR)', `Kursning ${D.modules.length} ta moduli (qadami) va ${D.plan.length} ta mavzusi kesimida nazariy, amaliy va mustaqil ish soatlari hamda nazorat turlari. Jami — <b>${all} soat</b>.`)}
-      <section class="stats">
-        ${stat('layers', 'Modullar / mavzular', `${D.modules.length} / ${D.plan.length}`, 'kursning 6 qadami', { action: 'scroll-to', target: '#our-mod' })}
-        ${stat('clock', 'Jami hajm', all + ' soat', `${T0.l} ma’ruza · ${T0.p} amaliy · ${T0.i} mustaqil`, { action: 'scroll-to', target: '#our-top' })}
-        ${stat('checks', 'Test banki', questions().length + finalQs().length + ' savol', 'izohli savollar', { action: 'go', to: 'practice' })}
-        ${stat('rubric', 'Nazorat', D.control.length + ' tur', 'joriy · oraliq · yakuniy', { action: 'scroll-to', target: '#our-ctrl' })}
-      </section>
-      <section class="card"><div class="card-h"><h2>${ic('chart')}Soatlar taqsimoti</h2><span class="muted">${all} soat</span></div>
-        <div class="hbar"><i style="flex:${T0.l};background:#4338ca"><span>Ma’ruza ${T0.l}</span></i><i style="flex:${T0.p};background:#0e7490"><span>Amaliy ${T0.p}</span></i><i style="flex:${T0.i};background:#b45309"><span>Mustaqil ${T0.i}</span></i></div>
-
-      </section>
-      <section class="card" id="our-mod"><div class="card-h"><h2>${ic('layers')}Modullar kesimida</h2><button class="btn ghost sm" data-action="print-doc" data-doc="our">${ic('printer')}Chop etish / PDF</button></div>
-        <div class="scroll">${ourModulesTable()}</div></section>
-      <section class="card" id="our-top"><div class="card-h"><h2>${ic('table')}Mavzular kesimida (tematik reja)</h2></div>
-        <div class="scroll">${ourTopicsTable()}</div></section>
-      <section class="card" id="our-ctrl"><div class="card-h"><h2>${ic('rubric')}Nazorat turlari va ulushi</h2></div>
-        <div class="ctrl3">${D.control.map(c => `<div class="ctrl-card" style="--c:${c.color}"><div class="ctrl-top"><b>${c.type} nazorat</b><span>${c.weight}%</span></div><div class="bar thin"><i style="width:${c.weight}%"></i></div><p>${esc(c.text)}</p></div>`).join('')}</div>
-        <div class="row"><button class="btn ghost sm" data-action="go" data-to="s2">${ic('arrowR')}Interaktiv O‘UR (2-qadam)</button></div></section>
-    </div>`;
+    const bar = `<div class="hbar"><i style="flex:${T0.l};background:#4338ca"><span>Ma’ruza ${T0.l}</span></i><i style="flex:${T0.p};background:#0e7490"><span>Amaliy ${T0.p}</span></i><i style="flex:${T0.i};background:#b45309"><span>Mustaqil ${T0.i}</span></i></div>`;
+    const actions = `<div class="row"><button class="btn ghost sm" data-action="print-doc" data-doc="our">${ic('printer')}Chop etish / PDF</button>${full ? '' : `<button class="btn ghost sm" data-action="go" data-to="s1">${ic('arrowR')}To‘liq reja — 1-bo‘limda</button>`}</div>`;
+    if (!full) return foldCard('course-plan', 'table', `Kurs dasturi: O‘quv-metodik reja (O‘UR · ${all} soat)`, `${D.modules.length} modul · ${D.plan.length} mavzu · ${T0.l} ma’ruza · ${T0.p} amaliy · ${T0.i} mustaqil`,
+      `${bar}<div class="scroll">${ourModulesTable()}</div>${actions}`);
+    return foldCard('s1-our', 'table', `O‘quv-metodik reja (O‘UR · ${all} soat)`, `${D.modules.length} modul · ${D.plan.length} mavzu · nazorat turlari`, `
+      ${bar}
+      <h4 class="h4">Modullar kesimida</h4><div class="scroll">${ourModulesTable()}</div>
+      <h4 class="h4">Mavzular kesimida (tematik reja)</h4><div class="scroll">${ourTopicsTable()}</div>
+      <h4 class="h4">Nazorat turlari va ulushi</h4>
+      <div class="ctrl3">${D.control.map(c => `<div class="ctrl-card" style="--c:${c.color}"><div class="ctrl-top"><b>${c.type} nazorat</b><span>${c.weight}%</span></div><div class="bar thin"><i style="width:${c.weight}%"></i></div><p>${esc(c.text)}</p></div>`).join('')}</div>
+      ${actions}`, true);
   }
 
-  /* ---------- Taqdimot: varaqma-varaq ko‘rish ---------- */
-  function presBar() {
-    const i = ui.pres || 0, n = D.slides.length;
-    return `<button class="icon-btn" data-action="pres-go" data-i="${i - 1}" aria-label="Oldingi slayd" ${i === 0 ? 'disabled' : ''}>${ic('chevL')}</button>
-      <span class="pl-count">${i + 1} / ${n}</span>
-      <div class="pl-dots">${D.slides.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-      <button class="icon-btn" data-action="pres-go" data-i="${i + 1}" aria-label="Keyingi slayd" ${i === n - 1 ? 'disabled' : ''}>${ic('chevR')}</button>
-      <button class="icon-btn" data-action="pres-full" aria-label="To‘liq ekran" title="To‘liq ekran (Esc — chiqish)">${ic('maximize')}</button>`;
-  }
-  function presGo(i) {
-    ui.pres = Math.max(0, Math.min(D.slides.length - 1, i));
-    const st = $('#pres-stage'), bar = $('#pres-bar'), th = $('#pres-thumbs');
-    if (!st) return;
-    st.innerHTML = slideHTML(ui.pres); bar.innerHTML = presBar();
-    if (th) $$('.pthumb', th).forEach((b, k) => b.classList.toggle('on', k === ui.pres));
-    if (PREF.lang !== 'uz') translateTree(st);
-  }
-  function viewPresent() {
-    ui.pres = ui.pres || 0;
-    const parts = topicsOf('s3');
-    return `<div class="page">
-      ${trichHead('monitor', '3-talab', 'Nazariy material va taqdimot', `Mualliflik ma’ruzasi «${esc(D.lecture.title)}» (${parts.length} mavzu: kalit tushunchalar, sxema va jadvallar, xulosa, nazorat savollari) hamda ${D.slides.length} slayddan iborat interaktiv taqdimot.`)}
-      <section class="card" id="pres-card"><div class="card-h"><h2>${ic('monitor')}Taqdimot (${D.slides.length} slayd)</h2><span class="muted">← → tugmalari · to‘liq ekran</span></div>
-        <div class="player" id="pres-player">
-          <div class="slide-wrap"><div class="slide-stage" id="pres-stage">${slideHTML(ui.pres)}</div></div>
-          <div class="pl-bar" id="pres-bar">${presBar()}</div>
-        </div>
-        <div class="pthumbs" id="pres-thumbs">${D.slides.map((s, k) => `<button class="pthumb ${k === ui.pres ? 'on' : ''}" data-action="pres-go" data-i="${k}" title="${esc(s.title)}"><span>${k + 1}</span><b>${esc(s.title)}</b></button>`).join('')}</div>
-        <div class="row"><button class="btn ghost sm" data-action="print-doc" data-doc="slides">${ic('printer')}Slaydlarni chop etish / PDF</button></div>
-      </section>
-      <section class="card"><div class="card-h"><h2>${ic('book')}Ma’ruza matni</h2><span class="muted">${parts.length} mavzu · bosib oching</span></div>
-        <div class="lec-acc">${parts.map((t, k) => `<details class="lec-part" ${k === 0 ? 'open' : ''}><summary><span class="lec-n">${k + 1}</span>${esc(t.title)}</summary><div class="prose">${richText(t.body)}</div></details>`).join('')}</div>
-        <div class="row"><button class="btn ghost sm" data-action="go" data-to="s3">${ic('arrowR')}3-qadamda o‘qish (progress bilan)</button></div>
-      </section>
-    </div>`;
+  /* Talablar xaritasi (2-bo‘lim): 6 talab va ularning kursdagi joyi */
+  function reqEmbed() {
+    const secName = to => to === 'dashboard' ? 'Boshqaruv paneli' : to === 'final' ? 'Yakuniy sinov' : ((secById(to) || {}).short || to);
+    return foldCard('req-map', 'flag', 'Talablar xaritasi: innovatsion EO‘K uchun 6 talab', 'har bir talab kursning qaysi bo‘limida bajarilgani', `
+      <div class="req-grid">${TR.reqs.map(r => `<article class="req-card">
+        <div class="req-top"><span class="req-n">${r.n}</span><span class="pill soft">${esc(secName(r.route))}</span></div>
+        <h3>${ic(r.icon)}${esc(r.title)}</h3>
+        <p>${esc(r.what)}</p>
+        <div class="row"><button class="btn ghost sm" data-action="go" data-to="${r.route}">${ic('arrowR')}${esc(secName(r.route))}</button></div>
+      </article>`).join('')}</div>`, true);
   }
 
-  /* ---------- Mashq testi: 10 ta savol, 60% o‘tish bali, xatolar tahlili (progressga ta’sir qilmaydi) ---------- */
+  /* Mashq testi (4-bo‘lim): 10 ta savol, 60% o‘tish bali, xatolar tahlili (progressga ta’sir qilmaydi) */
   function practiceNew() {
     const pool = questions().concat(finalQs()).filter(q => q && Array.isArray(q.o) && q.o.length > 1);
     const pick = shuffle(pool).slice(0, Math.min(10, pool.length));
     ui.prac = { items: pick.map(q => ({ q: q.q, opts: shuffle(q.o.map((t, j) => ({ t, ok: j === q.a }))), e: q.e || '', p: q.p || '' })), picks: {}, done: false };
   }
-  function viewPractice() {
+  function practiceEmbed() {
     if (!ui.prac) practiceNew();
     const P = ui.prac, n = P.items.length, answered = Object.keys(P.picks).length;
-    const head = trichHead('checks', '4-talab', 'Interaktiv modul: mashq testi', `Test bankidan (${questions().length} + ${finalQs().length} = ${questions().length + finalQs().length} ta izohli savol) har safar tasodifiy <b>${n} ta</b> savol tanlanadi. O‘tish bali — <b>${PASS_PCT}%</b>. Natija hisoblanadi va har bir xato izoh bilan tahlil qilinadi. Mashq testi progressga ta’sir qilmaydi.`);
-    const tasksCard = `<section class="card"><div class="card-h"><h2>${ic('send')}Amaliy topshiriqlar va baholash</h2></div>
-        <p>Har bir qadamda talaba amaliy topshiriq javobini yuboradi; admin uni «Amaliy topshiriqlar» bo‘limida 0–5 ball va izoh bilan baholaydi, kerak bo‘lsa qayta ishlashga qaytaradi. Talaba baho va izohni o‘z sahifasida ko‘radi.</p>
-        <div class="row"><button class="btn ghost sm" data-action="go" data-to="s4">${ic('arrowR')}4-qadam: izohli test</button><button class="btn ghost sm" data-action="go" data-to="final">${ic('flag')}Yakuniy sinov</button>${isAdmin() && !isPreview() ? `<button class="btn ghost sm" data-action="go" data-to="tasks">${ic('rubric')}Topshiriqlarni tekshirish</button>` : ''}</div></section>`;
-    if (!P.done) return `<div class="page">${head}
-      <section class="card"><div class="card-h"><h2>${ic('checks')}Savollar</h2><span class="muted" id="prac-count">${answered} / ${n} javob berildi</span></div>
+    const lead = `<p class="muted">Test bankidan (${questions().length} + ${finalQs().length} = ${questions().length + finalQs().length} ta izohli savol) har safar tasodifiy <b>${n} ta</b> savol tanlanadi. O‘tish bali — <b>${PASS_PCT}%</b>. Natija hisoblanadi va har bir xato izoh bilan tahlil qilinadi. Mashq testi progressga ta’sir qilmaydi.</p>`;
+    let body;
+    if (!P.done) body = `${lead}<p class="muted" id="prac-count">${answered} / ${n} javob berildi</p>
         <form data-form="practice" class="prac-list" novalidate>
           ${P.items.map((it, k) => `<fieldset class="prac-q"><legend><span class="prac-n">${k + 1}</span><span>${esc(it.q)}</span></legend>
             <div class="prac-opts">${it.opts.map((o, j) => `<label class="prac-opt ${P.picks[k] === j ? 'sel' : ''}"><input type="radio" name="pq${k}" value="${j}" data-change="prac-pick" data-k="${k}" ${P.picks[k] === j ? 'checked' : ''}><span class="q-letter">${'ABCDEF'[j]}</span><span>${esc(o.t)}</span></label>`).join('')}</div></fieldset>`).join('')}
           <div class="row between"><button type="button" class="btn ghost" data-action="prac-new">${ic('reset')}Boshqa savollar</button><button type="submit" class="btn primary">${ic('flag')}Natijani hisoblash</button></div>
-        </form></section>${tasksCard}</div>`;
-    const score = P.items.filter((it, k) => it.opts[P.picks[k]] && it.opts[P.picks[k]].ok).length, pct = Math.round(score / n * 100), pass = pct >= PASS_PCT;
-    return `<div class="page">${head}
-      <section class="card prac-res ${pass ? 'pass' : 'fail'}">
-        <div>${ring(pct, 132, `${score} / ${n}`)}</div>
-        <div><h2>${pass ? 'O‘tdingiz!' : 'O‘tish bali yetmadi'}</h2>
-          <p>${score} / ${n} to‘g‘ri javob (${pct}%). O‘tish bali — <b>${PASS_PCT}%</b> (kamida ${passCount(n)} ta to‘g‘ri javob). Xatolar soni: <b>${n - score}</b>.</p>
-          <div class="row"><button class="btn primary" data-action="prac-new">${ic('reset')}Yangi savollar bilan qayta</button></div></div>
-      </section>
-      <section class="card"><div class="card-h"><h2>${ic('checks')}Xatolar tahlili</h2><span class="muted">${n - score} ta xato</span></div>
+        </form>`;
+    else {
+      const score = P.items.filter((it, k) => it.opts[P.picks[k]] && it.opts[P.picks[k]].ok).length, pct = Math.round(score / n * 100), pass = pct >= PASS_PCT;
+      body = `<div class="prac-res ${pass ? 'pass' : 'fail'}">
+          <div>${ring(pct, 132, `${score} / ${n}`)}</div>
+          <div><h3>${pass ? 'O‘tdingiz!' : 'O‘tish bali yetmadi'}</h3>
+            <p>${score} / ${n} to‘g‘ri javob (${pct}%). O‘tish bali — <b>${PASS_PCT}%</b> (kamida ${passCount(n)} ta to‘g‘ri javob). Xatolar soni: <b>${n - score}</b>.</p>
+            <div class="row"><button class="btn primary" data-action="prac-new">${ic('reset')}Yangi savollar bilan qayta</button></div></div>
+        </div>
+        <h4 class="h4">Xatolar tahlili · ${n - score} ta xato</h4>
         <ol class="prac-review">${P.items.map((it, k) => { const pk = P.picks[k], ok = it.opts[pk] && it.opts[pk].ok, right = it.opts.find(o => o.ok); return `<li class="${ok ? 'ok' : 'no'}"><b>${esc(it.q)}</b>
           <span>${ic(ok ? 'checkCircle' : 'xCircle')}Sizning javobingiz: ${esc(it.opts[pk] ? it.opts[pk].t : '—')}</span>${ok || !right ? '' : `<span class="ra">${ic('check')}To‘g‘ri javob: ${esc(right.t)}</span>`}
-          ${it.e ? `<em>${esc(it.e)}</em>` : ''}${it.p ? `<em class="q-pr">Tayanch mavzu: ${esc(it.p)}</em>` : ''}</li>`; }).join('')}</ol></section>${tasksCard}</div>`;
+          ${it.e ? `<em>${esc(it.e)}</em>` : ''}${it.p ? `<em class="q-pr">Tayanch mavzu: ${esc(it.p)}</em>` : ''}</li>`; }).join('')}</ol>`;
+    }
+    return foldCard('prac-card', 'checks', `Mashq testi (${n} savol · ${PASS_PCT}%)`, 'tasodifiy savollar · natija va xatolar tahlili', body, true);
   }
 
-  /* ---------- Multimedia va platforma ---------- */
-  function viewMedia() {
+  /* Multimedia va platforma (5-bo‘lim): o‘zbekcha videolar, web-platforma tanlovi, arxitektura */
+  function mediaEmbed() {
     const vids = allSecs().map(s => ({ s, v: videoOf(s.id) })).filter(x => x.v && x.v.url);
-    const sel = vids.find(x => x.s.id === ui.mediaSel) || vids[0];
-    const pv = sel ? parseVideo(sel.v.url) : null;
-    const embed = pv && pv.type === 'yt' && pv.id ? `<div class="media-embed"><iframe src="https://www.youtube-nocookie.com/embed/${esc(pv.id)}" title="${esc(sel.v.title)}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
-      : sel ? `<p><a class="btn ghost" href="${esc(sel.v.url)}" target="_blank" rel="noopener">${ic('external')}Videoni ochish</a></p>` : '';
-    const PL = D.platforms;
-    return `<div class="page">
-      ${trichHead('play', '5-talab', 'Multimedia va platforma', 'O‘zbek tilidagi o‘quv video kontent namunalari hamda nega aynan shu web-platforma texnologiyasi tanlangani: afzalliklari, arxitekturasi va qulayliklari.')}
-      <section class="card"><div class="card-h"><h2>${ic('play')}O‘zbek tilidagi o‘quv videolari</h2><span class="muted">${vids.length} ta video</span></div>
-        ${sel ? `${embed}<p class="media-cap"><b>${esc(sel.v.title)}</b>${sel.v.author ? ' — ' + esc(sel.v.author) : ''}${sel.v.dur ? ' · ' + fmtLen(sel.v.dur) : ''}${sel.v.note ? `<br><span class="muted">${esc(sel.v.note)}</span>` : ''}</p>` : `<div class="empty sm">${ic('play')}<b>Video qo‘shilmagan</b></div>`}
-        <div class="chips-row">${vids.map(x => `<button class="chip-btn ${sel && x.s.id === sel.s.id ? 'on' : ''}" data-action="media-sel" data-id="${x.s.id}">${esc(x.s.title)}</button>`).join('')}</div>
-        <p class="hint">${ic('info')}<span>Multimedia tamoyillari (R. Mayer): segmentlash, signalizatsiya, ortiqchalikni kamaytirish. Qadamlarda video boblarga bo‘lingan holda ko‘rsatiladi.</span></p></section>
-      <section class="card"><div class="card-h"><h2>${ic('globe')}Nega aynan web-platforma (SPA)?</h2></div>
-        <div class="why-grid">${TR.platform.why.map(([k, v]) => `<div class="why"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div></section>
-      <section class="card"><div class="card-h"><h2>${ic('layers')}Arxitektura</h2></div>
-        <div class="arch">${TR.platform.arch.map(([k, v]) => `<div class="arch-l"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div></section>
-      ${PL ? `<section class="card"><div class="card-h"><h2>${ic('table')}Platformalarni taqqoslash</h2></div>
-        <div class="scroll"><table class="tbl"><thead><tr><th>Mezon</th>${PL.rows.map(r => `<th>${esc(r.name)}</th>`).join('')}</tr></thead>
-        <tbody>${PL.criteria.map((c, i) => `<tr><td><b>${esc(c)}</b></td>${PL.rows.map(r => `<td>${esc(r.vals[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-        <div class="callout indigo"><b>${esc(PL.choice.title)}.</b> ${esc(PL.choice.tech.join(' '))}</div></section>` : ''}
-    </div>`;
+    return foldCard('media-card', 'globe', 'Multimedia va platforma: nega aynan web-platforma?', 'o‘zbekcha videolar · afzalliklar · arxitektura', `
+      <h4 class="h4">Kursdagi o‘zbek tilidagi o‘quv videolari</h4>
+      ${vids.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Video</th><th>Muallif / manba</th><th class="c">Davomiyligi</th><th>Bo‘lim</th></tr></thead><tbody>
+        ${vids.map(x => `<tr><td><b>${esc(x.v.title)}</b></td><td>${esc(x.v.author || '—')}</td><td class="c nowrap">${x.v.dur ? fmtLen(x.v.dur) : '—'}</td><td><button class="btn ghost sm" data-action="go" data-to="${x.s.id}">${esc(x.s.short || x.s.title)}</button></td></tr>`).join('')}</tbody></table></div>` : `<p class="muted">Video qo‘shilmagan.</p>`}
+      <p class="hint">${ic('info')}<span>Multimedia tamoyillari (R. Mayer): segmentlash, signalizatsiya, ortiqchalikni kamaytirish — videolar boblarga bo‘lingan holda ko‘rsatiladi.</span></p>
+      <h4 class="h4">Web-platforma (SPA) tanlovining asoslanishi</h4>
+      <div class="why-grid">${TR.platform.why.map(([k, v]) => `<div class="why"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div>
+      <h4 class="h4">Arxitektura</h4>
+      <div class="arch">${TR.platform.arch.map(([k, v]) => `<div class="arch-l"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div>`, true);
   }
 
   /* ---------- Hisobot va himoya ---------- */
@@ -2259,41 +2187,34 @@
         ${sec(9, 'Foydalanilgan adabiyotlar', `<ol>${P.sources.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`)}
       </div></div>`;
   }
-  function viewReport() {
+  /* Hisobot va himoya (6-bo‘lim): TATU titul varag‘i, to‘liq hisobot (Print / PDF), baholash mezonlari */
+  function reportEmbed() {
     const r = repInfo();
-    return `<div class="page">
-      ${trichHead('file', '6-talab', 'Hisobot va himoya', 'TATU standart titul varag‘i, hisobotni <b>TRICH_Mustaqil_Familiya_Guruh.pdf</b> formatida ko‘rish va chop etish, 8–10 daqiqalik himoya rejasi hamda baholash mezonlari.')}
+    return foldCard('report-card', 'file', 'Hisobot va himoya: titul varaq va PDF hisobot', 'TATU titul · TRICH_Mustaqil_Familiya_Guruh.pdf · baholash mezonlari', `
       <div class="two rep-two">
-        <section class="card"><div class="card-h"><h2>${ic('edit')}Titul varaq ma’lumotlari</h2></div>
-          <form data-form="report-info" class="rep-form" novalidate>
-            <label class="fld"><span>Bajardi (F.I.Sh.)</span><input name="name" value="${esc(r.name)}" maxlength="80" placeholder="Familiya Ism Sharif" data-input="rep-live"></label>
-            <div class="two tight"><label class="fld"><span>Guruh</span><input name="group" value="${esc(r.group)}" maxlength="30" placeholder="masalan, 710-22" data-input="rep-live"></label>
-              <label class="fld"><span>Yil</span><input name="year" value="${esc(r.year)}" maxlength="4" inputmode="numeric" data-input="rep-live"></label></div>
-            <label class="fld"><span>Tekshirdi (o‘qituvchi F.I.Sh.)</span><input name="teacher" value="${esc(r.teacher)}" maxlength="80" placeholder="masalan, dots. Karimov A." data-input="rep-live"></label>
-            <label class="fld"><span>Mavzu</span><textarea name="theme" rows="3" maxlength="240" data-input="rep-live">${esc(r.theme)}</textarea></label>
-            <p class="hint">${ic('info')}<span>Fayl nomi: <b id="rep-file">${esc(repFile(r))}.pdf</b> — chop etish oynasida «PDF sifatida saqlash»ni tanlang.</span></p>
-            <div class="row"><button type="submit" class="btn ghost">${ic('save')}Saqlash</button>
-              <button type="button" class="btn ghost" data-action="print-doc" data-doc="titul">${ic('printer')}Titul varaq</button>
-              <button type="button" class="btn primary" data-action="print-doc" data-doc="report">${ic('download')}To‘liq hisobot (Print / PDF)</button></div>
-          </form></section>
-        <section class="card"><div class="card-h"><h2>${ic('eye')}Titul varaq namunasi</h2><span class="muted">A4</span></div>
-          <div class="titul-wrap" id="titul-prev">${titulHTML(r)}</div></section>
+        <form data-form="report-info" class="rep-form" novalidate>
+          <label class="fld"><span>Bajardi (F.I.Sh.)</span><input name="name" value="${esc(r.name)}" maxlength="80" placeholder="Familiya Ism Sharif" data-input="rep-live"></label>
+          <div class="two tight"><label class="fld"><span>Guruh</span><input name="group" value="${esc(r.group)}" maxlength="30" placeholder="masalan, 710-22" data-input="rep-live"></label>
+            <label class="fld"><span>Yil</span><input name="year" value="${esc(r.year)}" maxlength="4" inputmode="numeric" data-input="rep-live"></label></div>
+          <label class="fld"><span>Tekshirdi (o‘qituvchi F.I.Sh.)</span><input name="teacher" value="${esc(r.teacher)}" maxlength="80" placeholder="masalan, dots. Karimov A." data-input="rep-live"></label>
+          <label class="fld"><span>Mavzu</span><textarea name="theme" rows="3" maxlength="240" data-input="rep-live">${esc(r.theme)}</textarea></label>
+          <p class="hint">${ic('info')}<span>Fayl nomi: <b id="rep-file">${esc(repFile(r))}.pdf</b> — chop etish oynasida «PDF sifatida saqlash»ni tanlang.</span></p>
+          <div class="row"><button type="submit" class="btn ghost">${ic('save')}Saqlash</button>
+            <button type="button" class="btn ghost" data-action="print-doc" data-doc="titul">${ic('printer')}Titul varaq</button>
+            <button type="button" class="btn primary" data-action="print-doc" data-doc="report">${ic('download')}To‘liq hisobot (Print / PDF)</button></div>
+        </form>
+        <div><p class="muted small">Titul varaq namunasi (A4)</p><div class="titul-wrap" id="titul-prev">${titulHTML(r)}</div></div>
       </div>
-      <section class="card"><div class="card-h"><h2>${ic('file')}Hisobot tuzilmasi va rasmiylashtirish</h2></div>
-        <div class="two"><div><h4 class="h4">Tuzilma</h4><ol class="tr-ol">${D.report.structure.map(x => `<li>${esc(Array.isArray(x) ? x.join(' — ') : x)}</li>`).join('')}</ol></div>
-          <div><h4 class="h4">Rasmiylashtirish</h4><dl class="tr-dl">${D.report.format.map(x => Array.isArray(x) ? `<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>` : `<div><dd>${esc(x)}</dd></div>`).join('')}</dl></div></div></section>
-      <section class="card"><div class="card-h"><h2>${ic('monitor')}Himoya taqdimoti rejasi</h2><span class="muted">${D.defense.length} slayd · ${mmss(defTotal())} (8–10 daqiqa)</span></div>
-        <div class="scroll">${defenseTable()}</div>
-        <div class="row"><button class="btn ghost sm" data-action="go" data-to="s6">${ic('arrowR')}6-qadam: interaktiv himoya ssenariysi</button></div></section>
-      <section class="card"><div class="card-h"><h2>${ic('rubric')}Baholash mezonlari</h2></div>
-        <div class="scroll">${rubricTable()}</div></section>
-    </div>`;
+      <h4 class="h4">Baholash mezonlari</h4>
+      <div class="scroll">${rubricTable()}</div>`, true);
   }
   /* Hujjatni chop etish: #print-root ga joylanadi; PDF fayl nomi uchun sahifa sarlavhasi vaqtincha o‘zgartiriladi */
   let printCleanup = null;
   function printDoc(kind) {
     if (printCleanup) printCleanup();
-    const r = repInfo();
+    /* sahifadagi forma qiymatlari (hali saqlanmagan bo‘lsa ham) hisobotga darhol tushadi */
+    const fm = $('form[data-form="report-info"]'), r = repInfo();
+    if (fm) ['name', 'group', 'teacher', 'theme', 'year'].forEach(k => { const v = clean(fv(fm, k)); if (v || k === 'name' || k === 'group' || k === 'teacher') r[k] = v || (k === 'theme' ? r.theme : k === 'year' ? r.year : ''); });
     let html = '', title = document.title;
     if (kind === 'titul') { html = `<div class="rep-doc">${titulHTML(r)}</div>`; title = repFile(r) + '_titul'; }
     else if (kind === 'report') { html = reportDoc(r); title = repFile(r); }
@@ -2346,7 +2267,7 @@
   const certPctTxt = c => (c && c.pct != null && c.pct !== '' ? ` · ${c.pct}%` : '');
   function quickIssue(o) {
     const m = certMonths(), now = Date.now();
-    const base = { at: o.at, name: o.name, course: o.course || SET().course, note: o.note || '', validUntil: m ? addMonths(o.at, m) : null, approvedAt: now, approvedBy: 'admin', direct: true };
+    const base = { at: o.at, name: o.name, course: o.course || SET().course, note: o.note || '', validUntil: o.validUntil !== undefined ? o.validUntil : (m ? addMonths(o.at, m) : null), approvedAt: now, approvedBy: 'admin', direct: true };
     if (o.uid && S.users[o.uid]) {
       const u = S.users[o.uid], fin = u.progress.final;
       const pct = Math.max(fin.request ? fin.request.pct : 0, fin.best || 0) || null;
@@ -2497,10 +2418,10 @@
     if (!open && fin.cert) return `<div class="page">${head}<div class="callout emerald">${ic('award')} Admin sizga sertifikat berdi. Uni quyida ko‘rish, chop etish va yuklab olish mumkin.</div>${certHTML(u, fin.cert)}</div>`;
     if (!open) return `<div class="page">${head}${finalLocked(p)}</div>`;
     const statsRow = `<section class="stats">
-      ${stat('checks', 'Savollar', qs.length, 'har yo‘nalishdan')}
-      ${stat('target', 'O‘tish chegarasi', certPass() + '%', 'sertifikat uchun')}
-      ${stat('star', 'Eng yaxshi natija', fin.attempts ? fin.best + '%' : '—', fin.attempts ? `${fin.attempts} ta urinish` : 'hali topshirilmagan', fin.attempts && !ui.fin ? { action: 'scroll-to', target: '#fin-hist' } : null)}
-      ${stat('award', 'Sertifikat', fin.cert ? 'Berilgan' : certPending(p) ? 'Kutilmoqda' : 'Yo‘q', fin.cert ? fin.cert.id : certPending(p) ? 'admin tasdiqlashi kutilmoqda' : 'sinovdan o‘ting')}
+      ${stat('checks', 'Savollar', qs.length, 'har yo‘nalishdan', { action: 'scroll-to', target: '.fin-intro, #fin-run, .fin-res' })}
+      ${stat('target', 'O‘tish chegarasi', certPass() + '%', 'sertifikat uchun', { action: 'scroll-to', target: '.fin-intro, #fin-run, .fin-res' })}
+      ${stat('star', 'Eng yaxshi natija', fin.attempts ? fin.best + '%' : '—', fin.attempts ? `${fin.attempts} ta urinish` : 'hali topshirilmagan', { action: 'scroll-to', target: fin.attempts && !ui.fin ? '#fin-hist' : '.fin-intro, #fin-run, .fin-res' })}
+      ${stat('award', 'Sertifikat', fin.cert ? 'Berilgan' : certPending(p) ? 'Kutilmoqda' : 'Yo‘q', fin.cert ? fin.cert.id : certPending(p) ? 'admin tasdiqlashi kutilmoqda' : 'sinovdan o‘ting', { action: 'scroll-to', target: '#cert, .fin-intro, .fin-res' })}
     </section>`;
     let body;
     if (ui.fin) body = finalRun();
@@ -2673,23 +2594,48 @@
     modal({ icon: 'award', wide: true, title: `${c.name || u.name} — sertifikat`, body: `<p class="muted">ID: <b>${esc(c.id)}</b> · berilgan: ${fmtDate(c.at)} · amal qiladi: ${esc(certValidTxt(c))}${certExpired(c) ? ' · <b>muddati o‘tgan</b>' : ''}${c.direct ? ' · Admin tomonidan berilgan' : ''}</p>` + certHTML(u, c, opts), cancelText: 'Yopish' });
   }
   const dateInput = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  /* «Sertifikat berish» kartasi: ism-familiya, sana (kun / oy / yil), amal qilish muddati + jonli namuna */
+  const parseDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() : NaN; };
+  function cqData(fm) {
+    const vs = fv(fm, 'valid');
+    return { uid: fv(fm, 'uid'), name: clean(fv(fm, 'name')), at: parseDay(fv(fm, 'date')), valid: vs ? parseDay(vs) : null, validRaw: vs,
+      group: clean(fv(fm, 'group')), course: clean(fv(fm, 'course')), note: clean(fv(fm, 'note')) };
+  }
+  function cqPreviewHTML(d) {
+    if (!d && ui.cqLast) {
+      const L = ui.cqLast;
+      if (L.mid) { const c = manualCerts().find(x => x.mid === L.mid); if (c) return `<p class="cq-cap ok">${ic('checkCircle')}Berildi: <b>${esc(c.name)}</b> · ID ${esc(c.id)}</p>` + certHTML(manualOwner(c), c, { mid: c.mid }); }
+      else { const u = S.users[L.uid], c = u && u.progress.final.cert; if (c) return `<p class="cq-cap ok">${ic('checkCircle')}Berildi: <b>${esc(c.name || u.name)}</b> · ID ${esc(c.id)}</p>` + certHTML(u, c, { uid: u.id }); }
+    }
+    d = d || { name: '', at: Date.now(), valid: certMonths() ? addMonths(Date.now(), certMonths()) : null };
+    const c = { id: 'SE-' + new Date().getFullYear() + '-YANGI-0000', at: isNaN(d.at) ? Date.now() : d.at, validUntil: d.valid && !isNaN(d.valid) ? d.valid : null, pct: null,
+      name: d.name || 'Ism Familiya', course: d.course || '', note: d.note || '', direct: true, manual: !d.uid };
+    return `<p class="cq-cap">${ic('eye')}Oldindan ko‘rish — kiritilgan ma’lumotlar darhol shu yerda ko‘rinadi</p>` + certHTML({ name: c.name }, c, { noActions: true });
+  }
   function quickCertCard(users) {
+    const now = Date.now(), m = certMonths();
     return `<section class="card cert-quick" id="cert-quick">
-        <div class="card-h"><h2>${ic('award')}Tezkor sertifikat berish</h2><span class="muted">istalgan shaxs uchun · darhol</span></div>
+        <div class="card-h"><h2>${ic('award')}Sertifikat berish</h2><span class="muted">istalgan shaxs uchun · darhol</span></div>
+        <div class="cq-layout">
         <form data-form="cert-quick" class="cq-form" novalidate>
-          <div class="cq-grid">
-            <label class="fld"><span>Ro‘yxatdagi talaba (ixtiyoriy)</span><select name="uid" data-change="cq-user" aria-label="Talaba">
-              <option value="">— Boshqa shaxs (ro‘yxatda yo‘q) —</option>${users.slice().sort((a, b) => a.name.localeCompare(b.name)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}${u.group ? ' · ' + esc(u.group) : ''}${u.progress.final.cert ? ' ✓' : ''}</option>`).join('')}</select></label>
-            <label class="fld"><span>Ism-familiya</span><input name="name" maxlength="80" required placeholder="masalan, Karimova Dilnoza" autocomplete="off"></label>
-            <label class="fld"><span>Berilgan sana (kun / oy / yil)</span><input name="date" type="date" required value="${dateInput(Date.now())}"></label>
-            <label class="fld"><span>Guruh (ixtiyoriy)</span><input name="group" maxlength="40" placeholder="masalan, 710-22" autocomplete="off"></label>
-            <label class="fld"><span>Kurs nomi (ixtiyoriy)</span><input name="course" maxlength="120" placeholder="${esc(SET().course)}" autocomplete="off"></label>
-            <label class="fld"><span>Izoh (ixtiyoriy)</span><input name="note" maxlength="160" placeholder="masalan, 36 akademik soat hajmida" autocomplete="off"></label>
+          <label class="fld"><span>Ism-familiya</span><input name="name" maxlength="80" required placeholder="masalan, Karimova Dilnoza" autocomplete="off" data-input="cq-live"></label>
+          <label class="fld"><span>Ro‘yxatdagi talaba (ixtiyoriy)</span><select name="uid" data-change="cq-user" aria-label="Talaba">
+            <option value="">— Boshqa shaxs (ro‘yxatda yo‘q) —</option>${users.slice().sort((a, b) => a.name.localeCompare(b.name)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}${u.group ? ' · ' + esc(u.group) : ''}${u.progress.final.cert ? ' ✓' : ''}</option>`).join('')}</select></label>
+          <div class="two tight">
+            <label class="fld"><span>Berilgan sana (kun / oy / yil)</span><input name="date" type="date" required value="${dateInput(now)}" data-input="cq-live"></label>
+            <label class="fld"><span>Amal qilish muddati (gacha; bo‘sh — muddatsiz)</span><input name="valid" type="date" value="${m ? dateInput(addMonths(now, m)) : ''}" data-input="cq-live"></label>
           </div>
+          <div class="two tight">
+            <label class="fld"><span>Guruh (ixtiyoriy)</span><input name="group" maxlength="40" placeholder="masalan, 710-22" autocomplete="off" data-input="cq-live"></label>
+            <label class="fld"><span>Kurs nomi (ixtiyoriy)</span><input name="course" maxlength="120" placeholder="${esc(SET().course)}" autocomplete="off" data-input="cq-live"></label>
+          </div>
+          <label class="fld"><span>Izoh (ixtiyoriy)</span><input name="note" maxlength="160" placeholder="masalan, 36 akademik soat hajmida" autocomplete="off" data-input="cq-live"></label>
           <div id="cq-err"></div>
-          <div class="row between"><p class="hint">${ic('info')}<span>Talaba tanlansa, sertifikat uning «Yakuniy sinov va sertifikat» bo‘limida va profilida darhol ko‘rinadi. Ro‘yxatda bo‘lmagan shaxs uchun sertifikat «Berilgan sertifikatlar» ro‘yxatiga qo‘shiladi va ID orqali tekshiriladi.</span></p>
-            <button type="submit" class="btn primary">${ic('award')}Sertifikat berish</button></div>
+          <button type="submit" class="btn primary lg">${ic('award')}Sertifikat berish</button>
+          <p class="hint">${ic('info')}<span>Ism-familiya ro‘yxatdagi talabaga mos kelsa (yoki talaba tanlansa), sertifikat uning «Yakuniy sinov va sertifikat» bo‘limida va profilida darhol ochiladi. Boshqa shaxslar uchun sertifikat «Berilgan sertifikatlar» ro‘yxatiga qo‘shiladi va ID orqali tekshiriladi.</span></p>
         </form>
+        <div class="cq-prev" id="cq-prev" aria-live="polite">${cqPreviewHTML()}</div>
+        </div>
       </section>`;
   }
   function viewCertAdmin() {
@@ -2708,8 +2654,8 @@
     const txt = (k, l, o) => `<label class="fld"><span>${l}</span><input name="${k}" value="${esc(st[k] || '')}" maxlength="${o.max || 120}" ${o.req ? 'required' : ''} placeholder="${esc(o.ph || '')}" data-input="cert-live"></label>`;
     const flag = (k, l) => `<label class="tgl"><input type="checkbox" name="${k}" ${st[k] ? 'checked' : ''} data-input="cert-live"><span class="tgl-ui"></span><span>${l}</span></label>`;
     return `<div class="page">
-      <section class="page-h"><h1>Sertifikat shabloni</h1><p class="lead">Sertifikat matni, sarlavhasi, imzo, amal qilish muddati va ko‘rinishini shu yerda tahrirlang. O‘ng tomonda natija darhol ko‘rinadi. Talaba yakuniy sinovdan <b>${certPass()}%</b> va undan yuqori natija olganda sertifikat uchun ariza shu sahifaga keladi — siz <b>tasdiqlaganingizdan keyingina</b> talabaga sertifikat beriladi.</p></section>
       ${quickCertCard(users)}
+      <section class="page-h"><h1>Sertifikat shabloni</h1><p class="lead">Sertifikat matni, sarlavhasi, imzo, amal qilish muddati va ko‘rinishini shu yerda tahrirlang. O‘ng tomonda natija darhol ko‘rinadi. Talaba yakuniy sinovdan <b>${certPass()}%</b> va undan yuqori natija olganda sertifikat uchun ariza shu sahifaga keladi — siz <b>tasdiqlaganingizdan keyingina</b> talabaga sertifikat beriladi.</p></section>
       <section class="stats">
         ${stat('clock', 'Tasdiq kutilmoqda', reqs.length, 'ta ariza', { action: 'scroll-to', target: '#cert-requests', focus: '[data-input="cert-q"][data-tbl="req"]' })}
         ${stat('award', 'Berilgan', issuedN, 'ta sertifikat', { action: 'scroll-to', target: '#cert-issued', focus: '[data-input="cert-q"][data-tbl="iss"]' })}
@@ -3266,7 +3212,7 @@
         ${stat('users', 'A’zolar', users.length, 'talaba profili', { action: 'go', to: 'members' })}
         ${stat('award', 'Sertifikatlar', users.filter(u => u.progress.final.cert).length, `o‘tish chegarasi ${certPass()}%`, { action: 'go', to: 'certificate' })}
         ${stat('checks', 'Savollar', questions().length + finalQs().length, `${questions().length} test + ${finalQs().length} yakuniy`, { action: 'go', to: 'editor' })}
-        ${stat('database', 'Hajm', (size / 1024).toFixed(1) + ' KB', ST.isSaveOK() ? 'saqlash ishlayapti' : 'saqlashda xato!')}
+        ${stat('database', 'Hajm', (size / 1024).toFixed(1) + ' KB', ST.isSaveOK() ? 'saqlash ishlayapti' : 'saqlashda xato!', { action: 'scroll-to', target: '[data-action="data-export"]' })}
       </section>
       <section class="card">
         <div class="card-h"><h2>${ic('settings')}Platforma va sertifikat</h2><span class="muted">Sertifikat, menyu va bosh sahifada ko‘rinadi</span></div>
@@ -3621,14 +3567,7 @@
     'slide-next': () => goSlide(ui.slide + 1),
     'slide-go': el => goSlide(Number(el.dataset.i)),
     'slide-full': () => toggleFull(),
-    'pres-go': el => presGo(Number(el.dataset.i) || 0),
-    'pres-full': () => {
-      const el = $('#pres-player'); if (!el) return;
-      if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
-      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-    },
-    'prac-new': () => { practiceNew(); renderView(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
-    'media-sel': el => { ui.mediaSel = el.dataset.id; renderView(); },
+    'prac-new': () => { practiceNew(); renderView(); const c = $('#prac-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     'print-doc': el => printDoc(el.dataset.doc),
 
     'quiz-start': () => { ui.quiz = newQuiz(); rerenderQuiz(); const c = $('#quiz-box'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
@@ -3782,7 +3721,7 @@
     action: new Set(['m-add', 'm-edit', 'm-view', 'pass-toggle', 'pass-toggle-all', 'pass-copy', 'sec-sel', 'sec-add', 'sec-del', 'sec-restore', 'topic-add', 'topic-edit', 'topic-move', 'topic-del', 'topic-restore', 'data-export', 'data-reset', 'seed', 'grade-sel', 'grade-suggest', 'grade-clear', 'ed-sel', 'ed-add', 'ed-bank', 'ed-del', 'ed-reset', 'st-grade', 'st-reset', 'st-delete', 'st-export', 'task-review', 'task-accept', 'video-remove', 'video-restore', 'task-remove', 'task-restore', 'config-reset', 'cert-tpl-reset', 'cert-view', 'cert-mdel', 'cert-approve', 'cert-approve-all', 'st-list', 'st-open', 'stl-f', 'tasks-f', 'toggle-preview', 'pv-reset']),
     form: new Set(['config', 'cert-tpl', 'cert-check', 'cert-quick', 'video-edit', 'task-edit', 'sec-edit', 'grade', 'editor']),
     change: new Set(['data-import', 'cq-user', 'st-group', 'task-f-sec', 'task-f-st', 'stl-sort']),
-    input: new Set(['st-q', 'stl-q', 'task-q', 'cert-q', 'grade-num', 'cert-live'])
+    input: new Set(['cq-live', 'st-q', 'stl-q', 'task-q', 'cert-q', 'grade-num', 'cert-live'])
   };
   /* Talaba faqat o‘z o‘qish jarayoni va o‘z login/paroliga tegishli formalarni yubora oladi */
   const STUDENT_FORMS = new Set(['student-login', 'register', 'admin-login', 'task', 'final', 'pass-change', 'login-change', 'self', 's2-q', 'practice', 'report-info']);
@@ -3815,6 +3754,7 @@
     if (c === 'cq-user') {
       const fm = el.closest('form'), u = S.users[el.value];
       if (fm && u) { fm.elements.name.value = u.name; fm.elements.group.value = u.group || ''; }
+      const pv = $('#cq-prev'); if (fm && pv) { pv.innerHTML = cqPreviewHTML(cqData(fm)); if (PREF.lang !== 'uz') translateTree(pv); }
       return;
     }
     if (c === 'prac-pick') {
@@ -3881,6 +3821,13 @@
     if (!k) return;
     if (ADMIN_ONLY.input.has(k) && !isAdmin()) return;
     if (k === 's2-q') { ui.s2f.q = el.value; $('#plan-body').innerHTML = planRows(); }
+    else if (k === 'cq-live') {
+      const fm = el.closest('form'); if (!fm) return;
+      /* sana o‘zgarsa, amal qilish muddati (qo‘lda o‘zgartirilmagan bo‘lsa) sozlamadagi oylar bo‘yicha suriladi */
+      if (el.name === 'valid') el.dataset.touched = '1';
+      if (el.name === 'date' && !fm.elements.valid.dataset.touched) { const at = parseDay(el.value), m = certMonths(); if (!isNaN(at)) fm.elements.valid.value = m ? dateInput(addMonths(at, m)) : ''; }
+      const pv = $('#cq-prev'); if (pv) { pv.innerHTML = cqPreviewHTML(cqData(fm)); if (PREF.lang !== 'uz') translateTree(pv); }
+    }
     else if (k === 'rep-live') {
       const fm = el.closest('form'); if (!fm) return;
       const r = { name: fv(fm, 'name'), group: fv(fm, 'group'), teacher: fv(fm, 'teacher'), theme: fv(fm, 'theme') || TR.report.theme, year: fv(fm, 'year') || '2026' };
@@ -3925,7 +3872,7 @@
       if (!ui.prac) return;
       const miss = ui.prac.items.length - Object.keys(ui.prac.picks).length;
       if (miss > 0) { toast(`Yana ${miss} ta savolga javob bering.`, 'warn'); return; }
-      ui.prac.done = true; renderView(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      ui.prac.done = true; renderView(); const pc = $('#prac-card'); if (pc) pc.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     else if (k === 'report-info') {
       const u = cur(); if (!u) return;
@@ -3985,16 +3932,17 @@
       toast('Amaliy topshiriq saqlandi.', 'success');
     }
     else if (k === 'cert-quick') {
-      const name = clean(fv(f, 'name')), ds = fv(f, 'date'), uid = fv(f, 'uid'), box = $('#cq-err');
-      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ds), at = m ? new Date(+m[1], +m[2] - 1, +m[3], 12).getTime() : NaN;
+      const d = cqData(f), name = d.name, at = d.at, uid = d.uid, box = $('#cq-err');
       const e = [];
       if (name.length < 3) e.push('Ism-familiyani kiriting (kamida 3 belgi).');
-      if (!m || isNaN(at)) e.push('Sanani to‘g‘ri tanlang.');
+      if (isNaN(at)) e.push('Sanani to‘g‘ri tanlang.');
+      if (d.validRaw && (isNaN(d.valid) || (!isNaN(at) && d.valid <= at))) e.push('Amal qilish muddati berilgan sanadan keyin bo‘lsin.');
       if (e.length) { if (box) box.innerHTML = `<div class="form-err" role="alert">${ic('alert')}<span>${e.map(esc).join('<br>')}</span></div>`; return; }
       /* Talaba tanlanmagan, lekin ism ro‘yxatdagi bitta talabaga to‘liq mos kelsa — sertifikat o‘sha talabaga beriladi */
       let id = uid && S.users[uid] ? uid : '';
       if (!id) { const same = students().filter(u => u.name.trim().toLowerCase() === name.toLowerCase()); if (same.length === 1) id = same[0].id; }
-      const r = quickIssue({ uid: id, name, at, group: clean(fv(f, 'group')), course: clean(fv(f, 'course')), note: clean(fv(f, 'note')) });
+      const r = quickIssue({ uid: id, name, at, validUntil: d.validRaw ? d.valid : null, group: d.group, course: d.course, note: d.note });
+      ui.cqLast = r.c.manual ? { mid: r.c.mid } : { uid: id };
       commit({ view: true });
       toast(`Sertifikat berildi: ${r.c.name}. ID: ${r.c.id}`, 'success', 'Sertifikat berildi');
       openCertView(id, r.c.manual ? r.c.mid : '');
@@ -4104,12 +4052,7 @@
       if (ev.key === 'ArrowRight') { ev.preventDefault(); goSlide(ui.slide + 1); }
       if (ev.key === 'ArrowLeft') { ev.preventDefault(); goSlide(ui.slide - 1); }
     }
-    if (ui.route === 'present' && S.session && !$('#modal-root').innerHTML) {
-      const tag = (document.activeElement && document.activeElement.tagName) || '';
-      if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
-      if (ev.key === 'ArrowRight') { ev.preventDefault(); presGo((ui.pres || 0) + 1); }
-      if (ev.key === 'ArrowLeft') { ev.preventDefault(); presGo((ui.pres || 0) - 1); }
-    }
+
   });
 
   window.addEventListener('hashchange', () => {

@@ -1828,3 +1828,32 @@ html[data-theme="dark"] .prac-review li.no span .ic { color: #f87171; }
 .cq-form .hint { flex: 1; min-width: 260px; margin: 0; }
 @media (max-width: 1000px) { .cq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .cq-grid { grid-template-columns: 1fr; } }
+
+/* v10: bo‘limlar ichidagi yig‘iladigan TRICH bloklari */
+.fold-card { padding: 0; }
+.fold-card > details > summary { display: flex; align-items: center; gap: 14px; padding: 18px 22px; cursor: pointer; list-style: none; border-radius: inherit; }
+.fold-card > details > summary::-webkit-details-marker { display: none; }
+.fold-card > details > summary:hover { background: var(--surface-2); }
+.fold-card > details > summary:focus-visible { outline: 3px solid var(--indigo); outline-offset: -3px; }
+.fold-ic { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--indigo-soft); color: var(--indigo-2); }
+.fold-ic .ic { width: 22px; height: 22px; }
+.fold-t { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.fold-t b { font-size: 17px; }
+.fold-t em { font-style: normal; color: var(--muted); font-size: 13.5px; }
+.fold-chev { color: var(--muted); transition: transform .2s; }
+.fold-card details[open] .fold-chev { transform: rotate(180deg); }
+.fold-body { padding: 4px 22px 22px; display: grid; gap: 12px; }
+.fold-body > .h4:first-child, .fold-body .two .h4:first-child { margin-top: 4px; }
+.req-grid .req-card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--surface-2); }
+.prac-res h3 { margin: 0 0 6px; }
+.small { font-size: 13px; }
+/* Sertifikat berish: forma + jonli namuna */
+.cq-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: start; }
+.cq-prev .cert2-wrap { margin: 0; }
+.cq-prev .cert2 { font-size: 72%; }
+@media (max-width: 1150px) { .cq-layout { grid-template-columns: 1fr; } }
+.cq-cap { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--muted); font-size: 13.5px; }
+.cq-cap .ic { width: 16px; height: 16px; flex: none; }
+.cq-cap.ok { color: var(--ink); }
+.cq-cap.ok .ic { color: #047857; }
+html[data-theme="dark"] .cq-cap.ok .ic { color: #34d399; }
