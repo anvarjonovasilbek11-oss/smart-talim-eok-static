@@ -1857,3 +1857,10 @@ html[data-theme="dark"] .prac-review li.no span .ic { color: #f87171; }
 .cq-cap.ok { color: var(--ink); }
 .cq-cap.ok .ic { color: #047857; }
 html[data-theme="dark"] .cq-cap.ok .ic { color: #34d399; }
+
+/* v11: «Qanday o‘qiladi» kartalari bosiladigan */
+.guide-steps li { padding: 0; }
+.guide-steps .g-btn { display: grid; gap: 4px; align-content: start; width: 100%; height: 100%; padding: 16px 14px; text-align: left; background: transparent; border: 0; border-radius: inherit; color: inherit; font: inherit; cursor: pointer; transition: background .15s, box-shadow .15s, transform .15s; }
+.guide-steps .g-btn:hover { background: var(--surface); box-shadow: 0 0 0 2px var(--indigo); transform: translateY(-1px); }
+.guide-steps .g-btn:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+.guide-steps .g-btn b, .guide-steps .g-btn em { pointer-events: none; }

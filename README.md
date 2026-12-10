@@ -24,7 +24,7 @@ Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin
 
 ## TRICH mustaqil ta’lim topshirig‘i: 6 talab → platformada
 
-«Ta’limiy resurslarni ishlab chiqish» fani bo‘yicha mustaqil ta’lim topshirig‘i «Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish». Yon menyu toza LMS ko‘rinishida (Boshqaruv paneli, 1–6 bo‘limlar, Yakuniy sinov); loyiha materiallari tegishli bo‘limlar ichida yig‘iladigan bloklar sifatida joylashgan:
+«Ta’limiy resurslarni ishlab chiqish» fani bo‘yicha mustaqil ta’lim topshirig‘i «Innovatsion elektron o‘quv kursini (EO‘K) loyihalash va prototipini yaratish». Yon menyu toza LMS ko‘rinishida: profil kartasidan keyin darhol Boshqaruv paneli, 1–6 bo‘limlar va Yakuniy sinov (alohida progress bloki yo‘q — progress yuqori paneldagi ko‘rsatkichda). Boshqaruv panelidagi «Qanday o‘qiladi: qadamma-qadam» 5 ta kartasi bosiladi va joriy qadamning mavzulari, videosi, interaktiv mashqi, amaliy topshirig‘i yoki yakuniy sinovga olib boradi; loyiha materiallari tegishli bo‘limlar ichida yig‘iladigan bloklar sifatida joylashgan:
 
 | № | Talab | Joyi | Mazmuni |
 |---|---|---|---|

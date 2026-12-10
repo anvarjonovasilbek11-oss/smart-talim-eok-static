@@ -876,10 +876,6 @@
     const el = $('#sidebar');
     if (!el) return;
     const p = prog(), u = cur();
-    const pct = overall(p);
-    const realUser = isAdmin() && !isPreview() ? null : u;
-    const g = realUser ? gradeTotal(realUser.id) : null;
-    const pts = g != null ? g : earned(p);
     const roleName = isAdmin() ? (isPreview() ? 'Talaba rejimi' : 'Admin · O‘qituvchi') : 'Talaba';
     const displayName = isAdmin() && !isPreview() ? 'O‘qituvchi' : u.name;
     const sub = isAdmin() && !isPreview() ? 'Baholovchi' : u.group;
@@ -925,20 +921,6 @@
         <div class="avatar ${isAdmin() && !isPreview() ? 'admin' : ''}">${esc(initials(displayName))}</div>
         <div class="sb-who"><b>${esc(displayName)}</b><span><i class="role-dot ${isAdmin() ? (isPreview() ? 'pv' : 'ad') : 'st'}"></i>${esc(roleName)} · ${esc(sub)}</span></div>
       </div>
-      ${isAdmin() && !isPreview() ? (() => {
-        const st = students(), avg = adminAvg(), gr = st.filter(x => S.grades[x.id]).length;
-        return `<div class="sb-meter" title="Talabalar o‘rtacha progressi ${avg}%">
-        <div class="sb-meter-row"><span>O‘rtacha progress</span><b>${avg}%</b></div>
-        <div class="bar"><i style="width:${avg}%"></i></div>
-        <div class="sb-meter-row"><span>Baholangan</span><b>${gr} / ${st.length} talaba</b></div>
-        <div class="sb-mini"><b>${avg}%</b><span>${gr}/${st.length}</span></div>
-      </div>`; })() : `
-      <div class="sb-meter" title="Umumiy progress ${pct}%">
-        <div class="sb-meter-row"><span>Progress</span><b>${pct}%</b></div>
-        <div class="bar"><i style="width:${pct}%"></i></div>
-        <div class="sb-meter-row"><span>${g != null ? 'O‘qituvchi bahosi' : 'Yakunlangan qadamlar'}</span><b>${g != null ? gradePct(g) : `${doneCount(p)} / ${SECS.length}`}</b></div>
-        <div class="sb-mini"><b>${pct}%</b><span>${doneCount(p)}/${SECS.length}</span></div>
-      </div>`}
       <nav class="sb-nav">
         <ul>
           <li><button class="nav-item ${ui.route === 'dashboard' ? 'active' : ''}" data-action="go" data-to="dashboard" title="Boshqaruv paneli"><span class="nav-badge plain">${ic('map')}</span><span class="nav-txt"><span class="nav-t">Boshqaruv paneli</span><span class="nav-s">Kurs xaritasi</span></span></button></li>
@@ -1195,11 +1177,11 @@
     const guide = adminMode ? '' : `<section class="card guide">
       <div class="card-h"><h2>${ic('route')}Qanday o‘qiladi: qadamma-qadam</h2><span class="muted">Har bir yo‘nalishda bir xil tartib</span></div>
       <ol class="guide-steps">
-        <li><span class="g-ic">${ic('layers')}</span><b>Mavzularni o‘qing</b><em>Har bir karta to‘liq sahifa bo‘lib ochiladi</em></li>
-        <li><span class="g-ic">${ic('play')}</span><b>Videoni ko‘ring</b><em>So‘ng «Videoni ko‘rdim» deb belgilang</em></li>
-        <li><span class="g-ic">${ic('checks')}</span><b>Interaktiv mashqlar</b><em>Test, jadval, slaydlar, rubrika</em></li>
-        <li><span class="g-ic">${ic('edit')}</span><b>Amaliy topshiriq</b><em>Javob yozing yoki bajarganingizni tasdiqlang</em></li>
-        <li><span class="g-ic">${ic('award')}</span><b>Yakuniy sinov</b><em>${certPass()}%+ natija — sertifikat</em></li>
+        <li><button class="g-btn" data-action="guide-go" data-k="topics"><span class="g-ic">${ic('layers')}</span><b>Mavzularni o‘qing</b><em>Har bir karta to‘liq sahifa bo‘lib ochiladi</em></button></li>
+        <li><button class="g-btn" data-action="guide-go" data-k="video"><span class="g-ic">${ic('play')}</span><b>Videoni ko‘ring</b><em>So‘ng «Videoni ko‘rdim» deb belgilang</em></button></li>
+        <li><button class="g-btn" data-action="guide-go" data-k="practice"><span class="g-ic">${ic('checks')}</span><b>Interaktiv mashqlar</b><em>Test, jadval, slaydlar, rubrika</em></button></li>
+        <li><button class="g-btn" data-action="guide-go" data-k="task"><span class="g-ic">${ic('edit')}</span><b>Amaliy topshiriq</b><em>Javob yozing yoki bajarganingizni tasdiqlang</em></button></li>
+        <li><button class="g-btn" data-action="guide-go" data-k="final"><span class="g-ic">${ic('award')}</span><b>Yakuniy sinov</b><em>${certPass()}%+ natija — sertifikat</em></button></li>
       </ol>
     </section>`;
 
@@ -1533,6 +1515,40 @@
       ${ourEmbed(true)}
       ${taskCard('s1')}
       ${completeCard('s1')}</div>`;
+  }
+
+  /* «Qanday o‘qiladi» kartalari: talabaning joriy (ochiq, hali yakunlanmagan) qadamidagi tegishli qismga olib boradi */
+  const GUIDE_PRACTICE = { s1: '.ack', s2: '.mcheck', s3: '#slides-card', s4: '#quiz-box', s5: '#media-card', s6: '#report-card' };
+  function guideGo(kind) {
+    const p = prog();
+    if (kind === 'final') { navigate('final'); window.scrollTo({ top: 0 }); return; }
+    const open = SECS.filter((s, i) => unlocked(i, p));
+    const cur0 = open.find(s => !p[s.id].done) || open[open.length - 1] || SECS[0];
+    let sec = cur0, sel;
+    if (kind === 'topics') sel = '#topics-' + sec.id;
+    else if (kind === 'task') sel = '#task-' + sec.id;
+    else if (kind === 'practice') sel = GUIDE_PRACTICE[sec.id] || '.complete';
+    else if (kind === 'video') {
+      if (!videoOf(sec.id)) {
+        const i = open.indexOf(sec);
+        sec = open.slice(i).find(s => videoOf(s.id)) || open.slice(0, i).reverse().find(s => videoOf(s.id));
+        if (!sec) {
+          /* ochiq qadamlarda video yo‘q — kursdagi eng yaqin videoni oynada ko‘rsatamiz */
+          const nx = SECS.find(s => videoOf(s.id)), v = nx && videoOf(nx.id), pv = v && parseVideo(v.url);
+          if (!v) { toast('Hozircha ochiq qadamlarda video yo‘q.', 'info'); return; }
+          const player = pv && pv.type === 'yt' && pv.id ? `<div class="media-embed"><iframe src="https://www.youtube-nocookie.com/embed/${esc(pv.id)}" title="${esc(v.title)}" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : `<p><a class="btn ghost" href="${esc(v.url)}" target="_blank" rel="noopener">${ic('external')}Videoni ochish</a></p>`;
+          modal({ icon: 'play', wide: true, title: v.title, body: `${player}<p class="muted">${esc(v.author || '')}${v.dur ? ' · ' + fmtLen(v.dur) : ''}</p><p class="hint">${ic('info')}<span>Bu video «${esc(nx.short || nx.title)}» qadamida. Qadam ochilganda uni o‘sha yerda ko‘rib, «Videoni ko‘rdim» deb belgilaysiz.</span></p>`, cancelText: 'Yopish' });
+          return;
+        }
+      }
+      sel = '#video-' + sec.id;
+    }
+    navigate(sec.id);
+    setTimeout(() => {
+      const t = $(sel); if (!t) return;
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1400);
+    }, 80);
   }
 
   /* ---------------- 2-BO‘LIM ---------------- */
@@ -3567,6 +3583,7 @@
     'slide-next': () => goSlide(ui.slide + 1),
     'slide-go': el => goSlide(Number(el.dataset.i)),
     'slide-full': () => toggleFull(),
+    'guide-go': el => guideGo(el.dataset.k),
     'prac-new': () => { practiceNew(); renderView(); const c = $('#prac-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     'print-doc': el => printDoc(el.dataset.doc),
 

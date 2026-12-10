@@ -716,6 +716,7 @@
     ['Oldindan ko‘rish — kiritilgan ma’lumotlar darhol shu yerda ko‘rinadi', 'Preview — entered data appears here instantly', 'Предпросмотр — введённые данные сразу появляются здесь'],
     ['Amal qilish muddati berilgan sanadan keyin bo‘lsin.', 'The validity date must be after the issue date.', 'Срок действия должен быть позже даты выдачи.'],
     ['Ism-familiya ro‘yxatdagi talabaga mos kelsa (yoki talaba tanlansa), sertifikat uning «Yakuniy sinov va sertifikat» bo‘limida va profilida darhol ochiladi. Boshqa shaxslar uchun sertifikat «Berilgan sertifikatlar» ro‘yxatiga qo‘shiladi va ID orqali tekshiriladi.', 'If the name matches a listed student (or a student is selected), the certificate opens immediately in their «Final test and certificate» section and profile. For other people the certificate is added to «Issued certificates» and can be verified by ID.', 'Если имя совпадает со студентом из списка (или студент выбран), сертификат сразу откроется в его разделе «Итоговый тест и сертификат» и профиле. Для других лиц сертификат добавляется в «Выданные сертификаты» и проверяется по ID.'],
+    ['Hozircha ochiq qadamlarda video yo‘q.', 'No open step has a video yet.', 'В открытых шагах пока нет видео.'],
   ];
   const en = {}, ru = {};
   T.forEach(r => { en[r[0]] = r[1]; ru[r[0]] = r[2]; });
