@@ -25,7 +25,7 @@ Saytning birinchi sahifasi — kirish oynasi. Ikki yorliq: **Talaba** va **Admin
 ## Imkoniyatlar
 
 **Ko‘rinish va maxsus imkoniyatlar (admin va talaba uchun; panel faqat tizimga kirgandan keyin ko‘rinadi, chiqishda yashiriladi):**
-- Tungi / kunduzgi rejim (tizim sozlamasiga qarab boshlanadi, tanlov saqlanadi).
+- Tungi / kunduzgi rejim (tizim sozlamasiga qarab boshlanadi, tanlov saqlanadi). Tungi rejimda matn, kichik yozuvlar, ikonkalar, chegaralar va holat ko‘rsatkichlari yuqori kontrastli (WCAG AA ≥ 4.5:1 bo‘yicha tekshirilgan).
 - Til: O‘zbekcha (asosiy), English, Русский — interfeys (menyu, tugmalar, sarlavhalar, xabarlar, admin panel) tarjima qilinadi; kurs mazmuni (mavzu matnlari, testlar, sertifikat) o‘zbek tilida qoladi.
 - Ko‘zi ojiz va zaif ko‘ruvchilar uchun panel (Alt+A): matn o‘lchami (normal / katta / juda katta), yuqori kontrast, animatsiyalarni o‘chirish, ovozli o‘qish (Web Speech API), klaviatura bo‘yicha yo‘riqnoma.
 - **Bosib o‘qish rejimi** (karnay tugmasi yoki Alt+S): rejim yoqilganda sarlavha, paragraf, ro‘yxat bandi, jadval katakchasi yoki kartochka ustiga bosilsa, aynan o‘sha qism ovozda o‘qiladi va vaqtincha ramka bilan ajratiladi; yangi element bosilsa avvalgisi to‘xtaydi. Tugmalar, havolalar, menyu va forma maydonlari odatdagidek ishlaydi. Pastki panelda holat, tezlik (sekin/oddiy/tez) va «To‘xtatish». Mavzu sahifasida «Tinglash» butun mavzuni o‘qiydi. Ovoz yoki brauzer qo‘llab-quvvatlamasa — tushunarli xabar.
@@ -47,16 +47,19 @@ Menyuda: *Kirish va tamoyillar · Kurs dizayni va reja · Nazariya va taqdimot �
 4. **Amaliy topshiriq** — talaba javob yozib yuboradi yoki «Bajardim» deb tasdiqlaydi; holat (yuborildi / qabul qilindi / qayta ishlash) va o‘qituvchi izohi ko‘rinadi.
 5. **Yakuniy sinov** — barcha 6 qadam yakunlangach ochiladi; 18 savol (har yo‘nalishdan 3 ta), aralashtirib beriladi. Natija o‘tish foizidan (standart 60%) yuqori bo‘lsa — sertifikat uchun **ariza avtomatik adminga yuboriladi** (holat: «Admin tasdiqlashi kutilmoqda»). Admin tasdiqlagachgina **sertifikat** beriladi: F.I.Sh., kurs nomi, foiz, berilgan sana, amal qilish muddati, noyob ID (`SE-2026-XXXX-XXXX`); ko‘rish, chop etish / PDF va PNG yuklab olish. Past natijada — «Qayta topshirish» va qaysi mavzularni qayta ko‘rish kerakligi ro‘yxati.
 
-**Talaba:** Parametrlar — profil, natijalar (topshiriqlar holati, yakuniy sinov, sertifikat ID) va parolni o‘zgartirish. Yuqori panelda umumiy progress.
+**Talaba:** Parametrlar — profil, natijalar (topshiriqlar holati va bahosi, yakuniy sinov, sertifikat ID), **loginni o‘zgartirish** (joriy parol bilan tasdiqlanadi) va parolni o‘zgartirish. Yuqori panelda umumiy progress. Talaba progressni nolga tushira olmaydi va kurs mazmuni, sozlamalar, boshqa foydalanuvchilar yoki sayt tuzilmasini o‘zgartira olmaydi — bunday amal va formalar (hatto DevTools orqali qo‘shilgan bo‘lsa ham) bloklanadi.
+
+**Sertifikat (admin):** ID bo‘yicha tekshirish (haqiqiy / muddati o‘tgan / topilmadi), arizalar va berilgan sertifikatlar bo‘yicha qidiruv, «Barchasini tasdiqlash», istalgan talaba sertifikatini ko‘rish, faqat shu sertifikatni chop etish / PDF va PNG yuklab olish.
 
 **Admin panel**
 - **Statistika** — faollik, mavzu/video/topshiriq qamrovi, test va yakuniy sinov natijalari, sertifikatlar.
 - **A’zolar** — qo‘shish, tahrirlash, o‘chirish; amaldagi parol; faoliyat oynasida topshiriqlar va yakuniy sinov.
 - **Kurs mazmuni** — har bir yo‘nalishning nomi/tavsifi, mavzulari (qo‘shish, tahrirlash, tartiblash), **videosi** (YouTube, Vimeo yoki `assets/videos/…mp4` fayl) va **amaliy topshirig‘i**; qo‘shimcha yo‘nalish qo‘shish.
-- **Amaliy topshiriqlar** — barcha javoblar, filtrlar, holat va izoh qo‘yish.
+- **Amaliy topshiriqlar** — barcha javoblar; holat kartalari (jami / tekshirilmagan / qabul qilingan / qayta ishlashda) filtr sifatida ishlaydi, talaba, guruh yoki javob matni bo‘yicha qidiruv, yo‘nalish filtri. «Baho va izoh» oynasida 0–5 baho, izoh va holat qo‘yiladi («Qayta ishlashga» qaytarishda izoh majburiy); «Tezkor qabul» — bir bosishda. Talaba baho va izohni o‘z sahifasida ko‘radi.
+- **Barcha ko‘rsatkich kartalari bosiladi** — Boshqaruv paneli, Statistika, A’zolar, Sertifikat, Amaliy topshiriqlar va Sozlamalardagi har bir karta tegishli ro‘yxat, filtr yoki bo‘limni ochadi (masalan, «O‘rtacha progress» — progress bo‘yicha saralangan ro‘yxat, «Tekshirilmagan topshiriq» — tekshirilmagan javoblar).
 - **Test muharriri** — ikki bank: qadam testi va yakuniy sinov savollari.
 - **Baholash va rubrika** — 15 ballik baholash.
-- **Boshqaruv paneli → «Talabalar»** — ko‘rsatkich ustiga bosilsa barcha talabalar ro‘yxati (qidiruv bilan) ochiladi; talaba ustiga bosilsa uning kartasi: o‘qish holati, natijalar, yakuniy sinov ko‘rsatkichi, sertifikat holati va (kerak bo‘lsa) «Sertifikatni tasdiqlash».
+- **Boshqaruv paneli → «Talabalar»** — ko‘rsatkich ustiga bosilsa barcha talabalar ro‘yxati ochiladi: qidiruv, holat filtrlari (faol, yordam kerak, topshiriq yuborganlar, yakuniy sinov topshirganlar, tasdiq kutayotganlar, sertifikat olganlar va h.k.) va saralash (progress, yakuniy natija, vaqt, oxirgi faollik…); talaba ustiga bosilsa uning kartasi: o‘qish holati, natijalar, yakuniy sinov ko‘rsatkichi, sertifikat holati va (kerak bo‘lsa) «Sertifikatni tasdiqlash».
 - **Sertifikat** — «Tasdiqlash kutilayotgan arizalar» ro‘yxati («Tasdiqlash» tugmasi), shablon muharriri va jonli namuna (talaba hali sertifikat olmagan bo‘lsa ham doim ko‘rinadi): sarlavha, ism oldi/ostidagi matn, kurs nomi, izoh, platforma, tashkilot, imzo egasi va lavozimi, o‘tish bali, amal qilish muddati (oy; 0 — muddatsiz), 4 ta rang mavzusi, foiz/sana/qadamlar/ID/muhr ko‘rinishi; namuna PNG; berilgan sertifikatlar ro‘yxati. Sertifikatning pastki qismida talabaning F.I.Sh., berilgan sana va amal qilish muddati avtomatik yoziladi. Talaba sertifikati aynan shu shablon asosida shakllanadi.
 - **Sozlamalar** — platforma nomi, kurs nomi, tashkilot, imzo egasi, o‘tish foizi; JSON eksport/import; kontentni yoki hammasini tiklash.
 

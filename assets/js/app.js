@@ -948,7 +948,6 @@
       </nav>
       <div class="sb-foot">
         ${settingsBtn}
-        ${!isAdmin() || isPreview() ? `<button class="nav-item small" data-action="reset-progress" title="Progressni nolga tushirish"><span class="nav-badge plain">${ic('reset')}</span><span class="nav-txt"><span class="nav-t">Progressni tiklash</span></span></button>` : ''}
         <button class="nav-item small" data-action="logout" title="Chiqish"><span class="nav-badge plain">${ic('logout')}</span><span class="nav-txt"><span class="nav-t">Chiqish</span></span></button>
       </div>`;
     $$('.nav-item', el).forEach(b => { if (b.classList.contains('active')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -1133,16 +1132,16 @@
     const st = students();
     const stats = adminMode ? `
       <section class="stats">
-        ${stat('users', 'Talabalar', st.length, 'ro‘yxatni ochish', 'st-list')}
-        ${stat('chart', 'O‘rtacha progress', adminAvg() + '%', 'barcha talabalar')}
-        ${stat('award', 'Sertifikat olgan', st.filter(x => x.progress.final.cert).length, certRequests().length ? `${certRequests().length} ta ariza kutilmoqda` : `${st.length} tadan`)}
-        ${stat('send', 'Tekshirilmagan topshiriq', pendingTasks(), 'amaliy javoblar')}
+        ${stat('users', 'Talabalar', st.length, 'ro‘yxatni ochish', { action: 'st-list', f: 'all', sort: 'name' })}
+        ${stat('chart', 'O‘rtacha progress', adminAvg() + '%', 'progress bo‘yicha saralash', { action: 'st-list', f: 'all', sort: 'progress' })}
+        ${stat('award', 'Sertifikat olgan', st.filter(x => x.progress.final.cert).length, certRequests().length ? `${certRequests().length} ta ariza kutilmoqda` : `${st.length} tadan`, certRequests().length ? { action: 'st-list', f: 'pending', sort: 'final' } : { action: 'st-list', f: 'cert', sort: 'final' })}
+        ${stat('send', 'Tekshirilmagan topshiriq', pendingTasks(), 'javoblarni tekshirish', { action: 'tasks-f', st: 'sent' })}
       </section>` : `
       <section class="stats">
-        ${stat('chart', 'Umumiy progress', pct + '%', `${doneCount(p)} / 6 qadam yakunlangan`)}
-        ${stat('star', g != null ? 'Yakuniy baho' : 'To‘plangan ball', fmtPts(pts) + ' / 15', g != null ? 'O‘qituvchi qo‘ygan' : 'yakunlangan bo‘limlar bo‘yicha')}
+        ${stat('chart', 'Umumiy progress', pct + '%', `${doneCount(p)} / 6 qadam yakunlangan`, next ? { action: 'go', to: next.id } : { action: 'go', to: 'final' })}
+        ${stat('star', g != null ? 'Yakuniy baho' : 'To‘plangan ball', fmtPts(pts) + ' / 15', g != null ? 'O‘qituvchi qo‘ygan' : 'yakunlangan bo‘limlar bo‘yicha', { action: 'go', to: 'settings' })}
         ${stat('award', 'Yakuniy sinov', p.final.attempts ? p.final.best + '%' : '—', p.final.cert ? 'sertifikat olingan' : certPending(p) ? 'tasdiq kutilmoqda' : p.final.attempts ? `${p.final.attempts} ta urinish` : 'barcha qadamlardan so‘ng')}
-        ${stat('clock', 'Sarflangan vaqt', fmtDur(u.time.total), 'faol o‘qish vaqti')}
+        ${stat('clock', 'Sarflangan vaqt', fmtDur(u.time.total), 'faol o‘qish vaqti', { action: 'go', to: 'settings' })}
       </section>`;
 
     const road = `<section class="card">
@@ -1215,9 +1214,14 @@
     if (!st.length) return 0;
     return Math.round(st.reduce((a, u) => a + overall(u.progress), 0) / st.length);
   }
-  function stat(icn, label, val, sub, action) {
+  /* Ko‘rsatkich kartasi. act — bosilganda bajariladigan amal: 'st-list' kabi nom yoki { action, ...data } obyekt */
+  function stat(icn, label, val, sub, act, on) {
     const inner = `<span class="stat-ic">${ic(icn)}</span><div><span class="stat-l">${esc(label)}</span><b class="stat-v">${esc(val)}</b><span class="stat-s">${esc(sub)}</span></div>`;
-    return action ? `<button type="button" class="stat stat-btn" data-action="${action}" aria-haspopup="dialog">${inner}${ic('chevR')}</button>` : `<div class="stat">${inner}</div>`;
+    if (!act) return `<div class="stat">${inner}</div>`;
+    const o = typeof act === 'string' ? { action: act } : act;
+    const attrs = Object.keys(o).map(k => `data-${k}="${esc(o[k])}"`).join(' ');
+    const dlg = o.action === 'st-list' ? ' aria-haspopup="dialog"' : '';
+    return `<button type="button" class="stat stat-btn${on ? ' on' : ''}" ${attrs}${dlg} ${on ? 'aria-pressed="true"' : ''} title="${esc(label)} — batafsil">${inner}${ic('chevR')}</button>`;
   }
   /* ---------- Talabalar ro‘yxati va talaba kartasi (Boshqaruv paneli → «Talabalar») ---------- */
   function studyStatus(u) {
@@ -1234,27 +1238,78 @@
     if (certPending(u.progress)) return `<span class="pill warn sm">${ic('clock')}Admin tasdiqlashi kutilmoqda</span>`;
     return '<span class="pill soft sm">Berilmagan</span>';
   }
-  function stListItems(q) {
-    const nq = String(q || '').trim().toLowerCase();
-    const list = students().slice().sort((a, b) => String(a.name).localeCompare(String(b.name)))
-      .filter(u => !nq || [u.name, u.login, u.group].some(x => String(x || '').toLowerCase().includes(nq)));
-    if (!list.length) return `<li class="empty sm">${ic('search')}<b>Talaba topilmadi</b></li>`;
+  /* Talabalar ro‘yxati: holat filtrlari, saralash va qidiruv */
+  const STL_F = {
+    all: ['Barchasi', () => true],
+    active: ['Faol (7 kun)', u => u.lastSeen && Date.now() - u.lastSeen < 7 * 864e5],
+    help: ['Yordam kerak (<35%)', u => overall(u.progress) < 35],
+    tasks: ['Topshiriq yuborganlar', u => Object.keys(u.progress.tasks || {}).length > 0],
+    tested: ['Qadam testini ishlaganlar', u => u.progress.s4.attempts > 0],
+    final: ['Yakuniy sinov topshirganlar', u => u.progress.final.attempts > 0],
+    pending: ['Tasdiq kutayotganlar', u => certPending(u.progress)],
+    cert: ['Sertifikat olganlar', u => !!u.progress.final.cert],
+    pw: ['Parolini almashtirganlar', u => u.passBy === 'student' && !!u.passChangedAt]
+  };
+  const STL_SORT = {
+    name: ['F.I.Sh. (A–Z)', (a, b) => String(a.name).localeCompare(String(b.name))],
+    progress: ['Progress (yuqoridan)', (a, b) => overall(b.progress) - overall(a.progress)],
+    final: ['Yakuniy sinov natijasi', (a, b) => b.progress.final.best - a.progress.final.best],
+    test: ['Qadam testi natijasi', (a, b) => b.progress.s4.best - a.progress.s4.best],
+    steps: ['Yakunlangan qadamlar', (a, b) => doneCount(b.progress) - doneCount(a.progress)],
+    topics: ['O‘qilgan mavzular', (a, b) => userTopicsRead(b.progress) - userTopicsRead(a.progress)],
+    videos: ['Ko‘rilgan videolar', (a, b) => Object.keys(b.progress.videos || {}).length - Object.keys(a.progress.videos || {}).length],
+    time: ['O‘qish vaqti', (a, b) => b.time.total - a.time.total],
+    last: ['Oxirgi faollik', (a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)]
+  };
+  function stlState() { ui.stl = ui.stl || { f: 'all', sort: 'name', q: '' }; return ui.stl; }
+  function stlRows() {
+    const L = stlState(), nq = String(L.q || '').trim().toLowerCase();
+    const fil = (STL_F[L.f] || STL_F.all)[1], srt = (STL_SORT[L.sort] || STL_SORT.name)[1];
+    return students().filter(fil).filter(u => !nq || [u.name, u.login, u.group].some(x => String(x || '').toLowerCase().includes(nq))).sort(srt);
+  }
+  function stListItems() {
+    const L = stlState(), list = stlRows();
+    if (!list.length) return `<li class="empty sm">${ic('search')}<b>Talaba topilmadi</b><span>Filtr yoki qidiruvni o‘zgartiring.</span></li>`;
+    const extra = u => {
+      const p = u.progress;
+      if (L.sort === 'time') return 'vaqt ' + fmtDur(u.time.total);
+      if (L.sort === 'test') return 'test ' + (p.s4.attempts ? p.s4.best + '%' : '—');
+      if (L.sort === 'topics') return `mavzular ${userTopicsRead(p)}/${totalTopics()}`;
+      if (L.sort === 'videos') return 'videolar ' + Object.keys(p.videos || {}).length;
+      if (L.sort === 'last') return ago(u.lastSeen);
+      return `${doneCount(p)}/${SECS.length} qadam`;
+    };
     return list.map(u => {
       const p = u.progress, ss = studyStatus(u);
       return `<li><button type="button" class="stl-item" data-action="st-open" data-id="${esc(u.id)}">
         <span class="avatar sm">${esc(initials(u.name))}</span>
         <span class="stl-who"><b class="u-name">${esc(u.name)}</b><em>@${esc(u.login)}${u.group ? ' · ' + esc(u.group) : ''}</em></span>
-        <span class="stl-meta"><span class="pill ${ss.c} sm">${esc(ss.t)}</span><span class="muted small">${overall(p)}% · yakuniy ${p.final.attempts ? p.final.best + '%' : '—'}</span></span>
+        <span class="stl-meta"><span class="pill ${ss.c} sm">${esc(ss.t)}</span><span class="muted small">${overall(p)}% · yakuniy ${p.final.attempts ? p.final.best + '%' : '—'} · ${esc(extra(u))}</span></span>
         ${ic('chevR')}</button></li>`;
     }).join('');
   }
-  function openStudentList() {
+  function stlChips() {
+    const L = stlState(), all = students();
+    return Object.keys(STL_F).map(k => { const n = all.filter(STL_F[k][1]).length; return `<button type="button" class="chip-btn ${L.f === k ? 'on' : ''}" data-action="stl-f" data-f="${k}" aria-pressed="${L.f === k}">${esc(STL_F[k][0])} <b>${n}</b></button>`; }).join('');
+  }
+  function stlRefresh() {
+    const l = $('#stl-list'), c = $('#stl-chips'), n = $('#stl-count');
+    if (l) l.innerHTML = stListItems(); if (c) c.innerHTML = stlChips(); if (n) n.textContent = stlRows().length + ' ta';
+  }
+  function openStudentList(opts) {
     const st = students();
     if (!st.length) { modal({ icon: 'users', title: 'Talabalar', body: emptyStudents(), cancelText: 'Yopish' }); return; }
+    opts = opts || {};
+    const L = stlState();
+    if (opts.f || opts.sort) { L.f = STL_F[opts.f] ? opts.f : 'all'; L.sort = STL_SORT[opts.sort] ? opts.sort : 'name'; L.q = ''; }
     modal({ icon: 'users', wide: true, title: `Talabalar · ${st.length} ta`, cancelText: 'Yopish',
-      body: `<label class="fld stl-search"><span>Qidirish (F.I.Sh., login yoki guruh)</span><input type="search" data-input="stl-q" autocomplete="off" placeholder="masalan, Aliyev"></label>
-        <p class="hint">${ic('info')}Talaba ustiga bosing — natijalari, yakuniy sinov, o‘qish holati va sertifikat holati ochiladi.</p>
-        <ul class="stl" id="stl-list">${stListItems('')}</ul>` });
+      body: `<div class="stl-tools">
+          <label class="fld stl-search"><span>Qidirish (F.I.Sh., login yoki guruh)</span><input type="search" data-input="stl-q" autocomplete="off" placeholder="masalan, Aliyev" value="${esc(L.q || '')}"></label>
+          <label class="fld"><span>Saralash</span><select data-change="stl-sort">${Object.keys(STL_SORT).map(k => `<option value="${k}" ${L.sort === k ? 'selected' : ''}>${esc(STL_SORT[k][0])}</option>`).join('')}</select></label>
+        </div>
+        <div class="chips-row" id="stl-chips" role="group" aria-label="Holat bo‘yicha filtr">${stlChips()}</div>
+        <p class="hint">${ic('info')}<span>Talaba ustiga bosing — natijalari, yakuniy sinov, o‘qish holati va sertifikat holati ochiladi. Topildi: <b id="stl-count">${stlRows().length} ta</b></span></p>
+        <ul class="stl" id="stl-list">${stListItems()}</ul>` });
   }
   function openStudentCard(id) {
     const u = S.users[id];
@@ -1273,7 +1328,7 @@
         ${certPending(p) ? `<button class="btn primary sm" data-action="cert-approve" data-id="${esc(u.id)}">${ic('checkCircle')}Sertifikatni tasdiqlash</button>` : ''}
         ${fin.cert ? `<button class="btn ghost sm" data-action="cert-view" data-id="${esc(u.id)}">${ic('eye')}Sertifikatni ko‘rish</button>` : ''}
       </div>`;
-    modal({ icon: 'user', wide: true, title: u.name, body: summary + activityHTML(u), cancelText: 'Yopish', confirmText: 'Talabalar ro‘yxati', onConfirm: () => { openStudentList(); } });
+    modal({ icon: 'user', wide: true, title: u.name, body: summary + activityHTML(u), cancelText: 'Yopish', confirmText: 'Talabalar ro‘yxatiga qaytish', onConfirm: () => { openStudentList(); } });
     setTimeout(() => { const m = $('#modal-root .modal'); if (m) m.scrollTop = 0; }, 60);
   }
 
@@ -1411,6 +1466,7 @@
         <div class="task-ans">
           <div class="task-ans-h"><b>${sub.confirmed ? 'Bajarilganligi tasdiqlandi' : 'Sizning javobingiz'}</b><span class="muted">${fmtDateTime(sub.at)}</span></div>
           ${sub.text ? `<div class="task-text">${esc(sub.text)}</div>` : `<p class="muted">${ic('checkCircle')}Topshiriq mustaqil bajarilgani tasdiqlangan (matnli javobsiz).</p>`}
+          ${sub.score != null ? `<p class="task-score">${ic('star')}O‘qituvchi bahosi: <b>${esc(sub.score)} / 5</b></p>` : ''}
           ${sub.comment ? `<div class="callout ${sub.status === 'returned' ? 'amber' : 'emerald'}"><b>O‘qituvchi izohi${sub.reviewedAt ? ` (${fmtDate(sub.reviewedAt)})` : ''}:</b> ${esc(sub.comment)}</div>` : ''}
         </div>
         <div class="row"><button class="btn ${sub.status === 'returned' ? 'primary' : 'ghost'}" data-action="task-edit" data-sec="${id}">${ic('edit')}${sub.status === 'returned' ? 'Javobni qayta ishlash' : 'Javobni tahrirlash'}</button></div>
@@ -1512,9 +1568,9 @@
         <div class="hbar">
           <i style="flex:${tot.l};background:#4338ca"><span>Ma’ruza ${tot.l}</span></i>
           <i style="flex:${tot.p};background:#0e7490"><span>Amaliy ${tot.p}</span></i>
-          <i style="flex:${tot.i};background:#d97706"><span>Mustaqil ${tot.i}</span></i>
+          <i style="flex:${tot.i};background:#b45309"><span>Mustaqil ${tot.i}</span></i>
         </div>
-        <div class="legend"><span><i style="background:#4338ca"></i>Ma’ruza ${Math.round(tot.l / all * 100)}%</span><span><i style="background:#0e7490"></i>Amaliy ${Math.round(tot.p / all * 100)}%</span><span><i style="background:#d97706"></i>Mustaqil ${Math.round(tot.i / all * 100)}%</span></div>
+        <div class="legend"><span><i style="background:#4338ca"></i>Ma’ruza ${Math.round(tot.l / all * 100)}%</span><span><i style="background:#0e7490"></i>Amaliy ${Math.round(tot.p / all * 100)}%</span><span><i style="background:#b45309"></i>Mustaqil ${Math.round(tot.i / all * 100)}%</span></div>
       </section>
       <section class="card">
         <div class="card-h"><h2>${ic('table')}Modul va mavzular jadvali</h2></div>
@@ -1955,6 +2011,14 @@
     return m ? addMonths(c.at, m) : null;
   }
   const certValidTxt = c => { const v = certValidUntil(c); return v ? fmtDate(v) + ' gacha' : 'Muddatsiz'; };
+  const certExpired = c => { const v = certValidUntil(c); return !!(v && v < Date.now()); };
+  /* ID bo‘yicha sertifikatni topish (admin tekshiruvi uchun) */
+  function findCert(id) {
+    const k = String(id || '').trim().toUpperCase();
+    if (!k) return null;
+    const u = Object.values(S.users).find(x => x.progress && x.progress.final && x.progress.final.cert && String(x.progress.final.cert.id).toUpperCase() === k);
+    return u ? { u, c: u.progress.final.cert } : null;
+  }
   function issueCert(u, by) {
     const fin = u.progress.final, now = Date.now(), m = certMonths();
     const pct = Math.max(fin.request ? fin.request.pct : 0, fin.best || 0);
@@ -2085,7 +2149,7 @@
     const statsRow = `<section class="stats">
       ${stat('checks', 'Savollar', qs.length, 'har yo‘nalishdan')}
       ${stat('target', 'O‘tish chegarasi', certPass() + '%', 'sertifikat uchun')}
-      ${stat('star', 'Eng yaxshi natija', fin.attempts ? fin.best + '%' : '—', fin.attempts ? `${fin.attempts} ta urinish` : 'hali topshirilmagan')}
+      ${stat('star', 'Eng yaxshi natija', fin.attempts ? fin.best + '%' : '—', fin.attempts ? `${fin.attempts} ta urinish` : 'hali topshirilmagan', fin.attempts && !ui.fin ? { action: 'scroll-to', target: '#fin-hist' } : null)}
       ${stat('award', 'Sertifikat', fin.cert ? 'Berilgan' : certPending(p) ? 'Kutilmoqda' : 'Yo‘q', fin.cert ? fin.cert.id : certPending(p) ? 'admin tasdiqlashi kutilmoqda' : 'sinovdan o‘ting')}
     </section>`;
     let body;
@@ -2101,7 +2165,7 @@
         <li>${ic('book')}<span>Natija past bo‘lsa, qaysi mavzularni qayta ko‘rish kerakligini ko‘rsatamiz.</span></li>
       </ul>
       <div class="row"><button class="btn primary lg" data-action="fin-start">${ic('flag')}${fin.attempts ? 'Sinovni qayta boshlash' : 'Sinovni boshlash'}</button></div>
-      ${fin.history.length ? `<h4 class="h4">Oldingi urinishlar</h4><ul class="hist">${fin.history.slice(-5).reverse().map(h => `<li><span>${fmtDateTime(h.at)}</span><b class="${h.pct >= certPass() ? 'ok' : 'no'}">${h.score}/${h.total} · ${h.pct}%</b></li>`).join('')}</ul>` : ''}
+      ${fin.history.length ? `<h4 class="h4" id="fin-hist">Oldingi urinishlar</h4><ul class="hist">${fin.history.slice(-5).reverse().map(h => `<li><span>${fmtDateTime(h.at)}</span><b class="${h.pct >= certPass() ? 'ok' : 'no'}">${h.score}/${h.total} · ${h.pct}%</b></li>`).join('')}</ul>` : ''}
     </section>`;
     const wait = certPending(p) && !ui.fin ? `<section class="card cert-teaser wait" id="cert">${ic('clock')}<div><b>Admin tasdiqlashi kutilmoqda</b><p>Ariza ${fmtDateTime(fin.request.at)} da yuborilgan · natija ${fin.request.pct}%. Admin tasdiqlagach sertifikatni shu yerda ko‘rish va yuklab olish mumkin bo‘ladi.</p></div></section>` : '';
     return `<div class="page">${head}${statsRow}${wait}${body}${fin.cert && !ui.fin ? certHTML(u, fin.cert) : ''}</div>`;
@@ -2126,7 +2190,7 @@
     if (st.showSteps) stats.push(`<div><b>${SECS.length} / ${SECS.length}</b><span>o‘quv qadami</span></div>`);
     const vu = c.validUntil !== undefined ? c.validUntil : (Number(st.certValidMonths) > 0 ? addMonths(c.at, Math.round(Number(st.certValidMonths))) : null);
     const vars = `--cg1:${th.g[0]};--cg2:${th.g[1]};--cg3:${th.g[2]};--cacc:${th.acc};--chead:${th.head};--cgold:${th.gold}`;
-    return `<section class="cert2-wrap${opts.preview ? ' is-preview' : ''}" ${opts.preview || opts.noActions ? '' : 'id="cert"'}>
+    return `<section class="cert2-wrap${opts.preview ? ' is-preview' : ''}" ${opts.preview || opts.noActions || opts.uid ? '' : 'id="cert"'}>
       <div class="cert2" style="${vars}">
         ${opts.preview ? '<span class="cert2-wm" aria-hidden="true">NAMUNA</span>' : ''}
         <div class="cert2-in">
@@ -2155,16 +2219,18 @@
       </div>
       ${opts.preview || opts.noActions ? '' : `<div class="row cert2-actions no-print">
         <button class="btn primary" data-action="print">${ic('printer')}Chop etish / PDF saqlash</button>
-        <button class="btn ghost" data-action="cert-png">${ic('download')}PNG yuklab olish</button>
-        <button class="btn ghost" data-action="copy-cert">${ic('copy')}ID ni nusxalash</button>
+        <button class="btn ghost" data-action="cert-png"${opts.uid ? ` data-uid="${esc(opts.uid)}"` : ''}>${ic('download')}PNG yuklab olish</button>
+        <button class="btn ghost" data-action="copy-cert" data-cid="${esc(c.id)}">${ic('copy')}ID ni nusxalash</button>
       </div>`}
     </section>`;
   }
 
   /* Sertifikatni rasm (PNG) sifatida chizish — tashqi kutubxonasiz, canvas orqali. sample=true — admin namunasi */
-  function certPNG(sample) {
+  function certPNG(sample, uid) {
     let u, c;
-    if (sample) { const s0 = CERT_SAMPLE(); u = s0.u; c = s0.c; } else { u = cur(); c = prog().final.cert; }
+    if (sample) { const s0 = CERT_SAMPLE(); u = s0.u; c = s0.c; }
+    else if (uid && isAdmin()) { u = S.users[uid]; c = u && u.progress.final.cert; }
+    else { u = cur(); c = prog().final.cert; }
     if (!c) return;
     const st = Object.assign({}, ST.defaultSettings(), SET()), th = certTheme(st);
     const W = 2000, H = 1414;
@@ -2253,8 +2319,9 @@
     const reqs = certRequests();
     const reqCard = `<section class="card cert-req" id="cert-requests">
         <div class="card-h"><h2>${ic('clock')}Tasdiqlash kutilayotgan arizalar</h2><span class="muted">${reqs.length} ta</span></div>
-        ${reqs.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Talaba</th><th>Guruh</th><th>Natija</th><th>Ariza sanasi</th><th>Qadamlar</th><th></th></tr></thead><tbody>
-          ${reqs.map(u => { const r = u.progress.final.request; return `<tr><td><b>${esc(u.name)}</b><br><span class="muted small">@${esc(u.login)}</span></td><td>${esc(u.group || '—')}</td><td><span class="pill ok">${r.pct}%</span></td><td>${fmtDateTime(r.at)}</td><td class="num">${doneCount(u.progress)}/6</td><td class="nowrap"><button class="btn ghost sm" data-action="st-open" data-id="${esc(u.id)}">${ic('eye')}Batafsil</button> <button class="btn primary sm" data-action="cert-approve" data-id="${esc(u.id)}">${ic('checkCircle')}Tasdiqlash</button></td></tr>`; }).join('')}
+        ${reqs.length ? `<div class="filters"><input type="search" data-input="cert-q" data-tbl="req" placeholder="Talaba, login yoki guruh bo‘yicha qidirish" aria-label="Arizalarni qidirish" autocomplete="off">${reqs.length > 1 ? `<button class="btn primary sm" data-action="cert-approve-all">${ic('checks')}Barchasini tasdiqlash (${reqs.length})</button>` : ''}</div>
+        <div class="scroll"><table class="tbl" id="tbl-req"><thead><tr><th>Talaba</th><th>Guruh</th><th>Natija</th><th>Ariza sanasi</th><th>Qadamlar</th><th></th></tr></thead><tbody>
+          ${reqs.map(u => { const r = u.progress.final.request; return `<tr data-s="${esc([u.name, u.login, u.group].join(' ').toLowerCase())}"><td><b>${esc(u.name)}</b><br><span class="muted small">@${esc(u.login)}</span></td><td>${esc(u.group || '—')}</td><td><span class="pill ok">${r.pct}%</span></td><td>${fmtDateTime(r.at)}</td><td class="num">${doneCount(u.progress)}/6</td><td class="nowrap"><button class="btn ghost sm" data-action="st-open" data-id="${esc(u.id)}">${ic('eye')}Batafsil</button> <button class="btn primary sm" data-action="cert-approve" data-id="${esc(u.id)}">${ic('checkCircle')}Tasdiqlash</button></td></tr>`; }).join('')}
         </tbody></table></div>` : `<div class="empty sm">${ic('checkCircle')}<b>Kutilayotgan ariza yo‘q</b><span>Talaba yakuniy sinovdan ${certPass()}% va undan yuqori natija olganda ariza shu yerda paydo bo‘ladi.</span></div>`}
       </section>`;
     const txt = (k, l, o) => `<label class="fld"><span>${l}</span><input name="${k}" value="${esc(st[k] || '')}" maxlength="${o.max || 120}" ${o.req ? 'required' : ''} placeholder="${esc(o.ph || '')}" data-input="cert-live"></label>`;
@@ -2262,10 +2329,10 @@
     return `<div class="page">
       <section class="page-h"><h1>Sertifikat shabloni</h1><p class="lead">Sertifikat matni, sarlavhasi, imzo, amal qilish muddati va ko‘rinishini shu yerda tahrirlang. O‘ng tomonda natija darhol ko‘rinadi. Talaba yakuniy sinovdan <b>${certPass()}%</b> va undan yuqori natija olganda sertifikat uchun ariza shu sahifaga keladi — siz <b>tasdiqlaganingizdan keyingina</b> talabaga sertifikat beriladi.</p></section>
       <section class="stats">
-        ${stat('clock', 'Tasdiq kutilmoqda', reqs.length, 'ta ariza')}
-        ${stat('award', 'Berilgan', issued.length, 'ta sertifikat')}
-        ${stat('target', 'O‘tish bali', certPass() + '%', 'yakuniy sinov')}
-        ${stat('users', 'Talabalar', users.length, 'ro‘yxatni ochish', 'st-list')}
+        ${stat('clock', 'Tasdiq kutilmoqda', reqs.length, 'ta ariza', { action: 'scroll-to', target: '#cert-requests', focus: '[data-input="cert-q"][data-tbl="req"]' })}
+        ${stat('award', 'Berilgan', issued.length, 'ta sertifikat', { action: 'scroll-to', target: '#cert-issued', focus: '[data-input="cert-q"][data-tbl="iss"]' })}
+        ${stat('target', 'O‘tish bali', certPass() + '%', 'yakuniy sinov', { action: 'scroll-to', target: '#cert-pass-fld', focus: 'input[name="certPass"]' })}
+        ${stat('users', 'Talabalar', users.length, 'ro‘yxatni ochish', { action: 'st-list', f: 'all', sort: 'name' })}
       </section>
       ${reqCard}
       <div class="cert-admin">
@@ -2291,7 +2358,7 @@
             </div>
             <p class="h4">Baholash</p>
             <div class="two tight">
-              <label class="fld"><span>O‘tish bali (%) — shu natijadan boshlab ariza yuboriladi</span><input name="certPass" type="number" min="1" max="100" value="${certPass()}" required data-input="cert-live"></label>
+              <label class="fld" id="cert-pass-fld"><span>O‘tish bali (%) — shu natijadan boshlab ariza yuboriladi</span><input name="certPass" type="number" min="1" max="100" value="${certPass()}" required data-input="cert-live"></label>
               <label class="fld"><span>Amal qilish muddati (oy; 0 — muddatsiz)</span><input name="certValidMonths" type="number" min="0" max="120" value="${certMonths()}" required data-input="cert-live"></label>
             </div>
             <p class="hint">${ic('info')}Talabaning ism-familiyasi, berilgan sana va amal qilish muddati sertifikatning pastki qismida avtomatik yoziladi.</p>
@@ -2315,10 +2382,16 @@
           <p class="hint">${ic('info')}Namunadagi ism va ID shartli. Saqlanmagan o‘zgarishlar faqat namunada ko‘rinadi — talabalarga qo‘llash uchun «Shablonni saqlash»ni bosing.</p>
         </section>
       </div>
-      <section class="card">
+      <section class="card" id="cert-verify">
+        <div class="card-h"><h2>${ic('shield')}Sertifikatni tekshirish</h2><span class="muted">ID bo‘yicha haqiqiylik va muddat</span></div>
+        <form data-form="cert-check" class="filters" novalidate><input name="cid" placeholder="SE-2026-XXXX-XXXX" aria-label="Sertifikat ID" autocomplete="off" spellcheck="false"><button type="submit" class="btn primary sm">${ic('search')}Tekshirish</button></form>
+        <div id="cert-check-res" aria-live="polite"></div>
+      </section>
+      <section class="card" id="cert-issued">
         <div class="card-h"><h2>${ic('award')}Berilgan sertifikatlar</h2><span class="muted">${issued.length} ta</span></div>
-        ${issued.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Talaba</th><th>Guruh</th><th>Natija</th><th>Berilgan</th><th>Amal qiladi</th><th>ID</th><th></th></tr></thead><tbody>
-          ${issued.map(u => { const c = u.progress.final.cert; return `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.group || '—')}</td><td><span class="pill ok">${c.pct}%</span></td><td>${fmtDate(c.at)}</td><td>${esc(certValidTxt(c))}</td><td><code>${esc(c.id)}</code></td><td><button class="btn ghost sm" data-action="cert-view" data-id="${esc(u.id)}">${ic('eye')}Ko‘rish</button></td></tr>`; }).join('')}
+        ${issued.length ? `<div class="filters"><input type="search" data-input="cert-q" data-tbl="iss" placeholder="Talaba, guruh yoki sertifikat ID bo‘yicha qidirish" aria-label="Sertifikatlarni qidirish" autocomplete="off"></div>
+        <div class="scroll"><table class="tbl" id="tbl-iss"><thead><tr><th>Talaba</th><th>Guruh</th><th>Natija</th><th>Berilgan</th><th>Amal qiladi</th><th>ID</th><th></th></tr></thead><tbody>
+          ${issued.map(u => { const c = u.progress.final.cert, exp = certExpired(c); return `<tr data-s="${esc([u.name, u.login, u.group, c.id].join(' ').toLowerCase())}"><td><b>${esc(u.name)}</b></td><td>${esc(u.group || '—')}</td><td><span class="pill ok">${c.pct}%</span></td><td>${fmtDate(c.at)}</td><td>${exp ? `<span class="pill warn sm">muddati o‘tgan</span> ` : ''}${esc(certValidTxt(c))}</td><td><code>${esc(c.id)}</code></td><td class="nowrap"><button class="btn ghost sm" data-action="cert-view" data-id="${esc(u.id)}">${ic('eye')}Ko‘rish / chop etish</button></td></tr>`; }).join('')}
         </tbody></table></div>` : `<div class="empty">${ic('award')}<b>Hali sertifikat berilmagan</b><span>Arizani tasdiqlaganingizdan keyin sertifikat shu ro‘yxatda paydo bo‘ladi.</span></div>`}
       </section>
     </div>`;
@@ -2471,10 +2544,10 @@
       <section class="page-h"><h1>A’zolar</h1><p class="lead">Talabalarni qo‘shing, tahrirlang, faoliyatini kuzating. «Parol» ustunida har bir talabaning <b>amaldagi</b> paroli ko‘rinadi — talaba uni «Parametrlar»da o‘zgartirsa, shu yerda darhol yangilanadi.</p>
         <div class="row"><button class="btn primary" data-action="m-add">${ic('userPlus')}A’zo qo‘shish</button><button class="btn ghost" data-action="st-export" ${all.length ? '' : 'disabled'}>${ic('download')}CSV eksport</button></div></section>
       <section class="stats">
-        ${stat('users', 'Jami a’zolar', all.length, groups.length + ' ta guruh / email')}
-        ${stat('activity', 'Faol (7 kun)', all.filter(u => u.lastSeen && Date.now() - u.lastSeen < 7 * 864e5).length, 'oxirgi bir haftada kirgan')}
-        ${stat('key', 'Parolini almashtirgan', changed, 'talabaning o‘zi tomonidan')}
-        ${stat('alert', 'Yordam kerak', all.filter(u => overall(u.progress) < 35).length, 'progress 35% dan past')}
+        ${stat('users', 'Jami a’zolar', all.length, groups.length + ' ta guruh / email', { action: 'st-list', f: 'all', sort: 'name' })}
+        ${stat('activity', 'Faol (7 kun)', all.filter(u => u.lastSeen && Date.now() - u.lastSeen < 7 * 864e5).length, 'oxirgi bir haftada kirgan', { action: 'st-list', f: 'active', sort: 'last' })}
+        ${stat('key', 'Parolini almashtirgan', changed, 'talabaning o‘zi tomonidan', { action: 'st-list', f: 'pw', sort: 'name' })}
+        ${stat('alert', 'Yordam kerak', all.filter(u => overall(u.progress) < 35).length, 'progress 35% dan past', { action: 'st-list', f: 'help', sort: 'progress' })}
       </section>
       <section class="card">
         ${!all.length ? emptyStudents() : `
@@ -2530,7 +2603,7 @@
     return `<h4 class="h4">Amaliy topshiriqlar · ${sent}/${list.length}</h4>
       <ul class="res-list">${list.map(({ s, t, sub }) => `<li style="--c:${s.color}">
         <span class="res-dot"></span>
-        <span class="res-t"><b>${esc(s.title)}</b><em>${esc(t.title)}</em>${sub && sub.comment ? `<em class="res-c">${ic('message')}${esc(sub.comment)}</em>` : ''}</span>
+        <span class="res-t"><b>${esc(s.title)}</b><em>${esc(t.title)}</em>${sub && sub.score != null ? `<em class="res-c">${ic('star')}Baho: ${esc(sub.score)}/5</em>` : ''}${sub && sub.comment ? `<em class="res-c">${ic('message')}${esc(sub.comment)}</em>` : ''}</span>
         <span class="res-r">${sub ? taskStatus(sub) : '<span class="pill soft sm">yuborilmagan</span>'}${sub ? `<span class="muted small">${fmtDate(sub.at)}</span>` : ''}
         ${sub && forAdmin ? `<button class="btn ghost sm" data-action="task-review" data-u="${esc(u.id)}" data-sec="${s.id}">Ko‘rish</button>` : !sub && !forAdmin ? `<button class="btn ghost sm" data-action="go" data-to="${s.id}">Bajarish</button>` : ''}</span></li>`).join('')}</ul>
       <h4 class="h4">Yakuniy sinov</h4>
@@ -2583,21 +2656,21 @@
       <section class="page-h"><h1>Statistika</h1><p class="lead">Kurs bo‘yicha umumiy ko‘rsatkichlar: a’zolar faolligi, o‘zlashtirilgan mavzu va bo‘limlar, test natijalari.</p></section>
       ${!n ? `<section class="card">${emptyStudents()}</section>` : `
       <section class="stats">
-        ${stat('users', 'Jami talabalar', n, `${finished} nafari sertifikat olgan`, 'st-list')}
-        ${stat('activity', 'Faol foydalanuvchilar', active7, `7 kunda · bugun ${today} nafar`)}
-        ${stat('chart', 'O‘rtacha progress', adminAvg() + '%', 'barcha talabalar bo‘yicha')}
-        ${stat('checks', 'O‘rtacha test natijasi', avgTest == null ? '—' : avgTest + '%', tested.length ? `${passed}/${tested.length} nafari ${PASS_PCT}% dan o‘tgan` : 'hali test ishlanmagan')}
+        ${stat('users', 'Jami talabalar', n, `${finished} nafari sertifikat olgan`, { action: 'st-list', f: 'all', sort: 'name' })}
+        ${stat('activity', 'Faol foydalanuvchilar', active7, `7 kunda · bugun ${today} nafar`, { action: 'st-list', f: 'active', sort: 'last' })}
+        ${stat('chart', 'O‘rtacha progress', adminAvg() + '%', 'barcha talabalar bo‘yicha', { action: 'st-list', f: 'all', sort: 'progress' })}
+        ${stat('checks', 'O‘rtacha test natijasi', avgTest == null ? '—' : avgTest + '%', tested.length ? `${passed}/${tested.length} nafari ${PASS_PCT}% dan o‘tgan` : 'hali test ishlanmagan', { action: 'st-list', f: 'tested', sort: 'test' })}
       </section>
       <section class="stats">
-        ${stat('book', 'O‘zlashtirilgan mavzular', `${readSum} / ${tt * n}`, `${pct(readSum, tt * n)}% · har talabaga ${tt} ta mavzu`)}
-        ${stat('layers', 'Yakunlangan qadamlar', `${secDone} / ${secs.length * n}`, `${pct(secDone, secs.length * n)}% · ${secs.length} ta yo‘nalish`)}
-        ${stat('award', 'Sertifikat olgan', finished, `${pct(finished, n)}% · yakuniy o‘rtacha ${avgFin == null ? '—' : avgFin + '%'}`)}
-        ${stat('clock', 'Jami o‘qish vaqti', fmtDur(totalTime), `o‘rtacha ${fmtDur(totalTime / n)} / talaba`)}
+        ${stat('book', 'O‘zlashtirilgan mavzular', `${readSum} / ${tt * n}`, `${pct(readSum, tt * n)}% · har talabaga ${tt} ta mavzu`, { action: 'st-list', f: 'all', sort: 'topics' })}
+        ${stat('layers', 'Yakunlangan qadamlar', `${secDone} / ${secs.length * n}`, `${pct(secDone, secs.length * n)}% · ${secs.length} ta yo‘nalish`, { action: 'st-list', f: 'all', sort: 'steps' })}
+        ${stat('award', 'Sertifikat olgan', finished, `${pct(finished, n)}% · yakuniy o‘rtacha ${avgFin == null ? '—' : avgFin + '%'}`, { action: 'st-list', f: 'cert', sort: 'final' })}
+        ${stat('clock', 'Jami o‘qish vaqti', fmtDur(totalTime), `o‘rtacha ${fmtDur(totalTime / n)} / talaba`, { action: 'st-list', f: 'all', sort: 'time' })}
       </section>
       <section class="stats three">
-        ${stat('play', 'Ko‘rilgan videolar', `${vids} / ${vidTotal}`, `${pct(vids, vidTotal)}% qamrov`)}
-        ${stat('send', 'Amaliy topshiriqlar', `${subs} / ${taskTotal}`, `${pendingTasks()} tasi tekshirilmagan`)}
-        ${stat('flag', 'Yakuniy sinov', finT.length, `nafar topshirgan · o‘tish ${certPass()}%`)}
+        ${stat('play', 'Ko‘rilgan videolar', `${vids} / ${vidTotal}`, `${pct(vids, vidTotal)}% qamrov`, { action: 'st-list', f: 'all', sort: 'videos' })}
+        ${stat('send', 'Amaliy topshiriqlar', `${subs} / ${taskTotal}`, `${pendingTasks()} tasi tekshirilmagan`, { action: 'tasks-f', st: pendingTasks() ? 'sent' : 'all' })}
+        ${stat('flag', 'Yakuniy sinov', finT.length, `nafar topshirgan · o‘tish ${certPass()}%`, { action: 'st-list', f: 'final', sort: 'final' })}
       </section>
       <div class="two">
         <section class="card">
@@ -2702,41 +2775,57 @@
   }
 
   /* ---------------- ADMIN: amaliy topshiriqlar ---------------- */
-  function viewTasks() {
-    const all = students(), f = ui.taskF;
+  function taskItems() {
     const items = [];
-    all.forEach(u => Object.keys(u.progress.tasks || {}).forEach(sid => {
+    students().forEach(u => Object.keys(u.progress.tasks || {}).forEach(sid => {
       const s = secById(sid), t = u.progress.tasks[sid];
       if (s) items.push({ u, s, t });
     }));
-    items.sort((a, b) => (a.t.status === 'sent' ? 0 : 1) - (b.t.status === 'sent' ? 0 : 1) || b.t.at - a.t.at);
-    const shown = items.filter(x => (f.sec === 'all' || x.s.id === f.sec) && (f.st === 'all' || x.t.status === f.st));
-    const cnt = st => items.filter(x => x.t.status === st).length;
+    return items.sort((a, b) => (a.t.status === 'sent' ? 0 : 1) - (b.t.status === 'sent' ? 0 : 1) || b.t.at - a.t.at);
+  }
+  function taskShown(items) {
+    const f = ui.taskF, nq = String(f.q || '').trim().toLowerCase();
+    return items.filter(x => (f.sec === 'all' || x.s.id === f.sec) && (f.st === 'all' || (x.t.status || 'sent') === f.st)
+      && (!nq || [x.u.name, x.u.login, x.u.group, x.s.title, x.t.text].some(v => String(v || '').toLowerCase().includes(nq))));
+  }
+  function taskCards(shown) {
+    if (!shown.length) return `<div class="empty sm">${ic('search')}<b>Filtrga mos javob yo‘q</b><span>Qidiruv, yo‘nalish yoki holat filtrini o‘zgartiring.</span></div>`;
+    return `<div class="sub-list">${shown.map(({ u, s, t }) => `<article class="sub" style="--c:${s.color}">
+          <header class="sub-h"><span class="who"><span class="avatar sm">${esc(initials(u.name))}</span><span class="who-t"><b>${esc(u.name)}</b><em>@${esc(u.login)}${u.group ? ' · ' + esc(u.group) : ''}</em></span></span>
+            <span class="sub-sec"><i></i>${esc(s.title)}</span>${taskStatus(t)}${t.score != null ? `<span class="pill sm">Baho: ${esc(t.score)}/5</span>` : ''}<span class="muted small">${fmtDateTime(t.at)}</span></header>
+          <p class="sub-task"><b>${esc((taskOf(s.id) || {}).title || 'Amaliy topshiriq')}</b></p>
+          ${t.text ? `<div class="task-text">${esc(t.text)}</div>` : `<p class="muted">${ic('checkCircle')}Talaba topshiriqni bajarganini tasdiqlagan (matnsiz).</p>`}
+          ${t.comment ? `<div class="callout ${t.status === 'returned' ? 'amber' : 'emerald'}"><b>Sizning izohingiz:</b> ${esc(t.comment)}</div>` : ''}
+          <div class="row"><button class="btn primary sm" data-action="task-review" data-u="${esc(u.id)}" data-sec="${s.id}">${ic('rubric')}Baho va izoh</button>
+            ${t.status !== 'accepted' ? `<button class="btn ghost sm" data-action="task-accept" data-u="${esc(u.id)}" data-sec="${s.id}">${ic('check')}Tezkor qabul</button>` : ''}
+            ${t.status !== 'returned' ? `<button class="btn ghost sm" data-action="task-review" data-u="${esc(u.id)}" data-sec="${s.id}" data-st="returned">${ic('reset')}Qayta ishlashga</button>` : ''}
+            <button class="btn ghost sm" data-action="st-open" data-id="${esc(u.id)}">${ic('user')}Talaba kartasi</button></div>
+        </article>`).join('')}</div>`;
+  }
+  function viewTasks() {
+    const all = students(), f = ui.taskF;
+    const items = taskItems();
+    const shown = taskShown(items);
+    const cnt = st => items.filter(x => (x.t.status || 'sent') === st).length;
     const withTask = allSecs().filter(s => taskOf(s.id));
     return `<div class="page">
       <section class="page-h"><h1>Amaliy topshiriqlar</h1><p class="lead">Talabalar har bir yo‘nalishda yuborgan javoblar. Javobni o‘qing, izoh yozing va «Qabul qilindi» yoki «Qayta ishlash kerak» holatini belgilang — talaba buni o‘z sahifasida darhol ko‘radi.</p>
         <div class="row"><button class="btn ghost" data-action="go" data-to="sections">${ic('edit')}Topshiriq matnlarini tahrirlash</button></div></section>
       <section class="stats">
-        ${stat('send', 'Jami javoblar', items.length, `${all.length} talabadan`)}
-        ${stat('clock', 'Tekshirilmagan', cnt('sent'), 'yangi yuborilgan')}
-        ${stat('checkCircle', 'Qabul qilingan', cnt('accepted'), 'tasdiqlangan')}
-        ${stat('alert', 'Qayta ishlashda', cnt('returned'), 'talabaga qaytarilgan')}
+        ${stat('send', 'Jami javoblar', items.length, `${all.length} talabadan`, { action: 'tasks-f', st: 'all' }, f.st === 'all')}
+        ${stat('clock', 'Tekshirilmagan', cnt('sent'), 'yangi yuborilgan', { action: 'tasks-f', st: 'sent' }, f.st === 'sent')}
+        ${stat('checkCircle', 'Qabul qilingan', cnt('accepted'), 'tasdiqlangan', { action: 'tasks-f', st: 'accepted' }, f.st === 'accepted')}
+        ${stat('alert', 'Qayta ishlashda', cnt('returned'), 'talabaga qaytarilgan', { action: 'tasks-f', st: 'returned' }, f.st === 'returned')}
       </section>
       <section class="card">
         ${!items.length ? `<div class="empty">${ic('send')}<b>Hali javob yuborilmagan</b><span>Talabalar yo‘nalishlardagi «Amaliy topshiriq» blokida javob yuborgach shu yerda ko‘rinadi.</span>${all.length ? '' : `<button class="btn primary" data-action="seed">${ic('plus')}Namunaviy talabalar qo‘shish</button>`}</div>` : `
         <div class="filters">
+          <input type="search" data-input="task-q" value="${esc(f.q || '')}" placeholder="Talaba, guruh yoki javob matni bo‘yicha qidirish" aria-label="Javoblarni qidirish" autocomplete="off">
           <select data-change="task-f-sec" aria-label="Yo‘nalish"><option value="all">Barcha yo‘nalishlar</option>${withTask.map(s => `<option value="${s.id}" ${f.sec === s.id ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}</select>
           <select data-change="task-f-st" aria-label="Holat"><option value="all">Barcha holatlar</option>${Object.keys(TASK_ST).map(k => `<option value="${k}" ${f.st === k ? 'selected' : ''}>${esc(TASK_ST[k][0])}</option>`).join('')}</select>
+          <span class="muted small" id="task-count">${shown.length} ta javob</span>
         </div>
-        ${shown.length ? `<div class="sub-list">${shown.map(({ u, s, t }) => `<article class="sub" style="--c:${s.color}">
-          <header class="sub-h"><span class="who"><span class="avatar sm">${esc(initials(u.name))}</span><span class="who-t"><b>${esc(u.name)}</b><em>@${esc(u.login)} · ${esc(u.group)}</em></span></span>
-            <span class="sub-sec"><i></i>${esc(s.title)}</span>${taskStatus(t)}<span class="muted small">${fmtDateTime(t.at)}</span></header>
-          <p class="sub-task"><b>${esc((taskOf(s.id) || {}).title || 'Amaliy topshiriq')}</b></p>
-          ${t.text ? `<div class="task-text">${esc(t.text)}</div>` : `<p class="muted">${ic('checkCircle')}Talaba topshiriqni bajarganini tasdiqlagan (matnsiz).</p>`}
-          ${t.comment ? `<div class="callout ${t.status === 'returned' ? 'amber' : 'emerald'}"><b>Sizning izohingiz:</b> ${esc(t.comment)}</div>` : ''}
-          <div class="row"><button class="btn primary sm" data-action="task-review" data-u="${esc(u.id)}" data-sec="${s.id}">${ic('rubric')}Baholash / izoh</button>
-            ${t.status !== 'accepted' ? `<button class="btn ghost sm" data-action="task-accept" data-u="${esc(u.id)}" data-sec="${s.id}">${ic('check')}Tezkor qabul</button>` : ''}</div>
-        </article>`).join('')}</div>` : `<div class="empty sm">${ic('search')}<b>Filtrga mos javob yo‘q</b><span>Yo‘nalish yoki holat filtrini o‘zgartiring.</span></div>`}`}
+        <div id="task-list">${taskCards(shown)}</div>`}
       </section></div>`;
   }
 
@@ -2791,9 +2880,9 @@
     return `<div class="page">
       <section class="page-h"><h1>Sozlamalar</h1><p class="lead">Platforma va sertifikat parametrlari, ma’lumotlarni zaxiralash va tiklash. Barcha ma’lumotlar brauzer xotirasida (localStorage) JSON ko‘rinishida saqlanadi.</p></section>
       <section class="stats">
-        ${stat('users', 'A’zolar', users.length, 'talaba profili')}
-        ${stat('award', 'Sertifikatlar', users.filter(u => u.progress.final.cert).length, `o‘tish chegarasi ${certPass()}%`)}
-        ${stat('checks', 'Savollar', questions().length + finalQs().length, `${questions().length} test + ${finalQs().length} yakuniy`)}
+        ${stat('users', 'A’zolar', users.length, 'talaba profili', { action: 'go', to: 'members' })}
+        ${stat('award', 'Sertifikatlar', users.filter(u => u.progress.final.cert).length, `o‘tish chegarasi ${certPass()}%`, { action: 'go', to: 'certificate' })}
+        ${stat('checks', 'Savollar', questions().length + finalQs().length, `${questions().length} test + ${finalQs().length} yakuniy`, { action: 'go', to: 'editor' })}
         ${stat('database', 'Hajm', (size / 1024).toFixed(1) + ' KB', ST.isSaveOK() ? 'saqlash ishlayapti' : 'saqlashda xato!')}
       </section>
       <section class="card">
@@ -2855,7 +2944,7 @@
     const u = cur();
     const needCur = u.pass != null || !!u.passHash;
     return `<div class="page">
-      <section class="page-h"><h1>Parametrlar</h1><p class="lead">Profil, natijalaringiz (amaliy topshiriqlar, yakuniy sinov, sertifikat) va parolni o‘zgartirish.</p></section>
+      <section class="page-h"><h1>Parametrlar</h1><p class="lead">Profil, natijalaringiz (amaliy topshiriqlar, yakuniy sinov, sertifikat), login va parolni o‘zgartirish.</p></section>
       <div class="two settings">
         <section class="card">
           <div class="card-h"><h2>${ic('user')}Profil</h2></div>
@@ -2866,11 +2955,21 @@
             <div><dt>Kursdagi progress</dt><dd>${overall(u.progress)}%</dd></div>
             <div><dt>Parol oxirgi o‘zgargan</dt><dd>${u.passChangedAt ? fmtDateTime(u.passChangedAt) : 'o‘zgartirilmagan'}</dd></div>
           </dl>
-          <p class="hint">${ic('info')}Ism, login yoki guruhni o‘zgartirish uchun o‘qituvchiga murojaat qiling.</p>
+          <p class="hint">${ic('info')}Siz faqat o‘z loginingiz va parolingizni o‘zgartira olasiz. Ism yoki guruhni o‘zgartirish uchun o‘qituvchiga murojaat qiling.</p>
         </section>
         <section class="card results-card">
           <div class="card-h"><h2>${ic('award')}Mening natijalarim</h2>${u.progress.final.cert ? `<button class="btn primary sm" data-action="go" data-to="final">${ic('award')}Sertifikat</button>` : ''}</div>
           ${resultsHTML(u, false)}
+        </section>
+        <section class="card">
+          <div class="card-h"><h2>${ic('user')}Loginni o‘zgartirish</h2><span class="muted">joriy: @${esc(u.login)}</span></div>
+          <form data-form="login-change" novalidate>
+            <label class="fld"><span>Yangi login</span><input name="nl" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="masalan, aliyev.jasur" required></label>
+            ${needCur ? pwField('lcur', 'Joriy parol (tasdiqlash uchun)', { ph: 'hozirgi parolingiz' }) : ''}
+            <p class="hint">${ic('info')}3–24 belgi: lotin harflari, raqamlar va . _ - belgilari. Keyingi kirishda yangi login bilan kirasiz.</p>
+            <div id="lc-err"></div>
+            <button type="submit" class="btn primary">${ic('save')}Loginni saqlash</button>
+          </form>
         </section>
         <section class="card">
           <div class="card-h"><h2>${ic('key')}Parolni o‘zgartirish</h2></div>
@@ -2973,7 +3072,7 @@
     /* a’zolar */
     'm-add': () => modal({ icon: 'userPlus', title: 'Yangi a’zo qo‘shish', body: memberForm(null), confirmText: 'Qo‘shish', wide: true, onConfirm: () => saveMember(null) }),
     'm-edit': el => { const u = S.users[el.dataset.id]; if (!u) return; modal({ icon: 'edit', title: 'A’zoni tahrirlash', body: memberForm(u), confirmText: 'Saqlash', wide: true, onConfirm: () => saveMember(u) }); },
-    'st-list': () => openStudentList(),
+    'st-list': el => openStudentList({ f: el && el.dataset.f, sort: el && el.dataset.sort }),
     'st-open': el => openStudentCard(el.dataset.id),
     'cert-approve': el => { const id = el.dataset.id, inModal = !!el.closest('#modal-root'); approveCert(id); if (inModal && S.users[id]) openStudentCard(id); },
     'm-view': el => { const u = S.users[el.dataset.id]; if (!u) return; modal({ icon: 'activity', title: `${u.name} — faoliyat`, body: activityHTML(u), cancelText: 'Yopish', confirmText: 'Tahrirlash', wide: true, onConfirm: () => actions['m-edit'](el) }); },
@@ -3044,16 +3143,6 @@
       navigate(el.dataset.to, { noScroll: el.dataset.after === 'complete' });
       if (el.dataset.after === 'complete') setTimeout(() => { const c = $('#complete-' + ui.route); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
     },
-    'reset-progress': () => modal({
-      icon: 'reset', tone: 'danger', title: 'Progressni nolga tushirasizmi?',
-      body: '<p>Barcha bo‘limlar, test natijalari, ko‘rilgan video va sarflangan vaqt o‘chiriladi. Bu amalni qaytarib bo‘lmaydi.</p>',
-      confirmText: 'Ha, tiklash', onConfirm: () => {
-        stopVideo(false);
-        ST.resetProgress(effId(), false);
-        ui.quiz = null; ui.matchChecked = false; ui.s2checked = false; ui.slide = 0; ui.s3tab = 0; ui.vid.t = 0; ui.topic = null; ui.fin = null; ui.finRes = null;
-        commit(); toast('Progress nolga tushirildi.', 'success'); navigate('dashboard');
-      }
-    }),
     'pv-reset': () => { ST.resetProgress(PREVIEW_ID, false); ui.quiz = null; ui.fin = null; ui.finRes = null; ui.matchChecked = false; ui.s2checked = false; ui.vid.t = 0; commit(); toast('Sinov progressi tozalandi.', 'success'); navigate('dashboard'); },
     'finalize': el => finalize(el.dataset.sec),
     'scroll-to': el => { const c = $('#' + el.dataset.t); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
@@ -3070,15 +3159,22 @@
     'task-review': el => {
       const u = S.users[el.dataset.u], id = el.dataset.sec, t = u && u.progress.tasks && u.progress.tasks[id], s = secById(id);
       if (!t || !s) return;
-      modal({ icon: 'rubric', title: `${u.name} · ${s.title}`, wide: true, confirmText: 'Saqlash', body: `<form data-form="modal" class="m-form" novalidate>
+      const pre = el.dataset.st || (t.status === 'sent' || !t.status ? 'accepted' : t.status);
+      modal({ icon: 'rubric', title: `${u.name} · ${s.title}`, wide: true, confirmText: 'Saqlash va tekshirildi deb belgilash', body: `<form data-form="modal" class="m-form" novalidate>
         <p class="muted">${esc((taskOf(id) || {}).title || '')} · yuborilgan: ${fmtDateTime(t.at)}</p>
         ${t.text ? `<div class="task-text">${esc(t.text)}</div>` : '<p class="callout indigo">Talaba topshiriqni bajarganini tasdiqlagan (matnsiz).</p>'}
-        <fieldset class="fld"><span>Holat</span><div class="seg-radio">${Object.keys(TASK_ST).map(k => `<label><input type="radio" name="st" value="${k}" ${(t.status || 'sent') === k ? 'checked' : ''}><span>${esc(TASK_ST[k][0])}</span></label>`).join('')}</div></fieldset>
-        <label class="fld"><span>Izoh (talabaga ko‘rinadi)</span><textarea name="comment" rows="3" placeholder="Kuchli tomonlar va nimani yaxshilash kerak">${esc(t.comment || '')}</textarea></label></form>`,
+        <fieldset class="fld"><span>Holat</span><div class="seg-radio">${Object.keys(TASK_ST).filter(k => k !== 'sent').map(k => `<label><input type="radio" name="st" value="${k}" ${pre === k ? 'checked' : ''}><span>${esc(TASK_ST[k][0])}</span></label>`).join('')}</div></fieldset>
+        <label class="fld"><span>Baho (0–5, ixtiyoriy)</span><input name="score" type="number" min="0" max="5" step="0.5" value="${t.score != null ? esc(t.score) : ''}" placeholder="masalan, 4.5"></label>
+        <label class="fld"><span>Izoh (talabaga ko‘rinadi)</span><textarea name="comment" rows="3" placeholder="Kuchli tomonlar va nimani yaxshilash kerak">${esc(t.comment || '')}</textarea></label>
+        <div id="tr-err"></div></form>`,
         onConfirm: () => {
-          const f = $('#modal-root form'), st = (f.querySelector('input[name="st"]:checked') || { value: 'sent' }).value;
-          Object.assign(t, { status: st, comment: fv(f, 'comment').trim(), reviewedAt: Date.now() });
-          commit({ view: true }); toast(`Holat: ${TASK_ST[st][0]}.`, 'success', 'Topshiriq baholandi');
+          const f = $('#modal-root form'), st = (f.querySelector('input[name="st"]:checked') || { value: 'accepted' }).value;
+          const raw = fv(f, 'score').trim(), sc = raw === '' ? null : Number(raw.replace(',', '.'));
+          if (sc != null && (isNaN(sc) || sc < 0 || sc > 5 || Math.round(sc * 2) !== sc * 2)) { $('#tr-err').innerHTML = `<div class="form-err" role="alert">${ic('alert')}<span>Baho 0 dan 5 gacha, 0,5 qadam bilan bo‘lsin.</span></div>`; return false; }
+          const cm = fv(f, 'comment').trim();
+          if (st === 'returned' && !cm) { $('#tr-err').innerHTML = `<div class="form-err" role="alert">${ic('alert')}<span>Qayta ishlashga qaytarishda talabaga izoh yozing.</span></div>`; return false; }
+          Object.assign(t, { status: st, comment: cm, score: sc, reviewedAt: Date.now() });
+          commit({ view: true }); toast(`Holat: ${TASK_ST[st][0]}${sc != null ? ` · baho ${sc}/5` : ''}.`, 'success', 'Topshiriq tekshirildi');
         } });
     },
     'task-accept': el => { const u = S.users[el.dataset.u], t = u && u.progress.tasks[el.dataset.sec]; if (!t) return; t.status = 'accepted'; t.reviewedAt = Date.now(); commit({ view: true }); toast(`${u.name}: topshiriq qabul qilindi.`, 'success'); },
@@ -3090,11 +3186,24 @@
     /* yakuniy sinov */
     'fin-start': () => startFinal(),
     'fin-cancel': () => modal({ icon: 'alert', tone: 'warn', title: 'Sinovni bekor qilasizmi?', body: '<p>Belgilangan javoblar saqlanmaydi va urinish hisoblanmaydi.</p>', confirmText: 'Bekor qilish', cancelText: 'Davom etish', onConfirm: () => { ui.fin = null; renderView(); } }),
-    'cert-png': el => certPNG(!!(el && el.dataset.sample)),
+    'cert-png': el => certPNG(!!(el && el.dataset.sample), el && el.dataset.uid),
     'cert-tpl-reset': () => modal({ icon: 'reset', tone: 'warn', title: 'Standart shablonga qaytarilsinmi?', body: '<p>Sertifikat matni, imzo, rang mavzusi va ko‘rinish elementlari standart holatga qaytadi. Platforma, kurs nomi va o‘tish bali o‘zgarmaydi.</p>', confirmText: 'Qaytarish',
       onConfirm: () => { const d = ST.defaultSettings(); ['certTitle', 'certIntro', 'certBody', 'certNote', 'signerRole', 'certTheme', 'certValidMonths', 'showPct', 'showDate', 'showSteps', 'showId', 'showSeal'].forEach(k => { S.settings[k] = d[k]; }); commit({ view: true }); toast('Sertifikat shabloni standart holatga qaytarildi.', 'success'); } }),
-    'cert-view': el => { const u = S.users[el.dataset.id], c = u && u.progress.final.cert; if (!c) return; modal({ icon: 'award', wide: true, title: `${u.name} — sertifikat`, body: certHTML(u, c, { noActions: true }), cancelText: 'Yopish' }); },
-    'copy-cert': () => { const c = prog().final.cert; if (c) copyText(c.id, 'Sertifikat ID nusxalandi.'); },
+    'cert-view': el => { const u = S.users[el.dataset.id], c = u && u.progress.final.cert; if (!c) return; modal({ icon: 'award', wide: true, title: `${u.name} — sertifikat`, body: `<p class="muted">ID: <b>${esc(c.id)}</b> · berilgan: ${fmtDate(c.at)} · amal qiladi: ${esc(certValidTxt(c))}${certExpired(c) ? ' · <b>muddati o‘tgan</b>' : ''}</p>` + certHTML(u, c, { uid: u.id }), cancelText: 'Yopish' }); },
+    'copy-cert': el => { const id = (el && el.dataset.cid) || (prog().final.cert || {}).id; if (id) copyText(id, 'Sertifikat ID nusxalandi.'); },
+    'cert-approve-all': () => {
+      const list = certRequests(); if (!list.length) return;
+      modal({ icon: 'checks', title: `${list.length} ta arizani tasdiqlaysizmi?`, body: `<p>Quyidagi talabalarga sertifikat beriladi:</p><ul>${list.map(u => `<li>${esc(u.name)} — ${u.progress.final.request.pct}%</li>`).join('')}</ul>`, confirmText: 'Barchasini tasdiqlash',
+        onConfirm: () => { list.forEach(u => issueCert(u, 'admin')); commit({ view: true }); toast(`${list.length} ta sertifikat tasdiqlandi va berildi.`, 'success', 'Sertifikatlar berildi'); } });
+    },
+    'stl-f': el => { stlState().f = STL_F[el.dataset.f] ? el.dataset.f : 'all'; stlRefresh(); },
+    'tasks-f': el => { ui.taskF.st = el.dataset.st || 'all'; ui.taskF.sec = 'all'; ui.taskF.q = ''; if (ui.route === 'tasks') { renderView(); const l = $('#task-list'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else navigate('tasks'); },
+    'scroll-to': el => {
+      const t = $(el.dataset.target); if (!t) return;
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1400);
+      const fo = el.dataset.focus && $(el.dataset.focus); if (fo) setTimeout(() => fo.focus({ preventScroll: true }), 400);
+    },
     'config-reset': () => modal({ icon: 'reset', tone: 'danger', title: 'Standart sozlamalarni tiklaysizmi?', body: '<p>Platforma nomi, kurs nomi, tashkilot, imzo va o‘tish foizi (60%) asl holiga qaytadi.</p>', confirmText: 'Tiklash', onConfirm: () => { S.settings = ST.defaultSettings(); commit({ view: true }); updateTopbar(); toast('Standart sozlamalar tiklandi.', 'success'); } }),
 
     's1-ack': el => { prog().s1.ack = el.checked; commit({ view: true }); },
@@ -3191,7 +3300,20 @@
       commit({ reqs: 's6' });
     },
     'scroll-cert': () => { const c = $('#cert'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
-    'print': () => { try { window.print(); } catch (e) { toast('Chop etish bu muhitda mavjud emas.', 'warn'); } },
+    'print': el => {
+      /* Faqat bosilgan sertifikat chop etiladi (talaba sahifasida ham, admin oynasida ham):
+         sertifikat nusxasi alohida #print-root ga joylanadi, qolgan sahifa chop etishda yashiriladi. */
+      const w = (el && el.closest('.cert2-wrap')) || $('#cert');
+      const card = w && w.querySelector('.cert2');
+      if (!card) { toast('Chop etish uchun sertifikat topilmadi.', 'warn'); return; }
+      let root = $('#print-root');
+      if (!root) { root = document.createElement('div'); root.id = 'print-root'; document.body.appendChild(root); }
+      root.innerHTML = ''; root.appendChild(card.cloneNode(true));
+      document.documentElement.classList.add('printing');
+      const done = () => { document.documentElement.classList.remove('printing'); root.innerHTML = ''; window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      try { window.print(); } catch (e) { done(); toast('Chop etish bu muhitda mavjud emas.', 'warn'); }
+    },
 
     'seed': () => seedDemo(),
     'grade-sel': el => { ui.gradeSel = el.dataset.id; renderView(); },
@@ -3261,12 +3383,15 @@
   /* Huquqlar: quyidagi amallar, formalar va filtrlar faqat Admin sessiyasida bajariladi.
      Talaba (hatto DevTools orqali tugma qo‘shsa ham) boshqa a’zolar, kontent yoki sozlamalarni o‘zgartira olmaydi. */
   const ADMIN_ONLY = {
-    action: new Set(['m-add', 'm-edit', 'm-view', 'pass-toggle', 'pass-toggle-all', 'pass-copy', 'sec-sel', 'sec-add', 'sec-del', 'sec-restore', 'topic-add', 'topic-edit', 'topic-move', 'topic-del', 'topic-restore', 'data-export', 'data-reset', 'seed', 'grade-sel', 'grade-suggest', 'grade-clear', 'ed-sel', 'ed-add', 'ed-bank', 'ed-del', 'ed-reset', 'st-grade', 'st-reset', 'st-delete', 'st-export', 'task-review', 'task-accept', 'video-remove', 'video-restore', 'task-remove', 'task-restore', 'config-reset', 'cert-tpl-reset', 'cert-view', 'cert-approve', 'st-list', 'st-open', 'toggle-preview', 'pv-reset']),
-    form: new Set(['config', 'cert-tpl', 'video-edit', 'task-edit', 'sec-edit', 'grade', 'editor']),
-    change: new Set(['data-import', 'st-group', 'task-f-sec', 'task-f-st']),
-    input: new Set(['st-q', 'stl-q', 'grade-num', 'cert-live'])
+    action: new Set(['m-add', 'm-edit', 'm-view', 'pass-toggle', 'pass-toggle-all', 'pass-copy', 'sec-sel', 'sec-add', 'sec-del', 'sec-restore', 'topic-add', 'topic-edit', 'topic-move', 'topic-del', 'topic-restore', 'data-export', 'data-reset', 'seed', 'grade-sel', 'grade-suggest', 'grade-clear', 'ed-sel', 'ed-add', 'ed-bank', 'ed-del', 'ed-reset', 'st-grade', 'st-reset', 'st-delete', 'st-export', 'task-review', 'task-accept', 'video-remove', 'video-restore', 'task-remove', 'task-restore', 'config-reset', 'cert-tpl-reset', 'cert-view', 'cert-approve', 'cert-approve-all', 'st-list', 'st-open', 'stl-f', 'tasks-f', 'toggle-preview', 'pv-reset']),
+    form: new Set(['config', 'cert-tpl', 'cert-check', 'video-edit', 'task-edit', 'sec-edit', 'grade', 'editor']),
+    change: new Set(['data-import', 'st-group', 'task-f-sec', 'task-f-st', 'stl-sort']),
+    input: new Set(['st-q', 'stl-q', 'task-q', 'cert-q', 'grade-num', 'cert-live'])
   };
+  /* Talaba faqat o‘z o‘qish jarayoni va o‘z login/paroliga tegishli formalarni yubora oladi */
+  const STUDENT_FORMS = new Set(['student-login', 'register', 'admin-login', 'task', 'final', 'pass-change', 'login-change', 'self', 's2-q']);
   function denied(kind, name) {
+    if (kind === 'form' && !isAdmin() && S.session && !STUDENT_FORMS.has(name)) { toast('Bu amal faqat Admin (o‘qituvchi) uchun ruxsat etilgan.', 'warn', 'Ruxsat yo‘q'); return true; }
     if (!ADMIN_ONLY[kind].has(name) || isAdmin()) return false;
     toast('Bu amal faqat Admin (o‘qituvchi) uchun ruxsat etilgan.', 'warn', 'Ruxsat yo‘q');
     return true;
@@ -3300,6 +3425,7 @@
     else if (c === 'st-group') { ui.stGroup = el.value; renderView(); }
     else if (c === 'task-f-sec') { ui.taskF.sec = el.value; renderView(); }
     else if (c === 'task-f-st') { ui.taskF.st = el.value; renderView(); }
+    else if (c === 'stl-sort') { stlState().sort = STL_SORT[el.value] ? el.value : 'name'; stlRefresh(); }
     else if (c === 'fin-pick') {
       if (!ui.fin) return;
       const qi = Number(el.dataset.q);
@@ -3354,7 +3480,9 @@
     } else if (k === 'grade-num') updateGradeSum();
     else if (k === 'task-len') { const id = el.closest('form').dataset.sec, m = $('#task-len-' + id), min = Number(el.dataset.min) || 0, n = el.value.trim().length; if (m) { m.textContent = `${n} / ${min} belgi (minimum)`; m.classList.toggle('ok', n >= min); } }
     else if (k === 'cert-live') { const fm = el.closest('form'), box = $('#cert-preview'); if (fm && box) box.innerHTML = certPreview(Object.assign({}, ST.defaultSettings(), SET(), readCertForm(fm))); }
-    else if (k === 'stl-q') { const b = $('#stl-list'); if (b) b.innerHTML = stListItems(el.value); }
+    else if (k === 'stl-q') { stlState().q = el.value; stlRefresh(); }
+    else if (k === 'task-q') { ui.taskF.q = el.value; const items = taskShown(taskItems()), l = $('#task-list'), n = $('#task-count'); if (l) l.innerHTML = taskCards(items); if (n) n.textContent = items.length + ' ta javob'; }
+    else if (k === 'cert-q') { const q = el.value.trim().toLowerCase(), t = $('#tbl-' + el.dataset.tbl); if (t) $$('tbody tr', t).forEach(tr => { tr.hidden = !!q && !String(tr.dataset.s || '').includes(q); }); }
     else if (k === 'st-q') { ui.stQ = el.value; const b = $('#members-body'); if (b) b.innerHTML = memberRows(); }
     if (k === 'pw-meter') {
       const m = $('#' + el.dataset.meter);
@@ -3428,7 +3556,32 @@
       commit({ view: true });
       toast('Amaliy topshiriq saqlandi.', 'success');
     }
+    else if (k === 'cert-check') {
+      const id = fv(f, 'cid').trim(), r = findCert(id), box = $('#cert-check-res');
+      if (!box) return;
+      if (!id) { box.innerHTML = `<div class="form-err" role="alert">${ic('alert')}<span>Sertifikat ID ni kiriting.</span></div>`; return; }
+      if (!r) { box.innerHTML = `<div class="form-err" role="alert">${ic('xCircle')}<span>«${esc(id)}» ID li sertifikat topilmadi — u haqiqiy emas yoki boshqa tizimda berilgan.</span></div>`; return; }
+      const exp = certExpired(r.c);
+      box.innerHTML = `<div class="callout ${exp ? 'amber' : 'emerald'}"><b>${exp ? 'Sertifikat haqiqiy, lekin muddati o‘tgan' : 'Sertifikat haqiqiy'}</b><br>${esc(r.u.name)} · natija ${r.c.pct}% · berilgan ${fmtDate(r.c.at)} · amal qiladi: ${esc(certValidTxt(r.c))}
+        <div class="row"><button type="button" class="btn ghost sm" data-action="cert-view" data-id="${esc(r.u.id)}">${ic('eye')}Ko‘rish / chop etish</button></div></div>`;
+    }
+    else if (k === 'login-change') {
+      if (isAdmin()) return;
+      const u = cur(), needCur = u.pass != null || !!u.passHash;
+      const nl = fv(f, 'nl').trim(), curP = f.elements.namedItem('lcur') ? fv(f, 'lcur') : '';
+      const e = [];
+      if (!loginOk(nl)) e.push('Login 3–24 belgi bo‘lsin: lotin harflari, raqamlar va . _ - belgilari.');
+      else if (nl.toLowerCase() === String(u.login || '').toLowerCase()) e.push('Yangi login joriy logindan farq qilsin.');
+      else if (nl.toLowerCase() === ADMIN_LOGIN.toLowerCase() || (ST.findByLogin(nl) && ST.findByLogin(nl).id !== u.id)) e.push('Bu login band. Boshqa login tanlang.');
+      if (needCur && !curP) e.push('Tasdiqlash uchun joriy parolni kiriting.');
+      else if (needCur && !ST.checkPass(u, curP)) e.push('Joriy parol noto‘g‘ri.');
+      if (e.length) { $('#lc-err').innerHTML = `<div class="form-err" role="alert">${ic('alert')}<span>${e.map(esc).join('<br>')}</span></div>`; return; }
+      u.login = nl; u.loginChangedAt = Date.now();
+      commit({ view: true }); updateSidebar();
+      toast(`Yangi login: @${nl}. Keyingi kirishda shu logindan foydalaning.`, 'success', 'Login o‘zgartirildi');
+    }
     else if (k === 'pass-change') {
+      if (isAdmin()) return;
       const u = cur(), needCur = u.pass != null || !!u.passHash;
       const curP = f.elements.namedItem('cur') ? fv(f, 'cur') : '', np = fv(f, 'np'), np2 = fv(f, 'np2');
       const e = [];
