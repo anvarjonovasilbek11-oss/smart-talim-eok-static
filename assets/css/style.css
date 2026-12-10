@@ -2154,3 +2154,32 @@ html.hc .lp-glow, html.hc .lp-float { display: none; }
 .lp-kick.light { color: #e0e7ff; }
 .auth-tabs.seg button:not(.on) { color: var(--ink-2); }
 html[data-theme="dark"] .mod-n, html[data-theme="dark"] .doc-go { color: color-mix(in srgb, var(--c, #8c95ff) 50%, #fff); }
+
+/* v13: yon menyuda bo‘lim nomi + ichma-ich mavzular ro‘yxati */
+.nav-sec { display: grid; }
+.nav-row { display: flex; align-items: flex-start; gap: 2px; }
+.nav-row .nav-item { flex: 1; min-width: 0; }
+.nav-sec .nav-t { white-space: normal; overflow: visible; text-overflow: clip; font-size: 13.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nav-tog { flex: none; width: 30px; height: 30px; margin-top: 9px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
+.nav-tog:hover { background: var(--surface-2); color: var(--indigo); }
+.nav-tog .ic { width: 16px; height: 16px; transition: transform .2s var(--ease); }
+.nav-sec.exp .nav-tog .ic { transform: rotate(180deg); }
+.nav-topics { list-style: none; margin: 2px 0 6px 25px; padding: 0 0 0 12px; border-left: 2px solid color-mix(in srgb, var(--c, #6366f1) 30%, var(--line)); display: grid; gap: 1px; }
+.nav-topics[hidden] { display: none; }
+.nav-topic { width: 100%; display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; font-size: 13px; line-height: 1.35; color: var(--ink-2); transition: background .15s, color .15s; }
+.nav-topic:hover { background: var(--surface-2); color: var(--ink); }
+.nt-dot { flex: none; width: 20px; height: 20px; margin-top: 0; display: grid; place-items: center; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.nt-dot .ic { width: 12px; height: 12px; }
+.nav-topic.read .nt-dot { background: var(--emerald-soft); border-color: #a7e3c9; color: #047857; }
+.nav-topic.active { background: var(--indigo-soft); color: var(--indigo-2); font-weight: 600; box-shadow: inset 0 0 0 1px var(--indigo-mid); }
+.nav-topic.active .nt-dot { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.nav-topic.locked { color: var(--muted); }
+.nav-topic.locked .nt-dot { background: var(--line-2); border-color: transparent; }
+.nav-item.active.in-topic { background: transparent; box-shadow: none; }
+.nav-item.active.in-topic::before { display: none; }
+.shell.collapsed .nav-topics, .shell.collapsed .nav-tog { display: none; }
+@media (max-width: 1024px) { .shell.collapsed .nav-tog { display: grid; } .shell.collapsed .nav-topics:not([hidden]) { display: grid; } }
+html[data-theme="dark"] .nav-topic.read .nt-dot { background: #12372c; border-color: #1f6b52; color: #6ee7b7; }
+html[data-theme="dark"] .nav-topic.active .nt-dot { background: #5b61f0; border-color: #5b61f0; }
+html.hc .nav-topic.active { outline: 2px solid #ffe600; }
+.nav-sec .nav-t { -webkit-line-clamp: unset; display: block; }

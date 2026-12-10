@@ -45,7 +45,7 @@
 
   /* ---------------- UI holati (sessiyada) ---------------- */
   const ui = {
-    route: 'dashboard', drawer: false, loginTab: 'student', loginErr: '',
+    route: 'dashboard', drawer: false, navExp: {}, loginTab: 'student', loginErr: '',
     s3tab: 0, slide: 0, wide: false,
     quiz: null, matchChecked: false, s2checked: false,
     s2f: { q: '', mod: 'all', ctrl: 'all' },
@@ -65,10 +65,8 @@
   const isCustom = id => !!customSec(id);
   const isCore = id => D.sections.some(s => s.id === id);
   /* Har bir yo‘nalishning standart mavzulari:
-     1 — 4 ta mazmun bloki (b1…b4), 3 — ma’ruza qismlari (l1…l6), qolganlari — data.js topics */
+     har bir bo‘limda 4 ta Smart ta’lim mavzusi — data.js topics */
   function defaultTopics(secId) {
-    if (secId === 's1') return D.s1.blocks.map((b, i) => ({ id: 'b' + (i + 1), title: b.title, icon: b.icon, body: b.html }));
-    if (secId === 's3') return D.lecture.parts.map((x, i) => ({ id: 'l' + (i + 1), title: x.title, icon: ['book', 'route', 'compass', 'message', 'infinity', 'checks'][i] || 'book', time: x.time, body: x.html }));
     return (D.topics[secId] || []).map(t => Object.assign({}, t));
   }
   function topicsOf(secId) {
@@ -486,7 +484,7 @@
     const base = baseReqs(id, p);
     switch (id) {
       case 's1': return base.concat([
-        { l: '«Kirish va tamoyillarni o‘zlashtirdim» tasdig‘i belgilandi', ok: p.s1.ack }]);
+        { l: '«Smart ta’lim konsepsiyasini o‘zlashtirdim» tasdig‘i belgilandi', ok: p.s1.ack }]);
       case 's2': return base.concat([
         { l: 'O‘UR bo‘yicha mini-tekshiruv to‘g‘ri bajarildi (3/3)', ok: p.s2.checked },
         { l: '«O‘UR bilan tanishdim» tasdig‘i belgilandi', ok: p.s2.ack }]);
@@ -653,7 +651,7 @@
     }
     if (topic && !topicOpen(r, topic)) {
       const fu = firstUnread(r), list = topicsOf(r);
-      toast(`Mavzular tartib bilan o‘rganiladi. Avval ${list.indexOf(fu) + 1}-mavzu: «${fu.title}»ni o‘qing.`, 'warn', 'Mavzu hali yopiq');
+      toast(`Mavzular tartib bilan o‘rganiladi. Avval ${list.findIndex(t => t.id === fu.id) + 1}-mavzu: «${fu.title}»ni o‘qing.`, 'warn', 'Mavzu hali yopiq');
       topic = fu.id;
     }
     stopVideo(true);
@@ -705,8 +703,8 @@
   const modHours = i => modRows(i).reduce((a, r) => a + r.lec + r.pr + r.ind, 0);
   const DOCS = () => [
     { icon: 'compass', t: 'Konseptual asos', d: 'Kurs pasporti, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, o‘quv natijalari va manbalar.', m: 'TN 1–8', route: 'dashboard', sel: '#course-about' },
-    { icon: 'table', t: 'O‘quv-uslubiy reja (O‘UR)', d: '6 modul va 14 mavzu bo‘yicha ma’ruza, amaliy va mustaqil soatlar hamda nazorat turlari.', m: planAll() + ' soat', route: 's1', sel: '#s1-our' },
-    { icon: 'book', t: 'Ma’ruza matni', d: 'To‘rt tamoyil bo‘yicha mualliflik ma’ruzasi: kalit tushunchalar, sxema va jadvallar, nazorat savollari.', m: '6 mavzu', route: 's3', sel: '#topics-s3' },
+    { icon: 'table', t: 'O‘quv-uslubiy reja (O‘UR)', d: '6 modul va 24 mavzu bo‘yicha ma’ruza, amaliy va mustaqil soatlar hamda nazorat turlari.', m: planAll() + ' soat', route: 's1', sel: '#s1-our' },
+    { icon: 'book', t: 'Ma’ruza matni', d: 'Strukturalangan elektron ma’ruza: kalit tushunchalar, sxema va jadvallar, mustaqil o‘qish va nazorat savollari.', m: '4 mavzu', route: 's3', sel: '#topics-s3' },
     { icon: 'monitor', t: 'Taqdimot', d: '12 slaydli taqdimot: slayd-pleyer, to‘liq ekran rejimi, chop etish va PDF.', m: '12 slayd', route: 's3', sel: '#slides-card' },
     { icon: 'checks', t: 'Mashq testi', d: 'Savollar bankidan tasodifiy 10 savol, izohli natija va xatolar tahlili.', m: '10 savol · 60%', route: 's4', sel: '#prac-card' },
     { icon: 'play', t: 'Multimedia va platforma', d: 'O‘zbek tilidagi o‘quv videolari, web-platforma tanlovi va tizim arxitekturasi.', m: 'video · LMS', route: 's5', sel: '#media-card' },
@@ -1083,13 +1081,23 @@
     const displayName = isAdmin() && !isPreview() ? 'O‘qituvchi' : u.name;
     const sub = isAdmin() && !isPreview() ? 'Baholovchi' : u.group;
 
+    /* Bo‘lim nomi va uning ostida 4 ta mavzu (yig‘iladigan ro‘yxat): o‘qilgan — ✓, faol — ajratilgan, hali yopiq — qulf */
+    const curSec = SECS.find(s => s.id === ui.route) || (ui.route === 'dashboard' ? SECS.find((s, i) => unlocked(i, p) && !p[s.id].done) : null);
     const secItems = SECS.map((s, i) => {
       const done = p[s.id].done, open = unlocked(i, p);
       const st = done ? 'done' : open ? 'open' : 'locked';
       const badge = done ? ic('check') : open ? s.num : ic('lock');
-      const n = topicsOf(s.id).length, r = topicsRead(p, s.id);
-      return `<li><button class="nav-item ${st} ${ui.route === s.id ? 'active' : ''}" data-action="go" data-to="${s.id}" title="${esc(s.title)}${open ? '' : ' (qulflangan)'}" ${open ? '' : 'aria-disabled="true"'} style="--c:${s.color}">
-        <span class="nav-badge">${badge}</span><span class="nav-txt"><span class="nav-t">${esc(s.short)}</span><span class="nav-s">${done ? 'yakunlangan' : open ? `${r}/${n} mavzu` : 'qulflangan'}</span>${open && !done && n ? `<span class="nav-mini" aria-hidden="true"><i style="width:${Math.round(r / n * 100)}%"></i></span>` : ''}</span></button></li>`;
+      const list = topicsOf(s.id), n = list.length, r = topicsRead(p, s.id), rl = readList(p, s.id);
+      const exp = ui.navExp[s.id] !== undefined ? ui.navExp[s.id] : !!(curSec && curSec.id === s.id);
+      const topics = list.map((t, j) => {
+        const read = rl.includes(t.id), act = ui.route === s.id && ui.topic === t.id, tOpen = open && topicOpen(s.id, t.id);
+        return `<li><button class="nav-topic ${read ? 'read' : ''} ${act ? 'active' : ''} ${tOpen ? '' : 'locked'}" data-action="go" data-to="${s.id}/${t.id}" title="${esc(t.title)}${read ? ' — o‘qilgan' : tOpen ? '' : ' — hali yopiq'}" ${act ? 'aria-current="page"' : ''}>
+          <span class="nt-dot">${read ? ic('check') : tOpen ? j + 1 : ic('lock')}</span><span class="nt-t">${esc(t.title)}</span></button></li>`;
+      }).join('');
+      return `<li class="nav-sec ${exp ? 'exp' : ''}" style="--c:${s.color}"><div class="nav-row"><button class="nav-item ${st} ${ui.route === s.id && !ui.topic ? 'active' : ui.route === s.id ? 'active in-topic' : ''}" data-action="go" data-to="${s.id}" title="${esc(s.title)}${open ? '' : ' (qulflangan)'}" ${open ? '' : 'aria-disabled="true"'} style="--c:${s.color}">
+        <span class="nav-badge">${badge}</span><span class="nav-txt"><span class="nav-t">${esc(s.title)}</span><span class="nav-s">${done ? 'yakunlangan' : open ? `${r}/${n} mavzu` : 'qulflangan'}</span>${open && !done && n ? `<span class="nav-mini" aria-hidden="true"><i style="width:${Math.round(r / n * 100)}%"></i></span>` : ''}</span></button>
+        ${n ? `<button class="nav-tog" data-action="nav-tog" data-s="${s.id}" aria-expanded="${exp}" aria-controls="nt-${s.id}" title="Mavzularni ko‘rsatish / yashirish" aria-label="${esc(s.short)}: mavzularni ko‘rsatish yoki yashirish">${ic('chevD')}</button>` : ''}</div>
+        ${n ? `<ul class="nav-topics" id="nt-${s.id}" ${exp ? '' : 'hidden'}>${topics}</ul>` : ''}</li>`;
     }).join('');
     const fOpen = finalUnlocked(p), fDone = !!p.final.cert, fWait = certPending(p);
     const finalItem = `<li><button class="nav-item ${fDone ? 'done' : fOpen ? 'open' : 'locked'} ${ui.route === 'final' ? 'active' : ''}" data-action="go" data-to="final" title="Yakuniy sinov va sertifikat" style="--c:#b45309">
@@ -1709,7 +1717,7 @@
         <div class="card-h"><h2>${ic('checkCircle')}O‘zlashtirish tasdig‘i</h2></div>
         <label class="ack ${allOpen ? '' : 'disabled'}">
           <input type="checkbox" data-action="s1-ack" ${p.s1.ack ? 'checked' : ''} ${allOpen ? '' : 'disabled'}>
-          <span><b>Kirish va tamoyillarni o‘zlashtirdim</b><em>${allOpen ? 'Kurs maqsadi, auditoriyasi, kutiladigan natijalar va tamoyillar matritsasi bilan tanishdim.' : 'Avval barcha mavzularni ochib o‘qing.'}</em></span>
+          <span><b>Smart ta’lim konsepsiyasini o‘zlashtirdim</b><em>${allOpen ? 'Smart ta’lim mohiyati, auditoriya va traektoriya, o‘quv natijalari va adaptiv model bilan tanishdim.' : 'Avval barcha mavzularni ochib o‘qing.'}</em></span>
         </label>
       </section>
       ${ourEmbed(true)}
@@ -3703,6 +3711,13 @@
     'toggle-collapse': () => { S.ui.collapsed = !S.ui.collapsed; ST.save(); $('.shell').classList.toggle('collapsed', S.ui.collapsed); updateSidebar(); },
     'open-drawer': () => { ui.drawer = true; $('.shell').classList.add('drawer-open'); },
     'close-drawer': () => { ui.drawer = false; $('.shell').classList.remove('drawer-open'); },
+    'nav-tog': el => {
+      const id = el.dataset.s, li = el.closest('.nav-sec'), list = li && li.querySelector('.nav-topics');
+      if (!list) return;
+      const exp = list.hidden;
+      list.hidden = !exp; li.classList.toggle('exp', exp); el.setAttribute('aria-expanded', String(exp));
+      ui.navExp[id] = exp;
+    },
     'go': el => {
       navigate(el.dataset.to, { noScroll: el.dataset.after === 'complete' });
       if (el.dataset.after === 'complete') setTimeout(() => { const c = $('#complete-' + ui.route); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);

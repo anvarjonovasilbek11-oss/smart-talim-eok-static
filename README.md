@@ -32,10 +32,10 @@ Kirish oynasida uchta yorliq: **Kirish**, **Ro‘yxatdan o‘tish** va **Admin**
 
 | № | Talab | Joyi | Mazmuni |
 |---|---|---|---|
-| — | Talablar xaritasi | 2-bo‘lim (Kurs dizayni) — «Talablar xaritasi» | 6 talab, har biri qayerda bajarilgani, har biridan tegishli bo‘limga o‘tish |
+| — | Talablar xaritasi | 2-bo‘lim (Smart kurs loyihalash) — «Talablar xaritasi» | 6 talab, har biri qayerda bajarilgani, har biridan tegishli bo‘limga o‘tish |
 | 1 | Konseptual asos | Boshqaruv paneli — «Kurs haqida» | Fan va mavzu, konsepsiya, maqsad va vazifalar, maqsadli auditoriya, TN1–TN8 (Blum darajasi, EO‘K elementi, baholash mezoni), manbalar: Arshavskiy, Pozilova, Horton & Horton, Solnishkova va boshqalar |
-| 2 | O‘UR | 1-bo‘lim + Boshqaruv paneli «Kurs dasturi» | 6 modul, 14 mavzu, 100 soat (30 ma’ruza / 30 amaliy / 40 mustaqil), nazorat turlari; chop etish / PDF |
-| 3 | Nazariy material va taqdimot | 3-bo‘lim (Nazariya va taqdimot) | 6 mavzuli mualliflik ma’ruzasi (kalit tushunchalar, sxema / jadval, xulosa, nazorat savollari) + 12 slaydli pleyer (← →, to‘liq ekran, slaydlarni chop etish) |
+| 2 | O‘UR | 1-bo‘lim + Boshqaruv paneli «Kurs dasturi» | 6 modul, 24 mavzu, 100 soat (30 ma’ruza / 30 amaliy / 40 mustaqil), nazorat turlari; chop etish / PDF |
+| 3 | Nazariy material va taqdimot | 3-bo‘lim (Raqamli nazariy kontent va vizual taqdimot) | 4 mavzuli elektron ma’ruza (kalit tushunchalar, sxema / jadval, xulosa, nazorat savollari) + 12 slaydli pleyer (← →, to‘liq ekran, slaydlarni chop etish) |
 | 4 | Interaktiv modul va test banki | 4-bo‘lim — «Mashq testi» | 12 + 18 = 30 izohli savol; mashq testi: tasodifiy 10 savol, o‘tish bali 60%, natija va xatolar tahlili; amaliy topshiriqlar admin tomonidan 0–5 ball + izoh bilan baholanadi |
 | 5 | Multimedia va platforma | 5-bo‘lim — «Multimedia va platforma» | O‘zbek tilidagi o‘quv videolari, web-platforma (SPA) tanlovining asoslanishi, arxitektura, LMS taqqoslash |
 | 6 | Hisobot va himoya | 6-bo‘lim — «Hisobot va himoya» | TATU titul varag‘i (Mavzu, Bajardi, Guruh, Tekshirdi, Toshkent – 2026), to‘liq hisobot «Print / PDF» — fayl nomi `TRICH_Mustaqil_Familiya_Guruh.pdf`, 8–10 daqiqalik himoya rejasi, baholash mezonlari |
@@ -59,7 +59,18 @@ Loyiha hujjatlari ma’lumotlari: `assets/js/trich.js`; O‘UR, ma’ruza va tes
 
 **Kurs tuzilmasi — 6 qadam + yakuniy sinov**
 
-Menyuda: *Kirish va tamoyillar · Kurs dizayni va reja · Nazariya va taqdimot · Interaktiv baholash · Raqamli muhit va media · Loyiha va himoya · Yakuniy sinov*. Har bir yo‘nalishda bir xil tartib:
+Menyuda har bir bo‘lim Smart ta’limga asoslangan nom bilan, ostida esa 4 tadan mavzu ichma-ich ro‘yxat bo‘lib turadi (✓ — o‘qilgan, raqam — ochiq, qulf — hali yopiq; joriy bo‘lim ochiq, qolganlari ▾ tugmasi bilan ochiladi). Mavzuni bosish o‘sha mavzu sahifasini ochadi; «Mavzular» kartalari va O‘UR (24 mavzu, 100 soat) aynan shu ro‘yxatga mos:
+
+| Bo‘lim | Mavzular |
+|---|---|
+| 1. Smart ta’lim konsepsiyasi va pedagogik asoslari | Smart ta’lim mohiyati va tamoyillari · Maqsadli auditoriya va o‘quv traektoriyasi · Kutiladigan o‘quv natijalari · Adaptiv va moslashuvchan o‘qitish modeli |
+| 2. Smart kurs loyihalash va o‘quv-metodik reja (O‘UR) | Smart EO‘K arxitekturasi va modullari · O‘quv-metodik reja va soatlar taqsimoti · Ta’limiy standartlar va talablar xaritasi · Bosqichma-bosqich o‘zlashtirish mantiqi |
+| 3. Raqamli nazariy kontent va vizual taqdimot | Strukturalangan elektron ma’ruza yaratish · Vizual taqdimot va slayd dizayni · Kalit tushunchalar va sxematik tahlil · Mustaqil o‘qish va o‘z-o‘zini tekshirish |
+| 4. Smart baholash va interaktiv mashqlar | Interaktiv mashqlar va faol o‘rganish · Test banki va avtomatik tekshiruv · Amaliy topshiriqlar va mezonli baholash · Natijalarni tahlil qilish va qayta aloqa |
+| 5. Smart raqamli muhit va multimedia resurslar | O‘quv videolari va media kontent · LMS platforma va bulutli muhit · Foydalanuvchi qulayligi va inklyuzivlik · Xavfsizlik va barqaror ishlash |
+| 6. Smart loyiha prototipi, hisobot va himoya | Ishlaydigan prototipni yig‘ish va sinash · Yakuniy hisobot va titul rasmiylashtiruvi · Himoya taqdimoti va nutq tuzilmasi · Loyihani baholash va sertifikatlash |
+
+Oxirida — Yakuniy sinov. Har bir yo‘nalishda bir xil tartib:
 
 1. **Mavzular** — kartochkalar; bosilganda to‘liq sahifa ochiladi (`#s3/l2` kabi havola, «Oldingi / Keyingi mavzu»).
 2. **Mavzuga oid video** — faqat tekshirilgan, ochiladigan **o‘zbek tilidagi** o‘quv videolari: Kurs dizayni — «Ta’lim jarayonida pedagogik texnologiyalar» (Andijon davlat texnika instituti), Interaktiv baholash — «Formativ va summativ baholash tizimi» (A. Avloniy nomidagi PMMI), Raqamli muhit — «Moodle tizimida kurs yaratish», Loyiha va himoya — «Zo‘r gapirish sirlari». Mos o‘zbekcha video topilmagan qadamlarda (Kirish va tamoyillar, Nazariya va taqdimot) video bloki ko‘rsatilmaydi va video sharti qo‘yilmaydi — o‘qish matn va amaliy mashqlar asosida. Admin istalgan vaqtda video qo‘shishi yoki almashtirishi mumkin.
@@ -109,12 +120,12 @@ Har bir qadamda umumiy shartlar: **barcha mavzular (tartib bilan) o‘qildi + vi
 
 | Qadam | Qo‘shimcha shart |
 |---|---|
-| 1. Kirish va tamoyillar | O‘zlashtirish tasdig‘i |
-| 2. Kurs dizayni va reja | 3 savollik mini-tekshiruv + tasdiq |
-| 3. Nazariya va taqdimot | 12 slayd ko‘rildi |
-| 4. Interaktiv baholash | Test ≥ 60% + moslashtirish mashqi |
-| 5. Raqamli muhit va media | Video-dars ≥ 90% + platforma tasdig‘i |
-| 6. Loyiha va himoya | 10 slayd ssenariysi + o‘z-o‘zini baholash + 5 bandli ro‘yxat |
+| 1. Smart ta’lim konsepsiyasi | O‘zlashtirish tasdig‘i |
+| 2. Smart kurs loyihalash | 3 savollik mini-tekshiruv + tasdiq |
+| 3. Raqamli kontent va taqdimot | 12 slayd ko‘rildi |
+| 4. Smart baholash | Test ≥ 60% + moslashtirish mashqi |
+| 5. Smart raqamli muhit | Video-dars ≥ 90% + platforma tasdig‘i |
+| 6. Smart loyiha va himoya | 10 slayd ssenariysi + o‘z-o‘zini baholash + 5 bandli ro‘yxat |
 | Yakuniy sinov | 6 qadam yakunlangan; sertifikat ≥ o‘tish foizi (standart 60%) |
 
 ## Tez-tez o‘zgartiriladigan joylar
